@@ -20,6 +20,7 @@ export type Action =
   | { kind: "hide" }
   | { kind: "search" }
   | { kind: "clear-search" }
+  | { kind: "leave-search" }
   | { kind: "none" };
 
 const none: Action = { kind: "none" };
@@ -56,6 +57,9 @@ export function keyAction(
     !k.altKey
   ) {
     return { kind: "search" };
+  }
+  if (search.focused && (k.key === "ArrowDown" || k.key === "ArrowUp")) {
+    return { kind: "leave-search" };
   }
   if (k.key === "Tab" && !k.metaKey && !k.ctrlKey && !k.altKey) {
     return { kind: "label-tab", step: k.shiftKey ? -1 : 1 };

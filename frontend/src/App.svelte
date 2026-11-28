@@ -136,6 +136,9 @@
       case "search":
         field?.focus();
         break;
+      case "leave-search":
+        field?.blur();
+        break;
       case "clear-search":
         resetSearch();
         selected = 0;

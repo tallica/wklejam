@@ -183,6 +183,23 @@ describe("keyAction with snippets", () => {
   });
 });
 
+describe("leaving the search field", () => {
+  it("blurs on Down or Up, so the action keys apply to the result", () => {
+    const typing = { focused: true, query: "ab" };
+    expect(keyAction(key("ArrowDown"), 0, 3, typing)).toEqual({
+      kind: "leave-search",
+    });
+    expect(keyAction(key("ArrowUp"), 0, 0, typing)).toEqual({
+      kind: "leave-search",
+    });
+    expect(keyAction(key("ArrowDown"), 0, 3)).toEqual({ kind: "none" });
+    expect(keyAction(key("p"), 1, 3, { focused: false, query: "ab" })).toEqual({
+      kind: "pin",
+      index: 1,
+    });
+  });
+});
+
 describe("clamp", () => {
   it("keeps the selection on a card", () => {
     expect(clamp(5, 3)).toBe(2);
