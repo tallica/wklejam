@@ -145,6 +145,31 @@ describe("keyAction with search", () => {
   });
 });
 
+describe("keyAction with labels", () => {
+  it("switches the label filter on Tab, even with no cards", () => {
+    expect(keyAction(key("Tab"), 0, 3)).toEqual({ kind: "label-tab", step: 1 });
+    expect(keyAction(key("Tab", { shiftKey: true }), 0, 0)).toEqual({
+      kind: "label-tab",
+      step: -1,
+    });
+    expect(keyAction(key("Tab"), 0, 3, { focused: true, query: "a" })).toEqual({
+      kind: "label-tab",
+      step: 1,
+    });
+    expect(keyAction(key("Tab", { metaKey: true }), 0, 3)).toEqual({
+      kind: "none",
+    });
+  });
+
+  it("opens the picker on l for the selected card, but not while typing", () => {
+    expect(keyAction(key("l"), 2, 3)).toEqual({ kind: "labels", index: 2 });
+    expect(keyAction(key("l"), 0, 0)).toEqual({ kind: "none" });
+    expect(keyAction(key("l"), 0, 3, { focused: true, query: "" })).toEqual({
+      kind: "none",
+    });
+  });
+});
+
 describe("clamp", () => {
   it("keeps the selection on a card", () => {
     expect(clamp(5, 3)).toBe(2);

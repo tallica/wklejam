@@ -8,12 +8,21 @@
     selected,
     now,
     query = "",
-  }: { card: Card; n: number; selected: boolean; now: number; query?: string } = $props();
+    colors = [],
+  }: {
+    card: Card;
+    n: number;
+    selected: boolean;
+    now: number;
+    query?: string;
+    colors?: string[];
+  } = $props();
 </script>
 
 <div class="card" class:selected aria-selected={selected} role="option">
   <header>
     <span class="app">{card.sourceApp || "Unknown app"}</span>
+    {#each colors as color}<span class="dot" style:background={color}></span>{/each}
     {#if card.pinned}<span class="pin" title="Pinned">●</span>{/if}
     {#if n <= 9}<span class="n">⌘{n}</span>{/if}
   </header>
@@ -60,6 +69,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font-weight: 600;
+  }
+  .dot {
+    align-self: center;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
   }
   .pin {
     color: var(--accent);

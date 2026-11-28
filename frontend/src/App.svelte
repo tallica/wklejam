@@ -1,9 +1,17 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import { Events } from "@wailsio/runtime";
-  import { Items, Panel, type Card } from "../bindings/github.com/tallica/wklejam/internal/ui";
+  import {
+    Items,
+    Labels,
+    Panel,
+    type Card,
+    type Label,
+  } from "../bindings/github.com/tallica/wklejam/internal/ui";
   import CardView from "./lib/Card.svelte";
+  import Picker from "./lib/Picker.svelte";
   import { clamp, keyAction } from "./lib/keys";
+  import { cycle, dots } from "./lib/labels";
   import { failureNotice, outcomeNotice } from "./lib/notice";
 
   const searchDelay = 80;
@@ -20,13 +28,21 @@
   let focused = $state(false);
   let typing: ReturnType<typeof setTimeout> | undefined;
   let latest = 0;
+  let labels: Label[] = $state([]);
+  let filter = $state(""); // the label whose cards show; empty is All
+  let picking = $state(""); // the card whose labels the picker edits
+  const pickedCard = $derived(cards.find((c) => c.id === picking));
 
   async function load(): Promise<void> {
     const asked = query.trim();
     const call = ++latest;
-    const found = asked === "" ? await Items.List("", 0) : await Items.Search(asked, "");
+    const [found, known] = await Promise.all([
+      asked === "" ? Items.List(filter, 0) : Items.Search(asked, filter),
+      Labels.List(),
+    ]);
     if (call !== latest) return; // a newer query is on its way
     cards = found;
+    labels = known;
     shownQuery = asked;
     selected = clamp(selected, cards.length);
     now = Date.now();
@@ -54,7 +70,24 @@
     console.error(err);
   }
 
+  $effect(() => {
+    if (picking && !pickedCard) picking = ""; // the card left the list
+  });
+
+  async function createLabel(name: string): Promise<void> {
+    const made = await Labels.Create(name);
+    await Labels.Assign(picking, [...(pickedCard?.labelIds ?? []), made.id]);
+    await load();
+  }
+
+  async function deleteLabel(id: string): Promise<void> {
+    await Labels.Delete(id);
+    if (filter === id) filter = "";
+    await load();
+  }
+
   async function onKey(e: KeyboardEvent): Promise<void> {
+    if (picking) return; // the picker has the keys
     const action = keyAction(e, selected, cards.length, { focused, query });
     if (action.kind === "none") return;
     e.preventDefault();
@@ -77,6 +110,18 @@
         break;
       case "delete":
         await Items.Delete(cards[action.index].id);
+        await load();
+        break;
+      case "labels":
+        picking = cards[action.index].id;
+        break;
+      case "label-tab":
+        filter = cycle(
+          labels.map((l) => l.id),
+          filter,
+          action.step,
+        );
+        selected = 0;
         await load();
         break;
       case "search":
@@ -103,6 +148,7 @@
     checkPaste().catch(report);
     const offShown = Events.On("panel:shown", () => {
       selected = 0;
+      picking = "";
       resetSearch();
       checkPaste().catch(report);
       load()
@@ -132,6 +178,14 @@
       Enter copies only. To paste, choose Allow pasting… in the menu bar item and turn on wklejam.
     </p>
   {/if}
+  <nav class="tabs" aria-label="Labels">
+    <span class="tab" class:on={filter === ""}>All</span>
+    {#each labels as label (label.id)}
+      <span class="tab" class:on={filter === label.id}>
+        <span class="dot" style:background={label.color}></span>{label.name}
+      </span>
+    {/each}
+  </nav>
   <input
     class="search"
     type="text"
@@ -153,15 +207,33 @@
   {:else}
     <div class="strip" role="listbox" aria-label="Clipboard history" bind:this={strip}>
       {#each cards as card, i (card.id)}
-        <CardView {card} n={i + 1} selected={i === selected} {now} query={shownQuery} />
+        <CardView {card} n={i + 1} selected={i === selected} {now} query={shownQuery} colors={dots(card.labelIds, labels)} />
       {/each}
     </div>
+  {/if}
+  {#if picking && pickedCard}
+    <Picker
+      {labels}
+      assigned={pickedCard.labelIds}
+      onassign={async (ids) => {
+        await Labels.Assign(picking, ids);
+        await load();
+      }}
+      oncreate={createLabel}
+      onrename={async (id, name) => {
+        await Labels.Rename(id, name);
+        await load();
+      }}
+      ondelete={deleteLabel}
+      onclose={() => (picking = "")}
+    />
   {/if}
 </main>
 
 <style>
   :global(:root) {
     --panel: rgba(30, 30, 32, 0.92);
+    --panel-solid: rgb(44, 44, 46);
     --card: rgba(255, 255, 255, 0.08);
     --text: #f2f2f2;
     --muted: rgba(242, 242, 242, 0.55);
@@ -173,6 +245,7 @@
   @media (prefers-color-scheme: light) {
     :global(:root) {
       --panel: rgba(246, 246, 248, 0.94);
+      --panel-solid: rgb(255, 255, 255);
       --card: rgba(0, 0, 0, 0.05);
       --text: #1d1d1f;
       --muted: rgba(29, 29, 31, 0.55);
@@ -195,6 +268,7 @@
     height: 100%;
   }
   main {
+    position: relative;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -227,6 +301,31 @@
   }
   .search:focus {
     border-color: var(--accent);
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .tab.on {
+    background: var(--card);
+    color: var(--text);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
   }
   .hint {
     margin: 0;

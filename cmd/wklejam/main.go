@@ -97,6 +97,7 @@ func run() error {
 
 	app.RegisterService(application.NewService(panel))
 	app.RegisterService(application.NewService(ui.NewItems(db, board, watcher, panel, paster, log)))
+	app.RegisterService(application.NewService(ui.NewLabels(db)))
 	addTray(app, panel, paster, watcher, log)
 	return errors.Join(app.Run(), closeStore())
 }

@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -39,8 +38,7 @@ func (s *Store) Labels(ctx context.Context) ([]Label, error) {
 	return labels, rows.Err()
 }
 
-// CreateLabel adds a label; name is trimmed and must be non-empty and not
-// used by another live label.
+// CreateLabel adds a label; name is trimmed and must pass checkName.
 func (s *Store) CreateLabel(ctx context.Context, name, color string) (Label, error) {
 	name = strings.TrimSpace(name)
 	l := Label{ID: uuid.NewV4().String(), Name: name, Color: color, UpdatedAt: time.UnixMilli(s.nowMilli())}
@@ -121,20 +119,25 @@ func (s *Store) Assign(ctx context.Context, itemID string, labelIDs []string) er
 	})
 }
 
-// checkName rejects an empty name or one another live label (not except) has.
+// checkName rejects an empty name or one another live label has, ignoring case.
 func checkName(ctx context.Context, tx *sql.Tx, name, except string) error {
 	if name == "" {
 		return ErrEmptyName
 	}
-	var id string
-	err := tx.QueryRowContext(ctx,
-		"SELECT id FROM labels WHERE name = ? AND deleted_at IS NULL AND id != ?", name, except).Scan(&id)
-	switch {
-	case err == nil:
-		return fmt.Errorf("%q: %w", name, ErrNameTaken)
-	case errors.Is(err, sql.ErrNoRows):
-		return nil
-	default:
+	rows, err := tx.QueryContext(ctx,
+		"SELECT name FROM labels WHERE deleted_at IS NULL AND id != ?", except)
+	if err != nil {
 		return err
 	}
+	defer rows.Close()
+	for rows.Next() {
+		var other string
+		if err := rows.Scan(&other); err != nil {
+			return err
+		}
+		if strings.EqualFold(other, name) {
+			return fmt.Errorf("%q: %w", name, ErrNameTaken)
+		}
+	}
+	return rows.Err()
 }

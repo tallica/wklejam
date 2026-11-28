@@ -13,6 +13,8 @@ export type Action =
   | { kind: "select"; index: number }
   | { kind: "choose"; index: number; paste: boolean }
   | { kind: "pin"; index: number }
+  | { kind: "labels"; index: number }
+  | { kind: "label-tab"; step: 1 | -1 }
   | { kind: "delete"; index: number }
   | { kind: "hide" }
   | { kind: "search" }
@@ -54,6 +56,9 @@ export function keyAction(
   ) {
     return { kind: "search" };
   }
+  if (k.key === "Tab" && !k.metaKey && !k.ctrlKey && !k.altKey) {
+    return { kind: "label-tab", step: k.shiftKey ? -1 : 1 };
+  }
   if (count === 0) return none;
   const i = clamp(selected, count);
   if (k.metaKey && !k.ctrlKey && !k.altKey && /^[1-9]$/.test(k.key)) {
@@ -71,6 +76,8 @@ export function keyAction(
       return { kind: "choose", index: i, paste: !k.shiftKey };
     case "p":
       return search.focused ? none : { kind: "pin", index: i };
+    case "l":
+      return search.focused ? none : { kind: "labels", index: i };
     case "Backspace":
     case "Delete":
       return search.focused ? none : { kind: "delete", index: i };

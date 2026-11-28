@@ -57,15 +57,16 @@ type Paster interface {
 
 // Card is an item as the panel shows it.
 type Card struct {
-	ID        string `json:"id"`
-	Kind      string `json:"kind"`
-	Text      string `json:"text"`  // the first lines only
-	Image     string `json:"image"` // URL of the PNG; empty for text
-	Width     int    `json:"width"`
-	Height    int    `json:"height"`
-	SourceApp string `json:"sourceApp"`
-	Pinned    bool   `json:"pinned"`
-	UsedAt    int64  `json:"usedAt"` // Unix milliseconds
+	ID        string   `json:"id"`
+	Kind      string   `json:"kind"`
+	Text      string   `json:"text"`  // the first lines only
+	Image     string   `json:"image"` // URL of the PNG; empty for text
+	Width     int      `json:"width"`
+	Height    int      `json:"height"`
+	SourceApp string   `json:"sourceApp"`
+	Pinned    bool     `json:"pinned"`
+	LabelIDs  []string `json:"labelIds"`
+	UsedAt    int64    `json:"usedAt"` // Unix milliseconds
 }
 
 // Items is the frontend's service for history cards.
@@ -188,7 +189,7 @@ func card(it store.Item) Card {
 	c := Card{
 		ID: it.ID, Kind: string(it.Kind), Text: preview(it.Text),
 		Width: it.Width, Height: it.Height, SourceApp: it.SourceApp, Pinned: it.Pinned,
-		UsedAt: it.UsedAt.UnixMilli(),
+		LabelIDs: append([]string{}, it.LabelIDs...), UsedAt: it.UsedAt.UnixMilli(),
 	}
 	if it.ImagePath != "" {
 		c.Image = imagesPrefix + filepath.Base(it.ImagePath)
