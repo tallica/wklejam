@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { Outcome } from "../../bindings/github.com/tallica/wklejam/internal/ui/models";
+import { failureNotice, outcomeNotice } from "./notice";
+
+describe("outcomeNotice", () => {
+  it("says nothing when the choose did what was asked", () => {
+    expect(outcomeNotice(Outcome.Pasted)).toBe("");
+    expect(outcomeNotice(Outcome.Copied)).toBe("");
+  });
+
+  it("leaves a missing grant to the hint", () => {
+    expect(outcomeNotice(Outcome.NoGrant)).toBe("");
+  });
+
+  it("explains a copy that was meant to paste", () => {
+    expect(outcomeNotice(Outcome.NoApp)).toContain("has quit");
+    expect(outcomeNotice(Outcome.PasteFailed)).toContain("Cmd+V pastes it");
+  });
+});
+
+describe("failureNotice", () => {
+  it("names the error and offers no Cmd+V", () => {
+    const n = failureNotice(new Error("pasteboard busy"));
+    expect(n).toContain("pasteboard busy");
+    expect(n).not.toContain("Cmd+V");
+    expect(failureNotice("item not found")).toContain("item not found");
+  });
+
+  it("still says something for a blank error", () => {
+    expect(failureNotice(new Error(" "))).toContain("unknown error");
+  });
+});

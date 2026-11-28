@@ -4,9 +4,11 @@ package ui
 
 import (
 	"context"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/tallica/wklejam/internal/store"
@@ -15,6 +17,9 @@ import (
 const (
 	previewLines = 10
 	previewBytes = 2000
+	// Time for the reactivated app to take the keyboard back before Cmd+V
+	// reaches it; 50 ms is a first guess, to verify.
+	pasteDelay = 50 * time.Millisecond
 )
 
 // Store is the part of *store.Store the services use.
@@ -42,6 +47,13 @@ type Hider interface {
 	Hide()
 }
 
+// Paster pastes into the app the panel opened over, as *paste.Paster does.
+type Paster interface {
+	Trusted() bool
+	Reactivate() bool
+	PostCmdV() error
+}
+
 // Card is an item as the panel shows it.
 type Card struct {
 	ID        string `json:"id"`
@@ -61,10 +73,13 @@ type Items struct {
 	board  Board
 	writes OwnWriter
 	panel  Hider
+	paster Paster
+	delay  time.Duration
+	log    *slog.Logger
 }
 
-func NewItems(s Store, b Board, w OwnWriter, panel Hider) *Items {
-	return &Items{store: s, board: b, writes: w, panel: panel}
+func NewItems(s Store, b Board, w OwnWriter, panel Hider, p Paster, log *slog.Logger) *Items {
+	return &Items{store: s, board: b, writes: w, panel: panel, paster: p, delay: pasteDelay, log: log}
 }
 
 // List returns cards newest first, only those under labelID unless it is
@@ -81,27 +96,68 @@ func (i *Items) List(ctx context.Context, labelID string, limit int) ([]Card, er
 	return cards, nil
 }
 
+// Outcome is what choosing a card did once it was on the pasteboard.
+type Outcome string
+
+const (
+	Pasted      Outcome = "pasted"
+	Copied      Outcome = "copied"       // only a copy was asked for
+	NoGrant     Outcome = "no-grant"     // copied: no Accessibility permission
+	NoApp       Outcome = "no-app"       // copied: the previous app is gone
+	PasteFailed Outcome = "paste-failed" // copied: Cmd+V could not be posted
+)
+
 // Choose puts an item on the pasteboard, moves it to the top of the history
-// and hides the panel. It reports whether it also pasted the item: pasting is
-// not supported, so it copies only, whatever paste asks.
-func (i *Items) Choose(ctx context.Context, id string, paste bool) (bool, error) {
+// and hides the panel. When paste is true it also pastes the item into the app
+// the panel opened over, if it can. An error means nothing was copied; once
+// the item is copied, failures are logged and told apart by the outcome.
+func (i *Items) Choose(ctx context.Context, id string, paste bool) (Outcome, error) {
 	it, err := i.store.Get(ctx, id)
 	if err != nil {
-		return false, err
+		return "", err
 	}
 	write := func() (int, error) { return i.board.WriteText(it.Text) }
 	if it.Kind == store.KindImage {
 		data, err := os.ReadFile(it.ImagePath)
 		if err != nil {
-			return false, err
+			return "", err
 		}
 		write = func() (int, error) { return i.board.WritePNG(data) }
 	}
 	if err := i.writes.OwnWrite(write); err != nil {
-		return false, err
+		return "", err
 	}
 	i.panel.Hide()
-	return false, i.store.Touch(ctx, id)
+	out := i.paste(ctx, paste)
+	if err := i.store.Touch(ctx, id); err != nil {
+		i.log.Error("move the chosen item to the top", "err", err)
+	}
+	return out, nil
+}
+
+// paste posts Cmd+V once the previous app is back in front.
+func (i *Items) paste(ctx context.Context, want bool) Outcome {
+	switch {
+	case !want:
+		return Copied
+	case !i.paster.Trusted():
+		return NoGrant
+	case !i.paster.Reactivate():
+		return NoApp
+	}
+	t := time.NewTimer(i.delay)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		i.log.Error("paste the chosen item", "err", ctx.Err())
+		return PasteFailed
+	case <-t.C:
+	}
+	if err := i.paster.PostCmdV(); err != nil {
+		i.log.Error("paste the chosen item", "err", err)
+		return PasteFailed
+	}
+	return Pasted
 }
 
 func (i *Items) Delete(ctx context.Context, id string) error {

@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -14,8 +16,9 @@ import (
 )
 
 type fakeStore struct {
-	items   map[string]store.Item
-	touched []string
+	items    map[string]store.Item
+	touched  []string
+	touchErr error
 }
 
 func (f *fakeStore) List(context.Context, string, int) ([]store.Item, error) {
@@ -36,7 +39,7 @@ func (f *fakeStore) Get(_ context.Context, id string) (store.Item, error) {
 
 func (f *fakeStore) Touch(_ context.Context, id string) error {
 	f.touched = append(f.touched, id)
-	return nil
+	return f.touchErr
 }
 
 func (f *fakeStore) SoftDelete(_ context.Context, id string) error {
@@ -88,25 +91,61 @@ func (f *fakeWatcher) OwnWrite(write func() (int, error)) error {
 	return nil
 }
 
-type fakePanel struct{ hidden int }
+// calls is the order the panel and the paster are used in.
+type calls []string
 
-func (f *fakePanel) Hide() { f.hidden++ }
+type fakePanel struct {
+	hidden int
+	calls  *calls
+}
+
+func (f *fakePanel) Hide() {
+	f.hidden++
+	*f.calls = append(*f.calls, "hide")
+}
+
+// fakePaster is not trusted until a test says so.
+type fakePaster struct {
+	trusted, back bool
+	err           error
+	calls         *calls
+}
+
+func (f *fakePaster) Trusted() bool { return f.trusted }
+
+func (f *fakePaster) Reactivate() bool {
+	*f.calls = append(*f.calls, "reactivate")
+	return f.back
+}
+
+func (f *fakePaster) PostCmdV() error {
+	*f.calls = append(*f.calls, "post")
+	return f.err
+}
 
 func newTest(items ...store.Item) (*Items, *fakeStore, *fakeBoard, *fakeWatcher, *fakePanel) {
+	i, s, b, w, p, _ := newPasteTest(items...)
+	return i, s, b, w, p
+}
+
+func newPasteTest(items ...store.Item) (*Items, *fakeStore, *fakeBoard, *fakeWatcher, *fakePanel, *fakePaster) {
 	s := &fakeStore{items: map[string]store.Item{}}
 	for _, it := range items {
 		s.items[it.ID] = it
 	}
-	b, w, p := &fakeBoard{}, &fakeWatcher{}, &fakePanel{}
-	return NewItems(s, b, w, p), s, b, w, p
+	c := &calls{}
+	b, w, p, ps := &fakeBoard{}, &fakeWatcher{}, &fakePanel{calls: c}, &fakePaster{calls: c}
+	i := NewItems(s, b, w, p, ps, slog.New(slog.DiscardHandler))
+	i.delay = 0
+	return i, s, b, w, p, ps
 }
 
 func TestChooseText(t *testing.T) {
 	i, s, b, w, p := newTest(store.Item{ID: "a", Kind: store.KindText, Text: "hello"})
 
-	pasted, err := i.Choose(t.Context(), "a", true)
-	if err != nil || pasted {
-		t.Fatalf("Choose = %v, %v; want false, nil", pasted, err)
+	out, err := i.Choose(t.Context(), "a", true)
+	if err != nil || out != NoGrant {
+		t.Fatalf("Choose = %q, %v; want %q, nil", out, err, NoGrant)
 	}
 	if b.text != "hello" {
 		t.Errorf("pasteboard text = %q, want hello", b.text)
@@ -119,6 +158,87 @@ func TestChooseText(t *testing.T) {
 	}
 	if p.hidden != 1 {
 		t.Errorf("panel hidden %d times, want 1", p.hidden)
+	}
+}
+
+func TestChoosePastes(t *testing.T) {
+	i, s, b, _, _, ps := newPasteTest(store.Item{ID: "a", Kind: store.KindText, Text: "hello"})
+	ps.trusted, ps.back = true, true
+
+	out, err := i.Choose(t.Context(), "a", true)
+	if err != nil || out != Pasted {
+		t.Fatalf("Choose = %q, %v; want %q, nil", out, err, Pasted)
+	}
+	if want := (calls{"hide", "reactivate", "post"}); !slices.Equal(*ps.calls, want) {
+		t.Errorf("calls = %v, want %v", *ps.calls, want)
+	}
+	if b.text != "hello" || len(s.touched) != 1 {
+		t.Errorf("pasteboard text %q, touched %v; want hello, [a]", b.text, s.touched)
+	}
+}
+
+func TestChooseCopiesOnly(t *testing.T) {
+	tests := []struct {
+		name          string
+		paste         bool
+		trusted, back bool
+		postErr       error
+		want          Outcome
+		calls         calls
+	}{
+		{"copy asked", false, true, true, nil, Copied, calls{"hide"}},
+		{"no Accessibility grant", true, false, true, nil, NoGrant, calls{"hide"}},
+		{"no app to return to", true, true, false, nil, NoApp, calls{"hide", "reactivate"}},
+		{"post fails", true, true, true, errors.New("no event"), PasteFailed, calls{"hide", "reactivate", "post"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			i, s, b, _, _, ps := newPasteTest(store.Item{ID: "a", Kind: store.KindText, Text: "hello"})
+			ps.trusted, ps.back, ps.err = tt.trusted, tt.back, tt.postErr
+
+			out, err := i.Choose(t.Context(), "a", tt.paste)
+			if err != nil || out != tt.want {
+				t.Fatalf("Choose = %q, %v; want %q, nil", out, err, tt.want)
+			}
+			if !slices.Equal(*ps.calls, tt.calls) {
+				t.Errorf("calls = %v, want %v", *ps.calls, tt.calls)
+			}
+			if b.text != "hello" || len(s.touched) != 1 {
+				t.Errorf("pasteboard text %q, touched %v; want hello, [a]", b.text, s.touched)
+			}
+		})
+	}
+}
+
+func TestChooseTouchFailureAfterPaste(t *testing.T) {
+	i, s, _, _, _, ps := newPasteTest(store.Item{ID: "a", Kind: store.KindText, Text: "hello"})
+	ps.trusted, ps.back = true, true
+	s.touchErr = errors.New("database is locked")
+	var log bytes.Buffer
+	i.log = slog.New(slog.NewTextHandler(&log, nil))
+
+	out, err := i.Choose(t.Context(), "a", true)
+	if err != nil || out != Pasted {
+		t.Fatalf("Choose = %q, %v; want %q, nil", out, err, Pasted)
+	}
+	if !strings.Contains(log.String(), "database is locked") {
+		t.Errorf("log = %q, want the Touch error", log.String())
+	}
+}
+
+func TestChooseCancelledBeforePaste(t *testing.T) {
+	i, _, _, _, _, ps := newPasteTest(store.Item{ID: "a", Kind: store.KindText, Text: "hello"})
+	ps.trusted, ps.back = true, true
+	i.delay = time.Hour
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	out, err := i.Choose(ctx, "a", true)
+	if err != nil || out != PasteFailed {
+		t.Errorf("Choose = %q, %v; want %q, nil", out, err, PasteFailed)
+	}
+	if slices.Contains(*ps.calls, "post") {
+		t.Errorf("calls = %v, want no post after cancel", *ps.calls)
 	}
 }
 

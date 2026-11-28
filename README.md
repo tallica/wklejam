@@ -8,7 +8,11 @@ Early development; expect breaking changes.
 
 ## Requirements
 
-macOS 13 Ventura or later.
+macOS 13 Ventura or later. Pasting a chosen card needs Accessibility permission:
+choose Allow pasting… in the menu bar item and turn wklejam on in System
+Settings > Privacy & Security > Accessibility. Without it, choosing a card
+copies it and the panel says so. If pasting stops working after an update, see
+[docs/runbooks/paste-does-nothing.md](docs/runbooks/paste-does-nothing.md).
 
 ## Install / run
 
@@ -21,23 +25,25 @@ open ~/Applications/wklejam.app
 ```
 
 wklejam runs in the background with no Dock icon; its menu bar item has Show
-panel, Pause recording and Quit.
+panel, Pause recording, Allow pasting… and Quit.
 
 ## Usage
 
 Press Cmd+Shift+V in any app to open the panel: a strip of cards along the
 bottom of the screen under the pointer, newest first, one per item copied. It
-hides again when you choose a card, press Esc or click outside it.
+hides again when you choose a card, press Esc or click outside it. Choosing a
+card pastes it into the app you were in.
 
-| Key                  | Action                                                |
-| -------------------- | ----------------------------------------------------- |
-| Cmd+Shift+V          | Show the panel; again while it shows hides it         |
-| Left / Right         | Previous / next card, wrapping at the ends            |
-| Cmd+1 … Cmd+9        | Copy the nth card and hide the panel                  |
-| Enter or Shift+Enter | Copy the selected card and hide the panel             |
-| `p`                  | Pin or unpin the selected card; pinned cards are kept |
-| Delete               | Delete the selected card                              |
-| Esc                  | Hide the panel                                        |
+| Key           | Action                                                |
+| ------------- | ----------------------------------------------------- |
+| Cmd+Shift+V   | Show the panel; again while it shows hides it         |
+| Left / Right  | Previous / next card, wrapping at the ends            |
+| Cmd+1 … Cmd+9 | Paste the nth card                                    |
+| Enter         | Paste the selected card                               |
+| Shift+Enter   | Copy the selected card without pasting it             |
+| `p`           | Pin or unpin the selected card; pinned cards are kept |
+| Delete        | Delete the selected card                              |
+| Esc           | Hide the panel                                        |
 
 ## Documentation
 

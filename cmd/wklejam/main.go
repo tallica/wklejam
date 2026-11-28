@@ -16,6 +16,7 @@ import (
 
 	"github.com/tallica/wklejam/frontend"
 	"github.com/tallica/wklejam/internal/history"
+	"github.com/tallica/wklejam/internal/paste"
 	"github.com/tallica/wklejam/internal/pasteboard"
 	"github.com/tallica/wklejam/internal/store"
 	"github.com/tallica/wklejam/internal/ui"
@@ -62,7 +63,8 @@ func run() error {
 		},
 	})
 	ctx := app.Context()
-	panel := ui.NewPanel(app)
+	paster := &paste.Paster{}
+	panel := ui.NewPanel(app, paster)
 	if err := app.GlobalShortcut.Register(ui.Shortcut, panel.Toggle); err != nil {
 		return err
 	}
@@ -94,12 +96,12 @@ func run() error {
 	})
 
 	app.RegisterService(application.NewService(panel))
-	app.RegisterService(application.NewService(ui.NewItems(db, board, watcher, panel)))
-	addTray(app, panel, watcher, log)
+	app.RegisterService(application.NewService(ui.NewItems(db, board, watcher, panel, paster, log)))
+	addTray(app, panel, paster, watcher, log)
 	return errors.Join(app.Run(), closeStore())
 }
 
-func addTray(app *application.App, panel *ui.Panel, watcher *history.Watcher, log *slog.Logger) {
+func addTray(app *application.App, panel *ui.Panel, paster *paste.Paster, watcher *history.Watcher, log *slog.Logger) {
 	paused, err := watcher.Paused(app.Context())
 	if err != nil {
 		log.Error("read the pause setting", "err", err)
@@ -112,6 +114,7 @@ func addTray(app *application.App, panel *ui.Panel, watcher *history.Watcher, lo
 			c.ClickedMenuItem().SetChecked(!c.IsChecked())
 		}
 	})
+	menu.Add("Allow pasting…").OnClick(func(*application.Context) { paster.Prompt() })
 	menu.AddSeparator()
 	menu.Add("Quit").OnClick(func(*application.Context) { app.Quit() })
 	app.SystemTray.New().SetTemplateIcon(icons.SystrayMacTemplate).SetMenu(menu)

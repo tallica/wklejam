@@ -20,6 +20,10 @@ Items that password managers mark as concealed or transient are not recorded
 secret without those marks is recorded like any other; use "Pause recording" in
 the menu bar item before copying one.
 
+Pasting needs Accessibility permission, which lets an app post key events to any
+app. wklejam uses it only to post Cmd+V after a card is chosen; without the
+grant it copies instead.
+
 ## Reporting a vulnerability
 
 Report it privately through

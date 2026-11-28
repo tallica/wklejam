@@ -9,13 +9,14 @@ by itself. Setup and commands are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Components
 
-| Package               | Job                                                                                                    | Depends on                     |
-| --------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| `internal/store`      | Items, labels and settings in SQLite; FTS5 search over text and titles; pruning and purging of deletes | `modernc.org/sqlite` (pure Go) |
-| `internal/history`    | The watcher loop and capture policy: what is recorded, pause, own-write suppression                    | `internal/store`               |
-| `internal/pasteboard` | The macOS general pasteboard: change count, types, text, PNG, the app in front                         | AppKit (cgo, darwin only)      |
-| `internal/cursor`     | Where the mouse pointer is, to pick the screen the panel opens on                                      | AppKit (cgo, darwin only)      |
-| `internal/ui`         | The panel window and the services its frontend calls; serves image files to the cards                  | Wails, `internal/store`        |
+| Package               | Job                                                                                                    | Depends on                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| `internal/store`      | Items, labels and settings in SQLite; FTS5 search over text and titles; pruning and purging of deletes | `modernc.org/sqlite` (pure Go)           |
+| `internal/history`    | The watcher loop and capture policy: what is recorded, pause, own-write suppression                    | `internal/store`                         |
+| `internal/pasteboard` | The macOS general pasteboard: change count, types, text, PNG, the app in front                         | AppKit (cgo, darwin only)                |
+| `internal/cursor`     | Where the mouse pointer is, to pick the screen the panel opens on                                      | AppKit (cgo, darwin only)                |
+| `internal/paste`      | The app in front when the panel opens; bringing it back and posting Cmd+V into it                      | AppKit, Accessibility (cgo, darwin only) |
+| `internal/ui`         | The panel window and the services its frontend calls; serves image files to the cards                  | Wails, `internal/store`                  |
 
 ## Key flows
 
@@ -52,13 +53,23 @@ The panel is a Wails window backed by a non-activating `NSPanel`, so showing it
 leaves the app in front active. Cmd+Shift+V is a Carbon global hot key, which
 needs no Accessibility permission.
 
-1. **Open.** The panel is sized to the full width of the work area of the screen
-   under the pointer, 280 pt high along its bottom edge (above the Dock), shown,
-   made key, and `panel:shown` tells the frontend to reload the cards and select
-   the first.
+1. **Open.** The app in front is remembered as the one to paste into, unless it
+   is wklejam itself. The panel is sized to the full width of the work area of
+   the screen under the pointer, 280 pt high along its bottom edge (above the
+   Dock), shown, made key, and `panel:shown` tells the frontend to reload the
+   cards and select the first.
 2. **Choose.** `Items.Choose` writes the item to the pasteboard through
-   `Watcher.OwnWrite`, hides the panel and bumps the item's `used_at`, since the
-   watcher passes over the app's own write and so cannot move the card up.
+   `Watcher.OwnWrite` and hides the panel. To paste, it brings the remembered
+   app back to the front, waits briefly (`pasteDelay`, to verify) for it to take
+   the keyboard, and posts Cmd+V; the panel is hidden first so the key event
+   cannot reach it. Posting needs Accessibility permission, which
+   `Panel.PasteAllowed` reports for the panel's hint; without it, or when the
+   remembered app has quit, the item is only copied. Once the item is copied,
+   `Choose` returns an outcome (pasted, copied, or why it only copied) rather
+   than an error, and the frontend turns a copy meant to paste into a notice
+   that stays until the next choose; an error means nothing was copied. Last, it
+   bumps the item's `used_at`, logging a failure rather than reporting it, since
+   the watcher passes over the app's own write and so cannot move the card up.
 3. **Hide.** When the frontend asks (the keys are in
    [README.md](../README.md#usage)), after a choose, and when the panel loses
    key status, as it does on a click in another app.

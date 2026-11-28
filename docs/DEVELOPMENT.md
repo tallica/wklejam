@@ -50,8 +50,9 @@ first.
 
 `make test` runs the Go tests and the frontend's vitest tests
 (`frontend/src/lib/*.test.ts`). The store is tested on a temporary database, and
-the capture policy, the panel's services and its key handling with fakes; the
-pasteboard, the panel window and the global shortcut need a logged-in Mac
+the capture policy, the panel's services (pasting among them) and its key
+handling with fakes; the pasteboard, the panel window, the global shortcut and
+the Accessibility grant and Cmd+V that pasting needs require a logged-in Mac
 session and are checked by hand.
 
 Before a release, with `make run`:
@@ -62,14 +63,23 @@ Before a release, with `make run`:
    menu bar).
 2. Left and Right move the selection and wrap at the ends; Cmd+Shift+V again
    hides the panel.
-3. Enter on a card hides the panel, and Cmd+V in TextEdit pastes it; the card is
-   first the next time, with no second copy of it.
+3. With pasting allowed in System Settings > Privacy & Security > Accessibility
+   (for `make run`, the terminal's grant counts, as
+   [runbooks/paste-does-nothing.md](runbooks/paste-does-nothing.md) says), Enter
+   on a card hides the panel and pastes it into TextEdit; the card is first the
+   next time, with no second copy of it. Cmd+2 pastes the second card.
+   Shift+Enter hides the panel and pastes nothing, and Cmd+V then pastes the
+   card.
 4. `p` pins a card (a dot on it); Delete removes it.
 5. With the panel open, click another app's window: the panel hides.
 6. With two displays, move the pointer to the other one and press Cmd+Shift+V:
    the panel opens on that display.
 7. In a browser, Cmd+Shift+V opens the panel rather than pasting without
    formatting.
+8. Remove the grant from the Accessibility list and press Cmd+Shift+V: the panel
+   says Enter copies only, and Enter copies without pasting. Allow pasting… in
+   the menu bar item offers the grant; once it is on, the next Cmd+Shift+V shows
+   no hint and Enter pastes.
 
 ## Go targets
 

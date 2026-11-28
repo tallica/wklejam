@@ -4,16 +4,23 @@
   import { Items, Panel, type Card } from "../bindings/github.com/tallica/wklejam/internal/ui";
   import CardView from "./lib/Card.svelte";
   import { clamp, keyAction } from "./lib/keys";
+  import { failureNotice, outcomeNotice } from "./lib/notice";
 
   let cards: Card[] = $state([]);
   let selected = $state(0);
   let now = $state(Date.now());
   let strip: HTMLElement | undefined = $state();
+  let pasteAllowed = $state(true);
+  let notice = $state("");
 
   async function load(): Promise<void> {
     cards = await Items.List("", 0);
     selected = clamp(selected, cards.length);
     now = Date.now();
+  }
+
+  async function checkPaste(): Promise<void> {
+    pasteAllowed = await Panel.PasteAllowed();
   }
 
   function report(err: unknown): void {
@@ -29,7 +36,13 @@
         selected = action.index;
         break;
       case "choose":
-        await Items.Choose(cards[action.index].id, action.paste);
+        notice = "";
+        try {
+          notice = outcomeNotice(await Items.Choose(cards[action.index].id, action.paste));
+        } catch (err) {
+          notice = failureNotice(err);
+          throw err;
+        }
         break;
       case "pin":
         await Items.SetPinned(cards[action.index].id, !cards[action.index].pinned);
@@ -52,8 +65,10 @@
 
   onMount(() => {
     load().catch(report);
+    checkPaste().catch(report);
     const offShown = Events.On("panel:shown", () => {
       selected = 0;
+      checkPaste().catch(report);
       load()
         .then(tick)
         .then(() => strip?.scrollTo({ left: 0 }))
@@ -72,6 +87,14 @@
 <svelte:window onkeydown={(e) => onKey(e).catch(report)} />
 
 <main>
+  {#if notice}
+    <p class="hint">{notice}</p>
+  {/if}
+  {#if !pasteAllowed}
+    <p class="hint">
+      Enter copies only. To paste, choose Allow pasting… in the menu bar item and turn on wklejam.
+    </p>
+  {/if}
   {#if cards.length === 0}
     <p class="empty">Nothing copied yet. Copy something in any app and it shows up here.</p>
   {:else}
@@ -118,6 +141,9 @@
   }
   main {
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     height: 100%;
     padding: 12px;
     background: var(--panel);
@@ -125,14 +151,20 @@
   }
   .strip {
     display: flex;
+    flex: 1;
+    min-height: 0;
     gap: 10px;
-    height: 100%;
     overflow-x: auto;
     scrollbar-width: none;
   }
+  .hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
   .empty {
     margin: 0;
-    height: 100%;
+    flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
