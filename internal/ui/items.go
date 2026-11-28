@@ -4,6 +4,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -30,6 +31,7 @@ type Store interface {
 	Touch(ctx context.Context, id string) error
 	SoftDelete(ctx context.Context, id string) error
 	SetPinned(ctx context.Context, id string, pinned bool) error
+	SaveSnippet(ctx context.Context, id, title, language string) error
 }
 
 // Board writes the pasteboard; each write returns the change count after it.
@@ -64,6 +66,8 @@ type Card struct {
 	Width     int      `json:"width"`
 	Height    int      `json:"height"`
 	SourceApp string   `json:"sourceApp"`
+	Title     string   `json:"title"`
+	Language  string   `json:"language"` // a Shiki language id; empty is plain text
 	Pinned    bool     `json:"pinned"`
 	LabelIDs  []string `json:"labelIds"`
 	UsedAt    int64    `json:"usedAt"` // Unix milliseconds
@@ -185,10 +189,25 @@ func (i *Items) SetPinned(ctx context.Context, id string, pinned bool) error {
 	return i.store.SetPinned(ctx, id, pinned)
 }
 
+func (i *Items) SaveSnippet(ctx context.Context, id, title, language string) error {
+	if strings.TrimSpace(title) == "" {
+		return errors.New("a snippet needs a title")
+	}
+	it, err := i.store.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if it.Kind != store.KindText {
+		return errors.New("only text can be a snippet")
+	}
+	return i.store.SaveSnippet(ctx, id, title, language)
+}
+
 func card(it store.Item) Card {
 	c := Card{
 		ID: it.ID, Kind: string(it.Kind), Text: preview(it.Text),
-		Width: it.Width, Height: it.Height, SourceApp: it.SourceApp, Pinned: it.Pinned,
+		Width: it.Width, Height: it.Height, SourceApp: it.SourceApp,
+		Title: it.Title, Language: it.Language, Pinned: it.Pinned,
 		LabelIDs: append([]string{}, it.LabelIDs...), UsedAt: it.UsedAt.UnixMilli(),
 	}
 	if it.ImagePath != "" {

@@ -10,9 +10,11 @@
   } from "../bindings/github.com/tallica/wklejam/internal/ui";
   import CardView from "./lib/Card.svelte";
   import Picker from "./lib/Picker.svelte";
+  import SnippetForm from "./lib/SnippetForm.svelte";
   import { clamp, keyAction } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
-  import { failureNotice, outcomeNotice } from "./lib/notice";
+  import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
+  import { isSnippet, snippetsTab } from "./lib/snippets";
 
   const searchDelay = 80;
 
@@ -29,19 +31,22 @@
   let typing: ReturnType<typeof setTimeout> | undefined;
   let latest = 0;
   let labels: Label[] = $state([]);
-  let filter = $state(""); // the label whose cards show; empty is All
+  let filter = $state(""); // the tab on show: empty is All, else snippetsTab or a label
   let picking = $state(""); // the card whose labels the picker edits
   const pickedCard = $derived(cards.find((c) => c.id === picking));
+  let saving = $state(""); // the card the snippet form edits
+  const savedCard = $derived(cards.find((c) => c.id === saving));
 
   async function load(): Promise<void> {
     const asked = query.trim();
     const call = ++latest;
+    const label = filter === snippetsTab ? "" : filter;
     const [found, known] = await Promise.all([
-      asked === "" ? Items.List(filter, 0) : Items.Search(asked, filter),
+      asked === "" ? Items.List(label, 0) : Items.Search(asked, label),
       Labels.List(),
     ]);
     if (call !== latest) return; // a newer query is on its way
-    cards = found;
+    cards = filter === snippetsTab ? found.filter(isSnippet) : found;
     labels = known;
     shownQuery = asked;
     selected = clamp(selected, cards.length);
@@ -72,6 +77,7 @@
 
   $effect(() => {
     if (picking && !pickedCard) picking = ""; // the card left the list
+    if (saving && !savedCard) saving = "";
   });
 
   async function createLabel(name: string): Promise<void> {
@@ -87,7 +93,7 @@
   }
 
   async function onKey(e: KeyboardEvent): Promise<void> {
-    if (picking) return; // the picker has the keys
+    if (picking || saving) return; // the picker or the form has the keys
     const action = keyAction(e, selected, cards.length, { focused, query });
     if (action.kind === "none") return;
     e.preventDefault();
@@ -115,9 +121,12 @@
       case "labels":
         picking = cards[action.index].id;
         break;
+      case "snippet":
+        if (cards[action.index].kind === "text") saving = cards[action.index].id;
+        break;
       case "label-tab":
         filter = cycle(
-          labels.map((l) => l.id),
+          [snippetsTab, ...labels.map((l) => l.id)],
           filter,
           action.step,
         );
@@ -149,6 +158,7 @@
     const offShown = Events.On("panel:shown", () => {
       selected = 0;
       picking = "";
+      saving = "";
       resetSearch();
       checkPaste().catch(report);
       load()
@@ -180,6 +190,7 @@
   {/if}
   <nav class="tabs" aria-label="Labels">
     <span class="tab" class:on={filter === ""}>All</span>
+    <span class="tab" class:on={filter === snippetsTab}>Snippets</span>
     {#each labels as label (label.id)}
       <span class="tab" class:on={filter === label.id}>
         <span class="dot" style:background={label.color}></span>{label.name}
@@ -200,9 +211,7 @@
   />
   {#if cards.length === 0}
     <p class="empty">
-      {shownQuery === ""
-        ? "Nothing copied yet. Copy something in any app and it shows up here."
-        : "No card matches."}
+      {emptyMessage(shownQuery, filter)}
     </p>
   {:else}
     <div class="strip" role="listbox" aria-label="Clipboard history" bind:this={strip}>
@@ -226,6 +235,18 @@
       }}
       ondelete={deleteLabel}
       onclose={() => (picking = "")}
+    />
+  {/if}
+  {#if saving && savedCard}
+    <SnippetForm
+      title={savedCard.title}
+      language={savedCard.language}
+      onsave={async (title, language) => {
+        await Items.SaveSnippet(saving, title, language);
+        saving = "";
+        await load();
+      }}
+      onclose={() => (saving = "")}
     />
   {/if}
 </main>

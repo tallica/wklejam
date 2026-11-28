@@ -14,6 +14,7 @@ export type Action =
   | { kind: "choose"; index: number; paste: boolean }
   | { kind: "pin"; index: number }
   | { kind: "labels"; index: number }
+  | { kind: "snippet"; index: number }
   | { kind: "label-tab"; step: 1 | -1 }
   | { kind: "delete"; index: number }
   | { kind: "hide" }
@@ -78,6 +79,8 @@ export function keyAction(
       return search.focused ? none : { kind: "pin", index: i };
     case "l":
       return search.focused ? none : { kind: "labels", index: i };
+    case "s":
+      return search.focused ? none : { kind: "snippet", index: i };
     case "Backspace":
     case "Delete":
       return search.focused ? none : { kind: "delete", index: i };

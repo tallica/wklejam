@@ -88,6 +88,10 @@ Before a release, with `make run`:
 10. Press `l` on a card, type a name and press Enter: the label is added to the
     card and shows as a dot on it and as a tab. Try each label key in
     [README.md](../README.md#usage); the panel opens with the picker closed.
+11. Copy some code, press `s` on its card, give it a title, pick its language
+    and press Enter: the card shows the title, is pinned and is highlighted, in
+    both the light and the dark appearance. It is on the Snippets tab; `p` takes
+    it off. An empty title is refused.
 
 ## Go targets
 

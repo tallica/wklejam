@@ -170,6 +170,19 @@ describe("keyAction with labels", () => {
   });
 });
 
+describe("keyAction with snippets", () => {
+  it("opens the snippet form on s for the selected card, but not while typing", () => {
+    expect(keyAction(key("s"), 2, 3)).toEqual({ kind: "snippet", index: 2 });
+    expect(keyAction(key("s"), 0, 0)).toEqual({ kind: "none" });
+    expect(keyAction(key("s"), 0, 3, { focused: true, query: "" })).toEqual({
+      kind: "none",
+    });
+    expect(keyAction(key("s", { metaKey: true }), 0, 3)).toEqual({
+      kind: "none",
+    });
+  });
+});
+
 describe("clamp", () => {
   it("keeps the selection on a card", () => {
     expect(clamp(5, 3)).toBe(2);

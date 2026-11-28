@@ -1,0 +1,112 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { formAction } from "./snippets";
+  import { languages, resolveLanguage } from "./syntax";
+
+  let {
+    title: initialTitle,
+    language: initialLanguage,
+    onsave,
+    onclose,
+  }: {
+    title: string;
+    language: string;
+    onsave: (title: string, language: string) => Promise<void>;
+    onclose: () => void;
+  } = $props();
+
+  let title = $state(initialTitle);
+  let language = $state(resolveLanguage(initialLanguage));
+  let problem = $state("");
+  let field: HTMLInputElement | undefined = $state();
+
+  async function save(): Promise<void> {
+    if (title.trim() === "") {
+      problem = "A snippet needs a title.";
+      return;
+    }
+    problem = "";
+    try {
+      await onsave(title, language);
+    } catch (err) {
+      problem = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  function onKey(e: KeyboardEvent): void {
+    const action = formAction(e);
+    if (action.kind === "none") return;
+    e.preventDefault(); // also keeps Enter from opening the language list
+    if (action.kind === "save") void save();
+    else onclose();
+  }
+
+  onMount(() => field?.focus());
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<section class="form" aria-label="Save as snippet">
+  <input
+    type="text"
+    placeholder="Title"
+    autocomplete="off"
+    spellcheck="false"
+    bind:this={field}
+    bind:value={title}
+  />
+  <select bind:value={language} aria-label="Language">
+    <option value="">Plain text</option>
+    {#each languages as l (l.id)}
+      <option value={l.id}>{l.name}</option>
+    {/each}
+  </select>
+  {#if problem}<p class="problem">{problem}</p>{/if}
+  <p class="keys">Tab language · Enter save and pin · Esc cancel</p>
+</section>
+
+<style>
+  .form {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 1;
+    box-sizing: border-box;
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--panel-solid);
+    border: 1px solid var(--card);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+  input,
+  select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--card);
+    border-radius: 8px;
+    outline: none;
+    background: var(--card);
+    color: var(--text);
+    font: 13px var(--sans);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  input:focus,
+  select:focus {
+    border-color: var(--accent);
+  }
+  .problem,
+  .keys {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .problem {
+    color: var(--accent);
+  }
+</style>

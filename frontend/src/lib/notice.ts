@@ -1,3 +1,4 @@
+import { snippetsTab } from "./snippets";
 import { Outcome } from "../../bindings/github.com/tallica/wklejam/internal/ui/models";
 
 // The panel's notices about the last card chosen. A paste hides the panel
@@ -25,4 +26,12 @@ export function outcomeNotice(outcome: Outcome): string {
 export function failureNotice(err: unknown): string {
   const why = err instanceof Error ? err.message : String(err);
   return `The last card could not be copied: ${why.trim() || "unknown error"}.`;
+}
+
+export function emptyMessage(query: string, filter: string): string {
+  if (query !== "") return "No card matches.";
+  if (filter === snippetsTab)
+    return "No snippets yet. Press s on a text card to save one.";
+  if (filter !== "") return "No cards under this label.";
+  return "Nothing copied yet. Copy something in any app and it shows up here.";
 }

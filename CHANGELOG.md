@@ -23,5 +23,7 @@ get an entry.
   copies. Pasting needs Accessibility permission.
 - Press / in the panel to search history.
 - Group cards under labels with l and switch between them with Tab.
+- Save a card as a snippet with s, giving it a title and a language for syntax
+  highlighting.
 
 [Unreleased]: https://github.com/tallica/wklejam/commits/master

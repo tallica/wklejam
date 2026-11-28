@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
   import { ago, highlight, looksLikeCode } from "./card";
+  import Code from "./Code.svelte";
+  import { markTokens, tokenize, type Token } from "./syntax";
 
   let {
     card,
@@ -17,11 +19,29 @@
     query?: string;
     colors?: string[];
   } = $props();
+
+  let lines: Token[][] | null = $state(null);
+
+  // Plain text shows until the grammar has loaded, and stays if it fails.
+  $effect(() => {
+    const { text, language, kind } = card;
+    lines = null;
+    if (kind !== "text" || language === "") return;
+    let current = true;
+    tokenize(text, language)
+      .then((found) => {
+        if (current) lines = found;
+      })
+      .catch((err) => console.error(err));
+    return () => (current = false);
+  });
 </script>
 
 <div class="card" class:selected aria-selected={selected} role="option">
   <header>
-    <span class="app">{card.sourceApp || "Unknown app"}</span>
+    <span class="app"
+      >{#if card.title}{#each highlight(card.title, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else}{card.sourceApp || "Unknown app"}{/if}</span
+    >
     {#each colors as color}<span class="dot" style:background={color}></span>{/each}
     {#if card.pinned}<span class="pin" title="Pinned">●</span>{/if}
     {#if n <= 9}<span class="n">⌘{n}</span>{/if}
@@ -30,6 +50,8 @@
     <div class="image">
       <img src={card.image} alt="Copied image, {card.width} × {card.height}" />
     </div>
+  {:else if lines}
+    <Code lines={markTokens(lines, card.text, query)} />
   {:else}
     <pre class:code={looksLikeCode(card.text)}>{#each highlight(card.text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
   {/if}

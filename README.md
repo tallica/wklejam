@@ -34,25 +34,32 @@ bottom of the screen under the pointer, newest first, one per item copied. It
 hides again when you choose a card, press Esc or click outside it. Choosing a
 card pastes it into the app you were in.
 
-| Key           | Action                                                |
-| ------------- | ----------------------------------------------------- |
-| Cmd+Shift+V   | Show the panel; again while it shows hides it         |
-| Left / Right  | Previous / next card, wrapping at the ends            |
-| Cmd+1 … Cmd+9 | Paste the nth card                                    |
-| `/`           | Search: type to filter the cards by words they start  |
-| Enter         | Paste the selected card                               |
-| Shift+Enter   | Copy the selected card without pasting it             |
-| `p`           | Pin or unpin the selected card; pinned cards are kept |
-| `l`           | Open the label picker for the selected card           |
-| Tab           | Next label tab (All, then each label); Shift+Tab back |
-| Delete        | Delete the selected card                              |
-| Esc           | Clear the search if it has text, else hide the panel  |
+| Key           | Action                                                    |
+| ------------- | --------------------------------------------------------- |
+| Cmd+Shift+V   | Show the panel; again while it shows hides it             |
+| Left / Right  | Previous / next card, wrapping at the ends                |
+| Cmd+1 … Cmd+9 | Paste the nth card                                        |
+| `/`           | Search: type to filter the cards by words they start      |
+| Enter         | Paste the selected card                                   |
+| Shift+Enter   | Copy the selected card without pasting it                 |
+| `p`           | Pin or unpin the selected card; pinned cards are kept     |
+| `l`           | Open the label picker for the selected card               |
+| `s`           | Save the selected card as a snippet                       |
+| Tab           | Next tab (All, Snippets, then each label); Shift+Tab back |
+| Delete        | Delete the selected card                                  |
+| Esc           | Clear the search if it has text, else hide the panel      |
 
 Labels group cards: the tabs above the strip show All or the cards under one
 label. In the picker, Up and Down move, Enter toggles the label under the cursor
 or, when a name is typed, the label of that name or a new one. Cmd+R renames the
 label under the cursor to the name typed next, and Cmd+Backspace deletes it from
 every card. Esc closes the picker. Cards under a label are never pruned.
+
+A snippet is a card with a title and, optionally, a language. `s` opens a form
+for both: Enter saves and pins the card, Tab moves to the language list, and Esc
+cancels. A card with a language is shown with syntax highlighting in the
+system's light or dark appearance, and the Snippets tab shows the pinned cards
+that have a title. Unpinning a snippet takes it off that tab.
 
 ## Documentation
 

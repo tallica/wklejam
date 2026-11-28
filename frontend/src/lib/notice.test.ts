@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Outcome } from "../../bindings/github.com/tallica/wklejam/internal/ui/models";
-import { failureNotice, outcomeNotice } from "./notice";
+import { emptyMessage, failureNotice, outcomeNotice } from "./notice";
 
 describe("outcomeNotice", () => {
   it("says nothing when the choose did what was asked", () => {
@@ -28,5 +28,14 @@ describe("failureNotice", () => {
 
   it("still says something for a blank error", () => {
     expect(failureNotice(new Error(" "))).toContain("unknown error");
+  });
+});
+
+describe("emptyMessage", () => {
+  it("tells a search, the Snippets tab, a label and an empty history apart", () => {
+    expect(emptyMessage("abc", "snippets")).toBe("No card matches.");
+    expect(emptyMessage("", "snippets")).toContain("No snippets yet");
+    expect(emptyMessage("", "some-label")).toBe("No cards under this label.");
+    expect(emptyMessage("", "")).toContain("Nothing copied yet");
   });
 });

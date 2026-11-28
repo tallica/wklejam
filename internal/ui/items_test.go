@@ -61,6 +61,13 @@ func (f *fakeStore) SetPinned(_ context.Context, id string, pinned bool) error {
 	return nil
 }
 
+func (f *fakeStore) SaveSnippet(_ context.Context, id, title, language string) error {
+	it := f.items[id]
+	it.Title, it.Language, it.Pinned = title, language, true
+	f.items[id] = it
+	return nil
+}
+
 type fakeBoard struct {
 	text  string
 	png   []byte
@@ -360,5 +367,38 @@ func TestDeleteAndPin(t *testing.T) {
 	}
 	if _, ok := s.items["b"]; ok {
 		t.Error("b still kept after Delete")
+	}
+}
+
+func TestSaveSnippet(t *testing.T) {
+	i, s, _, _, _ := newTest(store.Item{ID: "a", Kind: store.KindText, Text: "select 1"})
+
+	if err := i.SaveSnippet(t.Context(), "a", "one", "sql"); err != nil {
+		t.Fatal(err)
+	}
+	cards, err := i.List(t.Context(), "", 0)
+	if err != nil || len(cards) != 1 {
+		t.Fatalf("List = %v, %v", cards, err)
+	}
+	if c := cards[0]; c.Title != "one" || c.Language != "sql" || !c.Pinned {
+		t.Errorf("card = %+v, want the title, language and pin of a snippet", c)
+	}
+
+	if err := i.SaveSnippet(t.Context(), "a", "  ", "sql"); err == nil {
+		t.Error("SaveSnippet with a blank title returned nil, want an error")
+	}
+	if got := s.items["a"].Title; got != "one" {
+		t.Errorf("title = %q after a blank save, want one", got)
+	}
+}
+
+func TestSaveSnippetRefusesImages(t *testing.T) {
+	i, s, _, _, _ := newTest(store.Item{ID: "i", Kind: store.KindImage})
+
+	if err := i.SaveSnippet(t.Context(), "i", "pic", "go"); err == nil {
+		t.Error("SaveSnippet on an image returned nil, want an error")
+	}
+	if s.items["i"].Pinned || s.items["i"].Title != "" {
+		t.Errorf("image = %+v, want it untouched", s.items["i"])
 	}
 }
