@@ -22,3 +22,58 @@ export function ago(usedAt: number, now: number): string {
   if (d < 7 * day) return `${Math.floor(d / day)}d`;
   return new Date(usedAt).toLocaleDateString();
 }
+
+export interface Part {
+  text: string;
+  match: boolean;
+}
+
+// fold drops accents the way the store's tokenizer does, and
+// maps each folded index back to the span of the original character.
+function fold(text: string): { text: string; from: number[]; to: number[] } {
+  let out = "";
+  const from: number[] = [];
+  const to: number[] = [];
+  let at = 0;
+  for (const ch of text) {
+    const f = ch.normalize("NFD").replace(/\p{M}/gu, "");
+    for (let i = 0; i < f.length; i++) {
+      from.push(at);
+      to.push(at + ch.length);
+    }
+    // A combining mark folds to nothing and stays with the letter before it.
+    for (
+      let j = to.length - 1;
+      f === "" && j >= 0 && from[j] === from[to.length - 1];
+      j--
+    ) {
+      to[j] = at + ch.length;
+    }
+    out += f;
+    at += ch.length;
+  }
+  return { text: out, from, to };
+}
+
+// highlight splits text into the runs a search matched: a word that starts
+// with a term of query, ignoring case and accents as the store's search does.
+export function highlight(text: string, query: string): Part[] {
+  const terms = fold(query)
+    .text.split(/\s+/)
+    .filter((t) => /[\p{L}\p{N}]/u.test(t))
+    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (terms.length === 0) return [{ text, match: false }];
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${terms.join("|")})`, "giu");
+  const folded = fold(text);
+  const parts: Part[] = [];
+  let end = 0;
+  for (const m of folded.text.matchAll(re)) {
+    const start = folded.from[m.index];
+    const stop = folded.to[m.index + m[0].length - 1];
+    if (start > end) parts.push({ text: text.slice(end, start), match: false });
+    parts.push({ text: text.slice(start, stop), match: true });
+    end = stop;
+  }
+  if (end < text.length) parts.push({ text: text.slice(end), match: false });
+  return parts.length > 0 ? parts : [{ text, match: false }];
+}

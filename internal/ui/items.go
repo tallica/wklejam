@@ -25,6 +25,7 @@ const (
 // Store is the part of *store.Store the services use.
 type Store interface {
 	List(ctx context.Context, labelID string, limit int) ([]store.Item, error)
+	Search(ctx context.Context, query, labelID string, limit int) ([]store.Item, error)
 	Get(ctx context.Context, id string) (store.Item, error)
 	Touch(ctx context.Context, id string) error
 	SoftDelete(ctx context.Context, id string) error
@@ -89,11 +90,26 @@ func (i *Items) List(ctx context.Context, labelID string, limit int) ([]Card, er
 	if err != nil {
 		return nil, err
 	}
-	cards := make([]Card, 0, len(items))
-	for _, it := range items {
-		cards = append(cards, card(it))
+	return cards(items), nil
+}
+
+// Search returns the cards whose text or title starts a word with each term of
+// query, best match first, only those under labelID unless it is empty. A query
+// with no searchable term returns the same as List.
+func (i *Items) Search(ctx context.Context, query, labelID string) ([]Card, error) {
+	items, err := i.store.Search(ctx, query, labelID, 0)
+	if err != nil {
+		return nil, err
 	}
-	return cards, nil
+	return cards(items), nil
+}
+
+func cards(items []store.Item) []Card {
+	out := make([]Card, 0, len(items))
+	for _, it := range items {
+		out = append(out, card(it))
+	}
+	return out
 }
 
 // Outcome is what choosing a card did once it was on the pasteboard.

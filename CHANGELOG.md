@@ -21,5 +21,6 @@ get an entry.
   screen; arrow keys move between cards.
 - Enter pastes the chosen card into the app you were in; Shift+Enter only
   copies. Pasting needs Accessibility permission.
+- Press / in the panel to search history.
 
 [Unreleased]: https://github.com/tallica/wklejam/commits/master

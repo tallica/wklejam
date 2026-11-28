@@ -15,6 +15,8 @@ export type Action =
   | { kind: "pin"; index: number }
   | { kind: "delete"; index: number }
   | { kind: "hide" }
+  | { kind: "search" }
+  | { kind: "clear-search" }
   | { kind: "none" };
 
 const none: Action = { kind: "none" };
@@ -24,8 +26,34 @@ export function clamp(selected: number, count: number): number {
   return Math.max(0, Math.min(selected, count - 1));
 }
 
-export function keyAction(k: Key, selected: number, count: number): Action {
-  if (k.key === "Escape") return { kind: "hide" };
+// Search is where the typing goes: focused, and the text in it.
+export interface Search {
+  focused: boolean;
+  query: string;
+}
+
+const idle: Search = { focused: false, query: "" };
+
+export function keyAction(
+  k: Key,
+  selected: number,
+  count: number,
+  search: Search = idle,
+): Action {
+  if (k.key === "Escape") {
+    return search.focused && search.query !== ""
+      ? { kind: "clear-search" }
+      : { kind: "hide" };
+  }
+  if (
+    k.key === "/" &&
+    !search.focused &&
+    !k.metaKey &&
+    !k.ctrlKey &&
+    !k.altKey
+  ) {
+    return { kind: "search" };
+  }
   if (count === 0) return none;
   const i = clamp(selected, count);
   if (k.metaKey && !k.ctrlKey && !k.altKey && /^[1-9]$/.test(k.key)) {
@@ -33,6 +61,7 @@ export function keyAction(k: Key, selected: number, count: number): Action {
     return n < count ? { kind: "choose", index: n, paste: true } : none;
   }
   if (k.metaKey || k.ctrlKey || k.altKey) return none;
+  // In the search field the other keys are typing; Left and Right still move.
   switch (k.key) {
     case "ArrowLeft":
       return { kind: "select", index: (i - 1 + count) % count };
@@ -41,10 +70,10 @@ export function keyAction(k: Key, selected: number, count: number): Action {
     case "Enter":
       return { kind: "choose", index: i, paste: !k.shiftKey };
     case "p":
-      return { kind: "pin", index: i };
+      return search.focused ? none : { kind: "pin", index: i };
     case "Backspace":
     case "Delete":
-      return { kind: "delete", index: i };
+      return search.focused ? none : { kind: "delete", index: i };
     default:
       return none;
   }

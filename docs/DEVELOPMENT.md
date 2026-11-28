@@ -80,6 +80,11 @@ Before a release, with `make run`:
    says Enter copies only, and Enter copies without pasting. Allow pasting… in
    the menu bar item offers the grant; once it is on, the next Cmd+Shift+V shows
    no hint and Enter pastes.
+9. Press `/` and type the start of a word from a card: only matching cards
+   remain, with the match marked, and the field takes the keys (`p` types a
+   letter). Left and Right still move, Enter pastes the selected result, and Esc
+   clears the search before the next Esc hides the panel. The search is empty
+   the next time the panel opens.
 
 ## Go targets
 

@@ -1,13 +1,14 @@
 <script lang="ts">
   import type { Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
-  import { ago, looksLikeCode } from "./card";
+  import { ago, highlight, looksLikeCode } from "./card";
 
   let {
     card,
     n,
     selected,
     now,
-  }: { card: Card; n: number; selected: boolean; now: number } = $props();
+    query = "",
+  }: { card: Card; n: number; selected: boolean; now: number; query?: string } = $props();
 </script>
 
 <div class="card" class:selected aria-selected={selected} role="option">
@@ -21,7 +22,7 @@
       <img src={card.image} alt="Copied image, {card.width} × {card.height}" />
     </div>
   {:else}
-    <pre class:code={looksLikeCode(card.text)}>{card.text}</pre>
+    <pre class:code={looksLikeCode(card.text)}>{#each highlight(card.text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
   {/if}
   <footer>
     {ago(card.usedAt, now)}
@@ -81,6 +82,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+  mark {
+    background: var(--mark);
+    color: inherit;
+    border-radius: 2px;
   }
   img {
     max-width: 100%;

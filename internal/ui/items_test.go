@@ -19,6 +19,13 @@ type fakeStore struct {
 	items    map[string]store.Item
 	touched  []string
 	touchErr error
+	searched []string // query and label of each Search
+	found    []store.Item
+}
+
+func (f *fakeStore) Search(_ context.Context, query, labelID string, _ int) ([]store.Item, error) {
+	f.searched = append(f.searched, query+"|"+labelID)
+	return f.found, nil
 }
 
 func (f *fakeStore) List(context.Context, string, int) ([]store.Item, error) {
@@ -304,6 +311,27 @@ func TestListCards(t *testing.T) {
 	}
 	if img := byID["i"]; img.Image != "/images/i.png" || img.Width != 3 || img.Height != 2 || img.Kind != "image" {
 		t.Errorf("image card = %+v", img)
+	}
+}
+
+func TestSearchCards(t *testing.T) {
+	i, s, _, _, _ := newTest()
+	s.found = []store.Item{{ID: "a", Kind: store.KindText, Text: "alpha beta", SourceApp: "Notes"}}
+
+	got, err := i.Search(t.Context(), "alp", "work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(s.searched, []string{"alp|work"}) {
+		t.Errorf("store searched %v, want the query and label passed through", s.searched)
+	}
+	if len(got) != 1 || got[0].ID != "a" || got[0].Text != "alpha beta" || got[0].SourceApp != "Notes" {
+		t.Errorf("Search = %+v, want the found item as a card", got)
+	}
+
+	s.found = nil
+	if got, err := i.Search(t.Context(), "zzz", ""); err != nil || got == nil || len(got) != 0 {
+		t.Errorf("Search with no match = %#v, %v, want an empty non-nil slice", got, err)
 	}
 }
 

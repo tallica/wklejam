@@ -6,17 +6,44 @@
   import { clamp, keyAction } from "./lib/keys";
   import { failureNotice, outcomeNotice } from "./lib/notice";
 
+  const searchDelay = 80;
+
   let cards: Card[] = $state([]);
   let selected = $state(0);
   let now = $state(Date.now());
   let strip: HTMLElement | undefined = $state();
   let pasteAllowed = $state(true);
   let notice = $state("");
+  let query = $state("");
+  let shownQuery = $state(""); // the query the cards on show answer
+  let field: HTMLInputElement | undefined = $state();
+  let focused = $state(false);
+  let typing: ReturnType<typeof setTimeout> | undefined;
+  let latest = 0;
 
   async function load(): Promise<void> {
-    cards = await Items.List("", 0);
+    const asked = query.trim();
+    const call = ++latest;
+    const found = asked === "" ? await Items.List("", 0) : await Items.Search(asked, "");
+    if (call !== latest) return; // a newer query is on its way
+    cards = found;
+    shownQuery = asked;
     selected = clamp(selected, cards.length);
     now = Date.now();
+  }
+
+  function onInput(): void {
+    clearTimeout(typing);
+    typing = setTimeout(() => {
+      selected = 0;
+      load().catch(report);
+    }, searchDelay);
+  }
+
+  function resetSearch(): void {
+    clearTimeout(typing);
+    query = "";
+    field?.blur();
   }
 
   async function checkPaste(): Promise<void> {
@@ -28,7 +55,7 @@
   }
 
   async function onKey(e: KeyboardEvent): Promise<void> {
-    const action = keyAction(e, selected, cards.length);
+    const action = keyAction(e, selected, cards.length, { focused, query });
     if (action.kind === "none") return;
     e.preventDefault();
     switch (action.kind) {
@@ -52,6 +79,14 @@
         await Items.Delete(cards[action.index].id);
         await load();
         break;
+      case "search":
+        field?.focus();
+        break;
+      case "clear-search":
+        resetSearch();
+        selected = 0;
+        await load();
+        break;
       case "hide":
         await Panel.Hide();
         break;
@@ -68,6 +103,7 @@
     checkPaste().catch(report);
     const offShown = Events.On("panel:shown", () => {
       selected = 0;
+      resetSearch();
       checkPaste().catch(report);
       load()
         .then(tick)
@@ -78,6 +114,7 @@
       load().catch(report);
     });
     return () => {
+      clearTimeout(typing);
       offShown();
       offChanged();
     };
@@ -95,12 +132,28 @@
       Enter copies only. To paste, choose Allow pasting… in the menu bar item and turn on wklejam.
     </p>
   {/if}
+  <input
+    class="search"
+    type="text"
+    placeholder="Press / to search"
+    autocomplete="off"
+    spellcheck="false"
+    bind:this={field}
+    bind:value={query}
+    oninput={onInput}
+    onfocus={() => (focused = true)}
+    onblur={() => (focused = false)}
+  />
   {#if cards.length === 0}
-    <p class="empty">Nothing copied yet. Copy something in any app and it shows up here.</p>
+    <p class="empty">
+      {shownQuery === ""
+        ? "Nothing copied yet. Copy something in any app and it shows up here."
+        : "No card matches."}
+    </p>
   {:else}
     <div class="strip" role="listbox" aria-label="Clipboard history" bind:this={strip}>
       {#each cards as card, i (card.id)}
-        <CardView {card} n={i + 1} selected={i === selected} {now} />
+        <CardView {card} n={i + 1} selected={i === selected} {now} query={shownQuery} />
       {/each}
     </div>
   {/if}
@@ -113,6 +166,7 @@
     --text: #f2f2f2;
     --muted: rgba(242, 242, 242, 0.55);
     --accent: #4c9bff;
+    --mark: rgba(76, 155, 255, 0.4);
     --sans: -apple-system, BlinkMacSystemFont, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
@@ -123,6 +177,7 @@
       --text: #1d1d1f;
       --muted: rgba(29, 29, 31, 0.55);
       --accent: #0a64d8;
+      --mark: rgba(10, 100, 216, 0.25);
     }
   }
   :global(html),
@@ -156,6 +211,22 @@
     gap: 10px;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+  .search {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    outline: none;
+    background: var(--card);
+    color: var(--text);
+    font: 13px var(--sans);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .search:focus {
+    border-color: var(--accent);
   }
   .hint {
     margin: 0;

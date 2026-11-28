@@ -39,11 +39,12 @@ card pastes it into the app you were in.
 | Cmd+Shift+V   | Show the panel; again while it shows hides it         |
 | Left / Right  | Previous / next card, wrapping at the ends            |
 | Cmd+1 … Cmd+9 | Paste the nth card                                    |
+| `/`           | Search: type to filter the cards by words they start  |
 | Enter         | Paste the selected card                               |
 | Shift+Enter   | Copy the selected card without pasting it             |
 | `p`           | Pin or unpin the selected card; pinned cards are kept |
 | Delete        | Delete the selected card                              |
-| Esc           | Hide the panel                                        |
+| Esc           | Clear the search if it has text, else hide the panel  |
 
 ## Documentation
 

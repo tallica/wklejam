@@ -102,6 +102,49 @@ describe("keyAction", () => {
   });
 });
 
+describe("keyAction with search", () => {
+  const typing = { focused: true, query: "ab" };
+
+  it("focuses the field on /, even with no cards, but not while typing in it", () => {
+    expect(keyAction(key("/"), 0, 3)).toEqual({ kind: "search" });
+    expect(keyAction(key("/"), 0, 0)).toEqual({ kind: "search" });
+    expect(keyAction(key("/", { metaKey: true }), 0, 3)).toEqual({
+      kind: "none",
+    });
+    expect(keyAction(key("/"), 0, 3, typing)).toEqual({ kind: "none" });
+  });
+
+  it("clears a non-empty search on Escape, then hides", () => {
+    expect(keyAction(key("Escape"), 0, 3, typing)).toEqual({
+      kind: "clear-search",
+    });
+    expect(keyAction(key("Escape"), 0, 0, typing)).toEqual({
+      kind: "clear-search",
+    });
+    expect(
+      keyAction(key("Escape"), 0, 3, { focused: true, query: "" }),
+    ).toEqual({
+      kind: "hide",
+    });
+    expect(keyAction(key("Escape"), 0, 3)).toEqual({ kind: "hide" });
+  });
+
+  it("leaves typing keys to the field, but still moves and chooses", () => {
+    for (const k of ["p", "Backspace", "Delete", "x"]) {
+      expect(keyAction(key(k), 1, 3, typing)).toEqual({ kind: "none" });
+    }
+    expect(keyAction(key("ArrowRight"), 0, 3, typing)).toEqual({
+      kind: "select",
+      index: 1,
+    });
+    expect(keyAction(key("Enter"), 1, 3, typing)).toEqual({
+      kind: "choose",
+      index: 1,
+      paste: true,
+    });
+  });
+});
+
 describe("clamp", () => {
   it("keeps the selection on a card", () => {
     expect(clamp(5, 3)).toBe(2);
