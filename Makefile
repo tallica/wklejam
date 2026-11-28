@@ -20,7 +20,9 @@ ZIP      := $(BINARY)_$(BUNDLE_VERSION)_macos.zip
 MACOS    := 13.0
 DARWIN   := CGO_ENABLED=1 GOOS=darwin MACOSX_DEPLOYMENT_TARGET=$(MACOS) \
             CGO_CFLAGS=-mmacosx-version-min=$(MACOS) CGO_LDFLAGS=-mmacosx-version-min=$(MACOS)
-GOBUILD  := $(DARWIN) go build -tags production -trimpath -ldflags "-s -w $(LDFLAGS)"
+# private_mac_apis lets Wails clear the webview's white background, which
+# otherwise shows outside the panel's rounded corners.
+GOBUILD  := $(DARWIN) go build -tags production,private_mac_apis -trimpath -ldflags "-s -w $(LDFLAGS)"
 
 # The gate before every commit; CI also runs race tests and audit.
 check: vet lint test build
@@ -42,7 +44,7 @@ dev: frontend
 # The binary build/config.yml runs under `make dev`: no production tag, so it
 # loads the frontend from the Vite dev server.
 dev-binary: bindings
-	$(DARWIN) go build -ldflags "$(LDFLAGS)" -o bin/$(BINARY)-dev ./cmd/$(BINARY)
+	$(DARWIN) go build -tags private_mac_apis -ldflags "$(LDFLAGS)" -o bin/$(BINARY)-dev ./cmd/$(BINARY)
 
 # $(call bundle,<binary>,<app>): wraps a built binary in an ad-hoc signed app,
 # with the licence and notices that must travel with it.

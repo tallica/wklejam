@@ -254,7 +254,7 @@
 
 <style>
   :global(:root) {
-    --panel: rgba(30, 30, 32, 0.92);
+    --panel: rgba(30, 30, 32, 0.97);
     --panel-solid: rgb(44, 44, 46);
     --card: rgba(255, 255, 255, 0.08);
     --text: #f2f2f2;
@@ -266,7 +266,7 @@
   }
   @media (prefers-color-scheme: light) {
     :global(:root) {
-      --panel: rgba(246, 246, 248, 0.94);
+      --panel: rgba(246, 246, 248, 0.97);
       --panel-solid: rgb(255, 255, 255);
       --card: rgba(0, 0, 0, 0.05);
       --text: #1d1d1f;
