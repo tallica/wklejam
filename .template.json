@@ -1,0 +1,13 @@
+{
+  "template": "claude-repo-template",
+  "version": "v1.7.0",
+  "name": "wklejam",
+  "description": "Clipboard manager",
+  "author": "Michał Lipski",
+  "repo": "tallica/wklejam",
+  "branch": "master",
+  "workflows": "tallica/workflows",
+  "overlays": ["go"],
+  "versioning": "semver",
+  "minimal": false
+}
