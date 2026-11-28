@@ -11,7 +11,7 @@
   import CardView from "./lib/Card.svelte";
   import Picker from "./lib/Picker.svelte";
   import SnippetForm from "./lib/SnippetForm.svelte";
-  import { clamp, keyAction } from "./lib/keys";
+  import { keyAction, reselect } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
   import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
   import { isSnippet, snippetsTab } from "./lib/snippets";
@@ -37,7 +37,8 @@
   let saving = $state(""); // the card the snippet form edits
   const savedCard = $derived(cards.find((c) => c.id === saving));
 
-  async function load(): Promise<void> {
+  // load refreshes the cards; the selection stays on its card unless reset.
+  async function load(reset = false): Promise<void> {
     const asked = query.trim();
     const call = ++latest;
     const label = filter === snippetsTab ? "" : filter;
@@ -46,18 +47,18 @@
       Labels.List(),
     ]);
     if (call !== latest) return; // a newer query is on its way
+    const was = cards[selected]?.id;
     cards = filter === snippetsTab ? found.filter(isSnippet) : found;
     labels = known;
     shownQuery = asked;
-    selected = clamp(selected, cards.length);
+    selected = reset ? 0 : reselect(cards.map((c) => c.id), was, selected);
     now = Date.now();
   }
 
   function onInput(): void {
     clearTimeout(typing);
     typing = setTimeout(() => {
-      selected = 0;
-      load().catch(report);
+      load(true).catch(report);
     }, searchDelay);
   }
 
@@ -130,8 +131,7 @@
           filter,
           action.step,
         );
-        selected = 0;
-        await load();
+        await load(true);
         break;
       case "search":
         field?.focus();
@@ -141,7 +141,6 @@
         break;
       case "clear-search":
         resetSearch();
-        selected = 0;
         await load();
         break;
       case "hide":
@@ -159,12 +158,11 @@
     load().catch(report);
     checkPaste().catch(report);
     const offShown = Events.On("panel:shown", () => {
-      selected = 0;
       picking = "";
       saving = "";
       resetSearch();
       checkPaste().catch(report);
-      load()
+      load(true)
         .then(tick)
         .then(() => strip?.scrollTo({ left: 0 }))
         .catch(report);

@@ -30,6 +30,17 @@ export function clamp(selected: number, count: number): number {
   return Math.max(0, Math.min(selected, count - 1));
 }
 
+// reselect is the index of the card with id in the new list, or the old index
+// kept on a card when that card is gone.
+export function reselect(
+  ids: string[],
+  id: string | undefined,
+  selected: number,
+): number {
+  const at = id === undefined ? -1 : ids.indexOf(id);
+  return at >= 0 ? at : clamp(selected, ids.length);
+}
+
 // Search is where the typing goes: focused, and the text in it.
 export interface Search {
   focused: boolean;

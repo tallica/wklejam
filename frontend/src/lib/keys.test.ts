@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clamp, keyAction, type Key } from "./keys";
+import { clamp, keyAction, reselect, type Key } from "./keys";
 
 function key(k: string, mods: Partial<Key> = {}): Key {
   return {
@@ -197,6 +197,18 @@ describe("leaving the search field", () => {
       kind: "pin",
       index: 1,
     });
+  });
+});
+
+describe("reselect", () => {
+  it("follows the card across a list that gained one in front", () => {
+    expect(reselect(["new", "a", "b"], "a", 0)).toBe(1);
+  });
+
+  it("falls back to the clamped index when the card is gone", () => {
+    expect(reselect(["a", "b"], "gone", 5)).toBe(1);
+    expect(reselect([], undefined, 2)).toBe(0);
+    expect(reselect(["a", "b"], undefined, 1)).toBe(1);
   });
 });
 
