@@ -20,7 +20,8 @@ make install
 open ~/Applications/wklejam.app
 ```
 
-wklejam runs in the background with no Dock icon; its menu bar item has Quit.
+wklejam runs in the background with no Dock icon; its menu bar item has Pause
+recording and Quit.
 
 ## Usage
 

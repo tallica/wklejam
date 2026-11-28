@@ -13,4 +13,9 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- Records text and images copied in any app, keeping the last 1,000;
+  password-manager items are skipped.
+
 [Unreleased]: https://github.com/tallica/wklejam/commits/master
