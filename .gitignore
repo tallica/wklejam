@@ -30,7 +30,6 @@
 # Go build output and release staging
 /bin/
 /dist/
-/.archive/
 
 # Frontend: installed packages, Vite output, generated Wails bindings and the
 # bundled-package list scripts/notices.sh reads

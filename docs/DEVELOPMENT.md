@@ -52,19 +52,19 @@ the manual checklist to run before shipping. -->
 
 ## Go targets
 
-`make release-snapshot` also needs GoReleaser. `make fmt` runs golangci-lint's
-formatters before Prettier, and `make lint` is what checks Go formatting.
+`make fmt` runs golangci-lint's formatters before Prettier, and `make lint` is
+what checks Go formatting.
 
-| Target                  | What it does                                    |
-| ----------------------- | ----------------------------------------------- |
-| `make frontend`         | Install npm packages and build `frontend/dist/` |
-| `make bindings`         | Generate the frontend's Go bindings             |
-| `make build`            | Ad-hoc signed `bin/wklejam.app`                 |
-| `make run`              | Build, then run the app with logs in the shell  |
-| `make dev`              | Rebuild on Go changes; Vite hot-reloads the UI  |
-| `make install`          | Copy the app bundle to `~/Applications`         |
-| `make race`             | Tests with the race detector                    |
-| `make audit`            | govulncheck: vulnerabilities the code can reach |
-| `make notices`          | THIRD_PARTY_NOTICES.md from what the app ships  |
-| `make notices-check`    | Fails if THIRD_PARTY_NOTICES.md is stale        |
-| `make release-snapshot` | Local GoReleaser dry run into `dist/`           |
+| Target               | What it does                                    |
+| -------------------- | ----------------------------------------------- |
+| `make frontend`      | Install npm packages and build `frontend/dist/` |
+| `make bindings`      | Generate the frontend's Go bindings             |
+| `make build`         | Ad-hoc signed `bin/wklejam.app`                 |
+| `make run`           | Build, then run the app with logs in the shell  |
+| `make dev`           | Rebuild on Go changes; Vite hot-reloads the UI  |
+| `make install`       | Copy the app bundle to `~/Applications`         |
+| `make race`          | Tests with the race detector                    |
+| `make audit`         | govulncheck: vulnerabilities the code can reach |
+| `make notices`       | THIRD_PARTY_NOTICES.md from what the app ships  |
+| `make notices-check` | Fails if THIRD_PARTY_NOTICES.md is stale        |
+| `make package`       | The release zip and its checksum, in `dist/`    |

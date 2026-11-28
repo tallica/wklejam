@@ -3,6 +3,7 @@ name: CI
 # A `v*` tag runs the same checks as master and releases only if they
 # pass. A push that changes only CHANGELOG.md, like the release commit, runs
 # nothing: the tag's run tests that commit once. Tags ignore path filters.
+# The app links AppKit and WebKit through cgo, so every job runs on macOS.
 on:
   push:
     branches: ["master"]
@@ -15,9 +16,54 @@ permissions:
   contents: read
 
 jobs:
-  go:
-    uses: "tallica/workflows/.github/workflows/go.yml@v1"
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # goinstall builds the linter with this Go, which must not be older
+      # than the go.mod version it lints.
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.14.0
+          install-mode: goinstall
+          install-only: true
+      # One invocation, so the phony frontend prerequisite builds once.
+      - run: make check race fmt-check notices-check audit
+
+  release:
+    needs: [check]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-latest
     permissions:
-      contents: write # the release job creates the GitHub release
-    with:
-      notices: true
+      contents: write # to create the release
+    steps:
+      # Full history: the version comes from the tag, and the notes link the
+      # previous one.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: scripts/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+      - run: make package
+      - run: >-
+          gh release create "$GITHUB_REF_NAME" dist/*_macos.zip dist/checksums.txt
+          --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

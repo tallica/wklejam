@@ -1,4 +1,4 @@
-.PHONY: check frontend bindings run dev dev-binary build install test race vet lint fmt fmt-check audit notices notices-check release-notes release-check release-snapshot clean
+.PHONY: check frontend bindings run dev dev-binary build install test race vet lint fmt fmt-check audit notices notices-check release-notes package clean
 
 BINARY   := wklejam
 PKG      := github.com/tallica/wklejam
@@ -14,11 +14,13 @@ BUNDLE_VERSION := $(or $(shell git describe --tags --exact-match --match 'v[0-9]
 PRETTIER := npx --yes prettier@3.10.1
 WAILS    := go tool wails3
 APP      := bin/$(BINARY).app
+ZIP      := $(BINARY)_$(BUNDLE_VERSION)_macos.zip
 # The Wails runtime links AppKit and WebKit through cgo. Go 1.27 itself
 # targets macOS 13, so the C objects do too; Info.plist says the same.
 MACOS    := 13.0
 DARWIN   := CGO_ENABLED=1 GOOS=darwin MACOSX_DEPLOYMENT_TARGET=$(MACOS) \
             CGO_CFLAGS=-mmacosx-version-min=$(MACOS) CGO_LDFLAGS=-mmacosx-version-min=$(MACOS)
+GOBUILD  := $(DARWIN) go build -tags production -trimpath -ldflags "-s -w $(LDFLAGS)"
 
 # The gate before every commit; CI also runs race tests and audit.
 check: vet lint test build
@@ -42,15 +44,22 @@ dev: frontend
 dev-binary: bindings
 	$(DARWIN) go build -ldflags "$(LDFLAGS)" -o bin/$(BINARY)-dev ./cmd/$(BINARY)
 
+# $(call bundle,<binary>,<app>): wraps a built binary in an ad-hoc signed app,
+# with the licence and notices that must travel with it.
+define bundle
+rm -rf $(2)
+mkdir -p $(2)/Contents/MacOS $(2)/Contents/Resources
+cp $(1) $(2)/Contents/MacOS/$(BINARY)
+cp build/darwin/Info.plist $(2)/Contents/
+plutil -replace CFBundleShortVersionString -string $(BUNDLE_VERSION) $(2)/Contents/Info.plist
+plutil -replace CFBundleVersion -string $(BUNDLE_VERSION) $(2)/Contents/Info.plist
+cp LICENSE THIRD_PARTY_NOTICES.md $(2)/Contents/Resources/
+codesign --force --sign - $(2)
+endef
+
 build: frontend
-	rm -rf $(APP)
-	mkdir -p $(APP)/Contents/MacOS
-	$(DARWIN) go build -tags production -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(APP)/Contents/MacOS/$(BINARY) ./cmd/$(BINARY)
-	cp build/darwin/Info.plist $(APP)/Contents/
-	plutil -replace CFBundleShortVersionString -string $(BUNDLE_VERSION) $(APP)/Contents/Info.plist
-	plutil -replace CFBundleVersion -string $(BUNDLE_VERSION) $(APP)/Contents/Info.plist
-	codesign --force --sign - $(APP)
+	$(GOBUILD) -o bin/$(BINARY) ./cmd/$(BINARY)
+	$(call bundle,bin/$(BINARY),$(APP))
 
 install: build
 	mkdir -p $(HOME)/Applications
@@ -97,11 +106,17 @@ release-notes:
 	@test -n "$(TAG)" || { echo "usage: make release-notes TAG=vX.Y.Z" >&2; exit 2; }
 	@scripts/release-notes.sh "$(TAG)"
 
-release-check:
-	goreleaser check
-
-release-snapshot:
-	goreleaser release --snapshot --clean
+# The release download: a universal (arm64 + amd64) app, zipped into dist/ with
+# its checksum. CI publishes these on a v* tag.
+package: frontend
+	rm -rf dist
+	mkdir -p dist
+	GOARCH=arm64 $(GOBUILD) -o dist/$(BINARY)-arm64 ./cmd/$(BINARY)
+	GOARCH=amd64 $(GOBUILD) -o dist/$(BINARY)-amd64 ./cmd/$(BINARY)
+	lipo -create -output dist/$(BINARY) dist/$(BINARY)-arm64 dist/$(BINARY)-amd64
+	$(call bundle,dist/$(BINARY),dist/$(BINARY).app)
+	ditto -c -k --keepParent dist/$(BINARY).app dist/$(ZIP)
+	cd dist && shasum -a 256 $(ZIP) > checksums.txt
 
 clean:
-	rm -rf bin dist .archive frontend/dist frontend/bindings
+	rm -rf bin dist frontend/dist frontend/bindings
