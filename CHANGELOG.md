@@ -17,5 +17,7 @@ get an entry.
 
 - Records text and images copied in any app, keeping the last 1,000;
   password-manager items are skipped.
+- Cmd+Shift+V opens a panel of clipboard history cards along the bottom of the
+  screen; arrow keys move, Enter copies.
 
 [Unreleased]: https://github.com/tallica/wklejam/commits/master

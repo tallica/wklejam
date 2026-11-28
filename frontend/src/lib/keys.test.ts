@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import { clamp, keyAction, type Key } from "./keys";
+
+function key(k: string, mods: Partial<Key> = {}): Key {
+  return {
+    key: k,
+    metaKey: false,
+    shiftKey: false,
+    ctrlKey: false,
+    altKey: false,
+    ...mods,
+  };
+}
+
+describe("keyAction", () => {
+  it("wraps the selection at both ends", () => {
+    expect(keyAction(key("ArrowLeft"), 0, 3)).toEqual({
+      kind: "select",
+      index: 2,
+    });
+    expect(keyAction(key("ArrowRight"), 2, 3)).toEqual({
+      kind: "select",
+      index: 0,
+    });
+    expect(keyAction(key("ArrowRight"), 0, 3)).toEqual({
+      kind: "select",
+      index: 1,
+    });
+  });
+
+  it("moves from a selection past the end as if it were on the last card", () => {
+    expect(keyAction(key("ArrowLeft"), 7, 3)).toEqual({
+      kind: "select",
+      index: 1,
+    });
+  });
+
+  it("picks the nth card with Cmd+n", () => {
+    expect(keyAction(key("3", { metaKey: true }), 0, 5)).toEqual({
+      kind: "choose",
+      index: 2,
+      paste: true,
+    });
+    expect(keyAction(key("1", { metaKey: true }), 4, 5)).toEqual({
+      kind: "choose",
+      index: 0,
+      paste: true,
+    });
+    expect(keyAction(key("6", { metaKey: true }), 0, 5)).toEqual({
+      kind: "none",
+    });
+    expect(keyAction(key("0", { metaKey: true }), 0, 5)).toEqual({
+      kind: "none",
+    });
+  });
+
+  it("chooses with Enter, copying only with Shift", () => {
+    expect(keyAction(key("Enter"), 1, 3)).toEqual({
+      kind: "choose",
+      index: 1,
+      paste: true,
+    });
+    expect(keyAction(key("Enter", { shiftKey: true }), 1, 3)).toEqual({
+      kind: "choose",
+      index: 1,
+      paste: false,
+    });
+  });
+
+  it("pins and deletes the selected card", () => {
+    expect(keyAction(key("p"), 1, 3)).toEqual({ kind: "pin", index: 1 });
+    expect(keyAction(key("Backspace"), 2, 3)).toEqual({
+      kind: "delete",
+      index: 2,
+    });
+    expect(keyAction(key("Delete"), 0, 3)).toEqual({
+      kind: "delete",
+      index: 0,
+    });
+  });
+
+  it("hides on Escape, even with no cards", () => {
+    expect(keyAction(key("Escape"), 0, 0)).toEqual({ kind: "hide" });
+  });
+
+  it("does nothing with no cards, or for other keys and chords", () => {
+    for (const k of [
+      key("ArrowRight"),
+      key("Enter"),
+      key("1", { metaKey: true }),
+    ]) {
+      expect(keyAction(k, 0, 0)).toEqual({ kind: "none" });
+    }
+    for (const k of [
+      key("x"),
+      key("p", { metaKey: true }),
+      key("Enter", { ctrlKey: true }),
+      key("1", { altKey: true }),
+    ]) {
+      expect(keyAction(k, 0, 3)).toEqual({ kind: "none" });
+    }
+  });
+});
+
+describe("clamp", () => {
+  it("keeps the selection on a card", () => {
+    expect(clamp(5, 3)).toBe(2);
+    expect(clamp(-1, 3)).toBe(0);
+    expect(clamp(2, 0)).toBe(0);
+  });
+});

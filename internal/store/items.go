@@ -164,6 +164,11 @@ func sqlLimit(limit int) int {
 	return limit
 }
 
+// Touch moves an item to the top by bumping its used_at, as a repeat copy does.
+func (s *Store) Touch(ctx context.Context, id string) error {
+	return s.updateItem(ctx, id, "used_at = ?", s.nowMilli())
+}
+
 func (s *Store) SetPinned(ctx context.Context, id string, pinned bool) error {
 	return s.updateItem(ctx, id, "pinned = ?", pinned)
 }

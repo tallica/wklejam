@@ -142,6 +142,28 @@ func TestUpsertDuplicateBumpsUsedAt(t *testing.T) {
 	}
 }
 
+func TestTouchMovesToTop(t *testing.T) {
+	s, c := openTest(t, t.TempDir())
+	first := addText(t, s, "a")
+	c.advance(time.Second)
+	addText(t, s, "b")
+	c.advance(time.Second)
+	if err := s.Touch(t.Context(), first.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := s.Get(t.Context(), first.ID)
+	if err != nil || !got.UsedAt.Equal(c.t) || !got.UpdatedAt.Equal(c.t) {
+		t.Errorf("after Touch: used_at %v, updated_at %v, %v; want %v", got.UsedAt, got.UpdatedAt, err, c.t)
+	}
+	if order := list(t, s, ""); !slices.Equal(order, []string{"a", "b"}) {
+		t.Errorf("List = %q, want [a b]", order)
+	}
+	if err := s.Touch(t.Context(), "missing"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Touch(missing): err = %v, want ErrNotFound", err)
+	}
+}
+
 func TestUpsertRejectsEmptyAndUnknown(t *testing.T) {
 	s, _ := openTest(t, t.TempDir())
 	for _, c := range []Clip{{Kind: KindText}, {Kind: KindImage}, {Kind: "file", Text: "x"}} {

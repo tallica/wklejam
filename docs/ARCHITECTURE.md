@@ -14,6 +14,8 @@ by itself. Setup and commands are in [DEVELOPMENT.md](DEVELOPMENT.md).
 | `internal/store`      | Items, labels and settings in SQLite; FTS5 search over text and titles; pruning and purging of deletes | `modernc.org/sqlite` (pure Go) |
 | `internal/history`    | The watcher loop and capture policy: what is recorded, pause, own-write suppression                    | `internal/store`               |
 | `internal/pasteboard` | The macOS general pasteboard: change count, types, text, PNG, the app in front                         | AppKit (cgo, darwin only)      |
+| `internal/cursor`     | Where the mouse pointer is, to pick the screen the panel opens on                                      | AppKit (cgo, darwin only)      |
+| `internal/ui`         | The panel window and the services its frontend calls; serves image files to the cards                  | Wails, `internal/store`        |
 
 ## Key flows
 
@@ -43,6 +45,27 @@ secret, is not recorded.
 
 The app's own writes to the pasteboard go through `Watcher.OwnWrite`, which
 records the change count they leave, so a chosen card is not captured again.
+
+### Panel
+
+The panel is a Wails window backed by a non-activating `NSPanel`, so showing it
+leaves the app in front active. Cmd+Shift+V is a Carbon global hot key, which
+needs no Accessibility permission.
+
+1. **Open.** The panel is sized to the full width of the work area of the screen
+   under the pointer, 280 pt high along its bottom edge (above the Dock), shown,
+   made key, and `panel:shown` tells the frontend to reload the cards and select
+   the first.
+2. **Choose.** `Items.Choose` writes the item to the pasteboard through
+   `Watcher.OwnWrite`, hides the panel and bumps the item's `used_at`, since the
+   watcher passes over the app's own write and so cannot move the card up.
+3. **Hide.** When the frontend asks (the keys are in
+   [README.md](../README.md#usage)), after a choose, and when the panel loses
+   key status, as it does on a click in another app.
+
+Cards carry a text preview of their first lines, not the whole text, and image
+cards a `/images/<id>.png` URL, served from the store's images folder by an
+asset server middleware.
 
 ## Invariants
 

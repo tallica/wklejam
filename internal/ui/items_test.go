@@ -1,0 +1,216 @@
+package ui
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/tallica/wklejam/internal/store"
+)
+
+type fakeStore struct {
+	items   map[string]store.Item
+	touched []string
+}
+
+func (f *fakeStore) List(context.Context, string, int) ([]store.Item, error) {
+	out := make([]store.Item, 0, len(f.items))
+	for _, it := range f.items {
+		out = append(out, it)
+	}
+	return out, nil
+}
+
+func (f *fakeStore) Get(_ context.Context, id string) (store.Item, error) {
+	it, ok := f.items[id]
+	if !ok {
+		return store.Item{}, store.ErrNotFound
+	}
+	return it, nil
+}
+
+func (f *fakeStore) Touch(_ context.Context, id string) error {
+	f.touched = append(f.touched, id)
+	return nil
+}
+
+func (f *fakeStore) SoftDelete(_ context.Context, id string) error {
+	delete(f.items, id)
+	return nil
+}
+
+func (f *fakeStore) SetPinned(_ context.Context, id string, pinned bool) error {
+	it := f.items[id]
+	it.Pinned = pinned
+	f.items[id] = it
+	return nil
+}
+
+type fakeBoard struct {
+	text  string
+	png   []byte
+	count int
+	err   error
+}
+
+func (f *fakeBoard) WriteText(text string) (int, error) {
+	if f.err != nil {
+		return 0, f.err
+	}
+	f.text = text
+	f.count++
+	return f.count, nil
+}
+
+func (f *fakeBoard) WritePNG(data []byte) (int, error) {
+	if f.err != nil {
+		return 0, f.err
+	}
+	f.png = data
+	f.count++
+	return f.count, nil
+}
+
+// fakeWatcher records the change count each own write leaves.
+type fakeWatcher struct{ last []int }
+
+func (f *fakeWatcher) OwnWrite(write func() (int, error)) error {
+	n, err := write()
+	if err != nil {
+		return err
+	}
+	f.last = append(f.last, n)
+	return nil
+}
+
+type fakePanel struct{ hidden int }
+
+func (f *fakePanel) Hide() { f.hidden++ }
+
+func newTest(items ...store.Item) (*Items, *fakeStore, *fakeBoard, *fakeWatcher, *fakePanel) {
+	s := &fakeStore{items: map[string]store.Item{}}
+	for _, it := range items {
+		s.items[it.ID] = it
+	}
+	b, w, p := &fakeBoard{}, &fakeWatcher{}, &fakePanel{}
+	return NewItems(s, b, w, p), s, b, w, p
+}
+
+func TestChooseText(t *testing.T) {
+	i, s, b, w, p := newTest(store.Item{ID: "a", Kind: store.KindText, Text: "hello"})
+
+	pasted, err := i.Choose(t.Context(), "a", true)
+	if err != nil || pasted {
+		t.Fatalf("Choose = %v, %v; want false, nil", pasted, err)
+	}
+	if b.text != "hello" {
+		t.Errorf("pasteboard text = %q, want hello", b.text)
+	}
+	if len(w.last) != 1 || w.last[0] != b.count {
+		t.Errorf("own writes = %v, want the write's change count %d", w.last, b.count)
+	}
+	if len(s.touched) != 1 || s.touched[0] != "a" {
+		t.Errorf("touched = %v, want [a]", s.touched)
+	}
+	if p.hidden != 1 {
+		t.Errorf("panel hidden %d times, want 1", p.hidden)
+	}
+}
+
+func TestChooseImage(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.png")
+	data := []byte("\x89PNG fake")
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	i, s, b, _, _ := newTest(store.Item{ID: "a", Kind: store.KindImage, ImagePath: path})
+
+	if _, err := i.Choose(t.Context(), "a", false); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(b.png, data) || b.text != "" {
+		t.Errorf("pasteboard png = %q, text = %q; want the file and no text", b.png, b.text)
+	}
+	if len(s.touched) != 1 {
+		t.Errorf("touched = %v, want [a]", s.touched)
+	}
+}
+
+func TestChooseFailureLeavesPanelAndHistory(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "gone.png")
+	i, s, b, _, p := newTest(
+		store.Item{ID: "text", Kind: store.KindText, Text: "x"},
+		store.Item{ID: "image", Kind: store.KindImage, ImagePath: missing},
+	)
+	b.err = errors.New("pasteboard busy")
+
+	for _, id := range []string{"text", "image", "missing"} {
+		if _, err := i.Choose(t.Context(), id, false); err == nil {
+			t.Errorf("Choose(%s): err = nil, want a failure", id)
+		}
+	}
+	if len(s.touched) != 0 || p.hidden != 0 {
+		t.Errorf("touched %v, hidden %d times; want neither after failed writes", s.touched, p.hidden)
+	}
+}
+
+func TestListCards(t *testing.T) {
+	used := time.UnixMilli(1_800_000_000_000)
+	long := strings.Repeat("line\n", 20)
+	i, _, _, _, _ := newTest(
+		store.Item{ID: "t", Kind: store.KindText, Text: long, SourceApp: "Notes", Pinned: true, UsedAt: used},
+		store.Item{ID: "i", Kind: store.KindImage, ImagePath: "/data/images/i.png", Width: 3, Height: 2},
+	)
+
+	cards, err := i.List(t.Context(), "", 0)
+	if err != nil || len(cards) != 2 {
+		t.Fatalf("List = %v, %v", cards, err)
+	}
+	byID := map[string]Card{}
+	for _, c := range cards {
+		byID[c.ID] = c
+	}
+	text := byID["t"]
+	if want := strings.TrimSuffix(strings.Repeat("line\n", previewLines), "\n"); text.Text != want {
+		t.Errorf("text preview = %q, want the first %d lines", text.Text, previewLines)
+	}
+	if text.Kind != "text" || text.SourceApp != "Notes" || !text.Pinned || text.UsedAt != used.UnixMilli() {
+		t.Errorf("text card = %+v", text)
+	}
+	if img := byID["i"]; img.Image != "/images/i.png" || img.Width != 3 || img.Height != 2 || img.Kind != "image" {
+		t.Errorf("image card = %+v", img)
+	}
+}
+
+func TestPreview(t *testing.T) {
+	tests := []struct{ in, want string }{
+		{"", ""},
+		{"one\ntwo\n", "one\ntwo"},
+		{strings.Repeat("a", previewBytes+5), strings.Repeat("a", previewBytes)},
+		// A cut inside a two-byte rune drops the whole rune.
+		{strings.Repeat("a", previewBytes-1) + "é", strings.Repeat("a", previewBytes-1)},
+	}
+	for _, tt := range tests {
+		if got := preview(tt.in); got != tt.want {
+			t.Errorf("preview(%.20q…) = %.20q…, want %.20q…", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestDeleteAndPin(t *testing.T) {
+	i, s, _, _, _ := newTest(store.Item{ID: "a"}, store.Item{ID: "b"})
+	if err := i.SetPinned(t.Context(), "a", true); err != nil || !s.items["a"].Pinned {
+		t.Errorf("SetPinned: %v, pinned %v", err, s.items["a"].Pinned)
+	}
+	if err := i.Delete(t.Context(), "b"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := s.items["b"]; ok {
+		t.Error("b still kept after Delete")
+	}
+}

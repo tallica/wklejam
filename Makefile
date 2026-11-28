@@ -68,6 +68,7 @@ install: build
 
 test: frontend
 	go test ./...
+	cd frontend && npm test
 
 # For changes that touch goroutines, timers or shared state.
 race: frontend

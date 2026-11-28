@@ -11,7 +11,8 @@ The app is macOS-only, so development is too:
 - macOS 13 or later, with the Xcode Command Line Tools
   (`xcode-select --install`) for the cgo compile of AppKit and WebKit.
 - Go at the version in `go.mod`, and golangci-lint.
-- Node.js with npm, for the frontend and for `npx`, which runs Prettier.
+- Node.js 22.12 or later 22.x, 24.x, or 26 and later (the range vitest supports;
+  CI uses 24), with npm, for the frontend and for `npx`, which runs Prettier.
 - `git` and `make`.
 
 The Wails CLI needs no install: it is a `tool` in `go.mod`, so the make targets
@@ -40,15 +41,35 @@ first.
 | ------------------------------- | ----------------------------------------------------------------- |
 | `make check`                    | With `make fmt-check`, the gate before every commit; CI runs both |
 | `make lint`                     | golangci-lint, and svelte-check for the frontend's types          |
-| `make test`                     | Tests                                                             |
+| `make test`                     | Go tests, then the frontend's vitest tests                        |
 | `make fmt`                      | Format the tree; Prettier wraps Markdown at 80 columns            |
 | `make fmt-check`                | Fails if Prettier would change anything; CI runs it               |
 | `make release-notes TAG=vX.Y.Z` | Print a version's CHANGELOG section                               |
 
 ## Testing
 
-<!-- What is unit-tested, what needs real hardware or services, and
-the manual checklist to run before shipping. -->
+`make test` runs the Go tests and the frontend's vitest tests
+(`frontend/src/lib/*.test.ts`). The store is tested on a temporary database, and
+the capture policy, the panel's services and its key handling with fakes; the
+pasteboard, the panel window and the global shortcut need a logged-in Mac
+session and are checked by hand.
+
+Before a release, with `make run`:
+
+1. Copy text in TextEdit and an image in Preview. Press Cmd+Shift+V in TextEdit:
+   the panel opens along the bottom of the screen, above the Dock, with both as
+   cards, newest first, and TextEdit stays the active app (its name stays in the
+   menu bar).
+2. Left and Right move the selection and wrap at the ends; Cmd+Shift+V again
+   hides the panel.
+3. Enter on a card hides the panel, and Cmd+V in TextEdit pastes it; the card is
+   first the next time, with no second copy of it.
+4. `p` pins a card (a dot on it); Delete removes it.
+5. With the panel open, click another app's window: the panel hides.
+6. With two displays, move the pointer to the other one and press Cmd+Shift+V:
+   the panel opens on that display.
+7. In a browser, Cmd+Shift+V opens the panel rather than pasting without
+   formatting.
 
 ## Go targets
 

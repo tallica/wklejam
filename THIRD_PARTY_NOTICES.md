@@ -411,6 +411,10 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## `@wailsio/runtime` (MIT)
+
+The package has no licence file; its package.json names this licence.
+
 ## `clsx` (MIT)
 
 From <https://www.npmjs.com/package/clsx>:

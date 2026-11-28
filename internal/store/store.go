@@ -40,7 +40,7 @@ type Store struct {
 
 // Open opens or creates the database in dir and brings its schema up to date.
 func Open(ctx context.Context, dir string) (*Store, error) {
-	if err := os.MkdirAll(filepath.Join(dir, imagesDir), 0o700); err != nil {
+	if err := os.MkdirAll(ImagesDir(dir), 0o700); err != nil {
 		return nil, err
 	}
 	dsn := filepath.Join(dir, dbName) +
@@ -60,6 +60,9 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 }
 
 func (s *Store) Close() error { return s.db.Close() }
+
+// ImagesDir is where a store opened on dir keeps its image files.
+func ImagesDir(dir string) string { return filepath.Join(dir, imagesDir) }
 
 // migrate applies each migrations/NNN_*.sql above PRAGMA user_version, in
 // order, each in its own transaction.

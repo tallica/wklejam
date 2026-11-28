@@ -21,6 +21,6 @@ func (Board) Read(context.Context) (history.Clip, error) {
 	return history.Clip{}, errors.ErrUnsupported
 }
 
-func WriteText(string) (int, error) { return 0, errors.ErrUnsupported }
+func (Board) WriteText(string) (int, error) { return 0, errors.ErrUnsupported }
 
-func WritePNG([]byte) (int, error) { return 0, errors.ErrUnsupported }
+func (Board) WritePNG([]byte) (int, error) { return 0, errors.ErrUnsupported }

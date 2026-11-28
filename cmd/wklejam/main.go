@@ -18,6 +18,7 @@ import (
 	"github.com/tallica/wklejam/internal/history"
 	"github.com/tallica/wklejam/internal/pasteboard"
 	"github.com/tallica/wklejam/internal/store"
+	"github.com/tallica/wklejam/internal/ui"
 	"github.com/tallica/wklejam/internal/version"
 )
 
@@ -47,25 +48,34 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	dir = filepath.Join(dir, "wklejam")
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	app := application.New(application.Options{
 		Name:        "wklejam",
 		Description: "Clipboard manager",
-		Assets:      application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
+		Assets: application.AssetOptions{
+			Handler:    application.AssetFileServerFS(assets),
+			Middleware: ui.Images(store.ImagesDir(dir)),
+		},
 		Mac: application.MacOptions{
 			ActivationPolicy: application.ActivationPolicyAccessory,
 		},
 	})
 	ctx := app.Context()
+	panel := ui.NewPanel(app)
+	if err := app.GlobalShortcut.Register(ui.Shortcut, panel.Toggle); err != nil {
+		return err
+	}
 
-	db, err := store.Open(ctx, filepath.Join(dir, "wklejam"))
+	db, err := store.Open(ctx, dir)
 	if err != nil {
 		return err
 	}
 	if _, err := db.Purge(ctx, tombstoneAge); err != nil {
 		log.Error("purge deleted items", "err", err)
 	}
-	watcher := history.New(pasteboard.Board{Log: log}, db, func() { app.Event.Emit("history:changed") }, log)
+	board := pasteboard.Board{Log: log}
+	watcher := history.New(board, db, func() { app.Event.Emit("history:changed") }, log)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -83,16 +93,19 @@ func run() error {
 		}
 	})
 
-	addTray(app, watcher, log)
+	app.RegisterService(application.NewService(panel))
+	app.RegisterService(application.NewService(ui.NewItems(db, board, watcher, panel)))
+	addTray(app, panel, watcher, log)
 	return errors.Join(app.Run(), closeStore())
 }
 
-func addTray(app *application.App, watcher *history.Watcher, log *slog.Logger) {
+func addTray(app *application.App, panel *ui.Panel, watcher *history.Watcher, log *slog.Logger) {
 	paused, err := watcher.Paused(app.Context())
 	if err != nil {
 		log.Error("read the pause setting", "err", err)
 	}
 	menu := app.Menu.New()
+	menu.Add("Show panel").OnClick(func(*application.Context) { panel.Show() })
 	menu.AddCheckbox("Pause recording", paused).OnClick(func(c *application.Context) {
 		if err := watcher.SetPaused(app.Context(), c.IsChecked()); err != nil {
 			log.Error("save the pause setting", "err", err)

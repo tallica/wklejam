@@ -120,10 +120,10 @@ func (b Board) Read(ctx context.Context) (history.Clip, error) {
 }
 
 // WriteText puts text on the pasteboard and returns the change count after.
-func WriteText(text string) (int, error) { return write([]byte(text), true) }
+func (Board) WriteText(text string) (int, error) { return write([]byte(text), true) }
 
 // WritePNG is WriteText for a PNG image.
-func WritePNG(data []byte) (int, error) { return write(data, false) }
+func (Board) WritePNG(data []byte) (int, error) { return write(data, false) }
 
 func write(data []byte, isText bool) (int, error) {
 	text := C.int(0)

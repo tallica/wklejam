@@ -20,12 +20,24 @@ make install
 open ~/Applications/wklejam.app
 ```
 
-wklejam runs in the background with no Dock icon; its menu bar item has Pause
-recording and Quit.
+wklejam runs in the background with no Dock icon; its menu bar item has Show
+panel, Pause recording and Quit.
 
 ## Usage
 
-<!-- The canonical reference for commands, keys or endpoints. -->
+Press Cmd+Shift+V in any app to open the panel: a strip of cards along the
+bottom of the screen under the pointer, newest first, one per item copied. It
+hides again when you choose a card, press Esc or click outside it.
+
+| Key                  | Action                                                |
+| -------------------- | ----------------------------------------------------- |
+| Cmd+Shift+V          | Show the panel; again while it shows hides it         |
+| Left / Right         | Previous / next card, wrapping at the ends            |
+| Cmd+1 … Cmd+9        | Copy the nth card and hide the panel                  |
+| Enter or Shift+Enter | Copy the selected card and hide the panel             |
+| `p`                  | Pin or unpin the selected card; pinned cards are kept |
+| Delete               | Delete the selected card                              |
+| Esc                  | Hide the panel                                        |
 
 ## Documentation
 
