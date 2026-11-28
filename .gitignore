@@ -31,3 +31,10 @@
 /bin/
 /dist/
 /.archive/
+
+# Frontend: installed packages, Vite output, generated Wails bindings and the
+# bundled-package list scripts/notices.sh reads
+/frontend/node_modules/
+/frontend/dist/
+/frontend/bindings/
+/frontend/bundled-packages.txt

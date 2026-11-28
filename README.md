@@ -8,11 +8,19 @@ Early development; expect breaking changes.
 
 ## Requirements
 
-<!-- Runtime, OS, hardware, external services. -->
+macOS 13 Ventura or later.
 
 ## Install / run
 
-<!-- The shortest path from nothing to running. -->
+There are no release downloads yet. To build from source, with the tools in
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#prerequisites):
+
+```sh
+make install
+open ~/Applications/wklejam.app
+```
+
+wklejam runs in the background with no Dock icon; its menu bar item has Quit.
 
 ## Usage
 
