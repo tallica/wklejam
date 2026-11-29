@@ -190,8 +190,10 @@
     </p>
   {/if}
   <header class="bar">
+    <!-- Out of the tab order, so WebKit doesn't focus it when the window becomes key. -->
     <input
       class="search"
+      tabindex="-1"
       type="text"
       placeholder="Press / to search"
       autocomplete="off"
