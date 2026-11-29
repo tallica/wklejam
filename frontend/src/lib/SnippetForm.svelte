@@ -15,7 +15,10 @@
     onclose: () => void;
   } = $props();
 
+  // The form edits a copy of the card's values; App mounts it afresh each time.
+  // svelte-ignore state_referenced_locally
   let title = $state(initialTitle);
+  // svelte-ignore state_referenced_locally
   let language = $state(resolveLanguage(initialLanguage));
   let problem = $state("");
   let field: HTMLInputElement | undefined = $state();
