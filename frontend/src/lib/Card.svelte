@@ -99,6 +99,7 @@
     background: var(--card);
     border: 2px solid transparent;
     overflow: hidden;
+    outline: none; /* a clicked card keeps focus; the selection border marks it */
   }
   .card.openable {
     cursor: pointer;
