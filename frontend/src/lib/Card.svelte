@@ -33,6 +33,7 @@
   let lines: Token[][] | null = $state(null);
   // Files whose Finder icon did not load, such as one deleted since the copy.
   let noIcon: boolean[] = $state([]);
+  let noAppIcon = $state(false);
 
   // Plain text shows until the grammar has loaded, and stays if it fails.
   $effect(() => {
@@ -62,6 +63,7 @@
   ondblclick={(e) => onchoose(!e.shiftKey)}
 >
   <header style:--app={card.appColor || undefined}>
+    {#if card.appIcon && !noAppIcon}<img class="app-icon" src={card.appIcon} alt="" onerror={() => (noAppIcon = true)} />{/if}
     <span class="app"
       >{#if card.title}{#each highlight(card.title, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else if card.kind === "files"}{card.files > 1 ? `${card.files} files` : "File"}{:else}{card.sourceApp || "Unknown app"}{/if}</span
     >
@@ -142,9 +144,16 @@
   /* A band across the card, tinted with the copying app's icon colour. */
   header {
     margin: -10px -12px 4px; /* with the card's gap, its 10px padding */
+    align-items: center;
     padding: 8px 12px;
     background: color-mix(in srgb, var(--app, var(--muted)) 24%, transparent);
     color: var(--text);
+  }
+  .app-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 0;
   }
   .app {
     flex: 1;

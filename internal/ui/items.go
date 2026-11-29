@@ -76,6 +76,7 @@ type Card struct {
 	FileList  []File   `json:"fileList"` // the first of them, to list
 	SourceApp string   `json:"sourceApp"`
 	AppColor  string   `json:"appColor"` // a CSS colour from the app's icon; empty when none
+	AppIcon   string   `json:"appIcon"`  // URL of the app's icon; empty when none
 	Title     string   `json:"title"`
 	Language  string   `json:"language"` // a Shiki language id; empty is plain text
 	Pinned    bool     `json:"pinned"`
@@ -140,6 +141,7 @@ func (i *Items) cards(ctx context.Context, items []store.Item) []Card {
 	for _, it := range items {
 		c := card(it)
 		c.AppColor = i.colors.Color(ctx, it.SourceBundle)
+		c.AppIcon = i.colors.iconURL(ctx, it.SourceBundle)
 		out = append(out, c)
 	}
 	return out

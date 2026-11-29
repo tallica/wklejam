@@ -68,13 +68,14 @@ func run() error {
 		log.Warn("the history could not be decrypted and was set aside", "dir", dir)
 		notice = "The history could not be decrypted and was set aside; a new one has started."
 	}
+	apps := ui.NewAppColors(fileicon.AppPNG, log)
 	app := application.New(application.Options{
 		Name:        "wklejam",
 		Description: "Clipboard manager",
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 			Middleware: func(next http.Handler) http.Handler {
-				return ui.Images(db)(ui.FileIcons(db, fileicon.PNG)(next))
+				return ui.Images(db)(ui.FileIcons(db, fileicon.PNG)(ui.AppIcons(apps)(next)))
 			},
 		},
 		Mac: application.MacOptions{
@@ -112,7 +113,7 @@ func run() error {
 	app.RegisterService(application.NewService(panel))
 	app.RegisterService(
 		application.NewService(
-			ui.NewItems(db, board, watcher, panel, paster, app.Browser, ui.NewAppColors(fileicon.AppPNG, log), log),
+			ui.NewItems(db, board, watcher, panel, paster, app.Browser, apps, log),
 		),
 	)
 	app.RegisterService(application.NewService(ui.NewLabels(db)))
