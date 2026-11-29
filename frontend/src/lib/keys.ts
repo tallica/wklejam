@@ -75,6 +75,15 @@ export function keyAction(
   if (k.key === "Tab" && !k.metaKey && !k.ctrlKey && !k.altKey) {
     return { kind: "label-tab", step: k.shiftKey ? -1 : 1 };
   }
+  if (
+    (k.key === "]" || k.key === "[") &&
+    !search.focused &&
+    !k.metaKey &&
+    !k.ctrlKey &&
+    !k.altKey
+  ) {
+    return { kind: "label-tab", step: k.key === "]" ? 1 : -1 };
+  }
   if (count === 0) return none;
   const i = clamp(selected, count);
   if (k.metaKey && !k.ctrlKey && !k.altKey && /^[1-9]$/.test(k.key)) {

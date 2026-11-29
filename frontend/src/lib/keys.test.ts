@@ -161,6 +161,17 @@ describe("keyAction with labels", () => {
     });
   });
 
+  it("switches the label filter on ] and [, but not while typing", () => {
+    expect(keyAction(key("]"), 0, 0)).toEqual({ kind: "label-tab", step: 1 });
+    expect(keyAction(key("["), 0, 3)).toEqual({ kind: "label-tab", step: -1 });
+    expect(keyAction(key("]"), 0, 3, { focused: true, query: "" })).toEqual({
+      kind: "none",
+    });
+    expect(keyAction(key("[", { metaKey: true }), 0, 3)).toEqual({
+      kind: "none",
+    });
+  });
+
   it("opens the picker on l for the selected card, but not while typing", () => {
     expect(keyAction(key("l"), 2, 3)).toEqual({ kind: "labels", index: 2 });
     expect(keyAction(key("l"), 0, 0)).toEqual({ kind: "none" });

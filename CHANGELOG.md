@@ -22,7 +22,8 @@ get an entry.
 - Enter pastes the chosen card into the app you were in; Shift+Enter only
   copies. Pasting needs Accessibility permission.
 - Press / in the panel to search history.
-- Group cards under labels with l and switch between them with Tab.
+- Group cards under labels with l and switch between them with Tab, or with ]
+  and [.
 - Save a card as a snippet with s, giving it a title and a language for syntax
   highlighting.
 

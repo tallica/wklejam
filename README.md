@@ -47,6 +47,7 @@ card pastes it into the app you were in.
 | `l`           | Open the label picker for the selected card               |
 | `s`           | Save the selected card as a snippet                       |
 | Tab           | Next tab (All, Snippets, then each label); Shift+Tab back |
+| `]` / `[`     | Next / previous tab, like Tab and Shift+Tab               |
 | Delete        | Delete the selected card                                  |
 | Esc           | Clear the search if it has text, else hide the panel      |
 
