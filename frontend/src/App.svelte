@@ -189,27 +189,29 @@
       Enter copies only. To paste, choose Allow pasting… in the menu bar item and turn on wklejam.
     </p>
   {/if}
-  <nav class="tabs" aria-label="Labels">
-    <span class="tab" class:on={filter === ""}>All</span>
-    <span class="tab" class:on={filter === snippetsTab}>Snippets</span>
-    {#each labels as label (label.id)}
-      <span class="tab" class:on={filter === label.id}>
-        <span class="dot" style:background={label.color}></span>{label.name}
-      </span>
-    {/each}
-  </nav>
-  <input
-    class="search"
-    type="text"
-    placeholder="Press / to search"
-    autocomplete="off"
-    spellcheck="false"
-    bind:this={field}
-    bind:value={query}
-    oninput={onInput}
-    onfocus={() => (focused = true)}
-    onblur={() => (focused = false)}
-  />
+  <header class="bar">
+    <input
+      class="search"
+      type="text"
+      placeholder="Press / to search"
+      autocomplete="off"
+      spellcheck="false"
+      bind:this={field}
+      bind:value={query}
+      oninput={onInput}
+      onfocus={() => (focused = true)}
+      onblur={() => (focused = false)}
+    />
+    <nav class="tabs" aria-label="Labels">
+      <span class="tab" class:on={filter === ""}>All</span>
+      <span class="tab" class:on={filter === snippetsTab}>Snippets</span>
+      {#each labels as label (label.id)}
+        <span class="tab" class:on={filter === label.id}>
+          <span class="dot" style:background={label.color}></span>{label.name}
+        </span>
+      {/each}
+    </nav>
+  </header>
   {#if cards.length === 0}
     <p class="empty">
       {emptyMessage(shownQuery, filter)}
@@ -308,16 +310,22 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
   .search {
     box-sizing: border-box;
-    width: 100%;
-    padding: 6px 10px;
+    flex: none;
+    width: 220px;
+    padding: 3px 10px;
     border: 1px solid transparent;
     border-radius: 8px;
     outline: none;
     background: var(--card);
     color: var(--text);
-    font: 13px var(--sans);
+    font: 12px var(--sans);
     user-select: text;
     -webkit-user-select: text;
   }
@@ -326,6 +334,8 @@
   }
   .tabs {
     display: flex;
+    flex: 1;
+    min-width: 0;
     gap: 6px;
     overflow-x: auto;
     scrollbar-width: none;
