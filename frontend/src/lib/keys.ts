@@ -91,6 +91,17 @@ export function keyAction(
     const n = Number(k.key) - 1;
     return n < count ? { kind: "choose", index: n, paste: true } : none;
   }
+  // In the search field Cmd+C copies its text, as anywhere else.
+  if (
+    k.metaKey &&
+    !k.shiftKey &&
+    !k.ctrlKey &&
+    !k.altKey &&
+    k.key.toLowerCase() === "c" &&
+    !search.focused
+  ) {
+    return { kind: "choose", index: i, paste: false };
+  }
   if (k.metaKey || k.ctrlKey || k.altKey) return none;
   // In the search field the other keys are typing; Left and Right still move.
   switch (k.key) {

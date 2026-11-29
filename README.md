@@ -49,6 +49,7 @@ card pastes it into the app you were in.
 | Down / Up     | Leave the search field, keeping its results               |
 | Enter         | Paste the selected card                                   |
 | Shift+Enter   | Copy the selected card without pasting it                 |
+| Cmd+C         | Copy the selected card and hide the panel                 |
 | `p`           | Pin or unpin the selected card; pinned cards are kept     |
 | `l`           | Open the label picker for the selected card               |
 | `s`           | Save the selected card as a snippet                       |

@@ -67,6 +67,32 @@ describe("keyAction", () => {
     });
   });
 
+  it("copies the selected card with Cmd+C, except while typing a search", () => {
+    expect(keyAction(key("c", { metaKey: true }), 1, 3)).toEqual({
+      kind: "choose",
+      index: 1,
+      paste: false,
+    });
+    expect(
+      keyAction(key("c", { metaKey: true }), 1, 3, {
+        focused: false,
+        query: "abc",
+      }),
+    ).toEqual({ kind: "choose", index: 1, paste: false });
+    expect(
+      keyAction(key("c", { metaKey: true }), 1, 3, {
+        focused: true,
+        query: "abc",
+      }),
+    ).toEqual({ kind: "none" });
+    expect(keyAction(key("c", { metaKey: true }), 0, 0)).toEqual({
+      kind: "none",
+    });
+    expect(
+      keyAction(key("c", { metaKey: true, shiftKey: true }), 1, 3),
+    ).toEqual({ kind: "none" });
+  });
+
   it("pins and deletes the selected card", () => {
     expect(keyAction(key("p"), 1, 3)).toEqual({ kind: "pin", index: 1 });
     expect(keyAction(key("Backspace"), 2, 3)).toEqual({
