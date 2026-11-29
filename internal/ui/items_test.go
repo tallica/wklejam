@@ -70,6 +70,7 @@ func (f *fakeStore) SaveSnippet(_ context.Context, id, title, language string) e
 type fakeBoard struct {
 	text  string
 	png   []byte
+	files []string
 	count int
 	err   error
 }
@@ -88,6 +89,15 @@ func (f *fakeBoard) WritePNG(data []byte) (int, error) {
 		return 0, f.err
 	}
 	f.png = data
+	f.count++
+	return f.count, nil
+}
+
+func (f *fakeBoard) WriteFiles(paths []string) (int, error) {
+	if f.err != nil {
+		return 0, f.err
+	}
+	f.files = paths
 	f.count++
 	return f.count, nil
 }
@@ -278,6 +288,17 @@ func TestChooseImage(t *testing.T) {
 	}
 }
 
+func TestChooseFiles(t *testing.T) {
+	i, _, b, _, _ := newTest(store.Item{ID: "a", Kind: store.KindFiles, Text: "/path/to/a.txt\n/path/to/b dir"})
+
+	if _, err := i.Choose(t.Context(), "a", false); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"/path/to/a.txt", "/path/to/b dir"}; !slices.Equal(b.files, want) || b.text != "" {
+		t.Errorf("pasteboard files = %q, text = %q; want %q and no text", b.files, b.text, want)
+	}
+}
+
 func TestChooseFailureLeavesPanelAndHistory(t *testing.T) {
 	i, s, b, _, p := newTest(
 		store.Item{ID: "text", Kind: store.KindText, Text: "x"},
@@ -301,10 +322,11 @@ func TestListCards(t *testing.T) {
 	i, _, _, _, _ := newTest(
 		store.Item{ID: "t", Kind: store.KindText, Text: long, SourceApp: "Notes", Pinned: true, UsedAt: used},
 		store.Item{ID: "i", Kind: store.KindImage, ImageName: "i.bin", Width: 3, Height: 2},
+		store.Item{ID: "f", Kind: store.KindFiles, Text: strings.TrimSuffix(strings.Repeat("/path/to/f\n", 12), "\n")},
 	)
 
 	cards, err := i.List(t.Context(), "", 0)
-	if err != nil || len(cards) != 2 {
+	if err != nil || len(cards) != 3 {
 		t.Fatalf("List = %v, %v", cards, err)
 	}
 	byID := map[string]Card{}
@@ -320,6 +342,9 @@ func TestListCards(t *testing.T) {
 	}
 	if img := byID["i"]; img.Image != "/images/i.png" || img.Width != 3 || img.Height != 2 || img.Kind != "image" {
 		t.Errorf("image card = %+v", img)
+	}
+	if f := byID["f"]; f.Files != 12 || byID["t"].Files != 0 {
+		t.Errorf("files card counts %d files, text card %d; want 12 and 0", f.Files, byID["t"].Files)
 	}
 }
 

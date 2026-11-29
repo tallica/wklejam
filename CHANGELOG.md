@@ -22,6 +22,8 @@ get an entry.
   else on the newest. Esc goes back to the first card before it hides the panel.
 - Enter pastes the chosen card into the app you were in; Shift+Enter only
   copies. Pasting needs Accessibility permission.
+- Files copied in Finder are recorded too, their cards listing each file's icon,
+  name and folder; choosing one copies or pastes the files themselves.
 - Press / in the panel to search history.
 - Group cards under labels with l and switch between them with Tab, or with ]
   and [.

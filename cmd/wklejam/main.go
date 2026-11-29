@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sync"
@@ -16,6 +17,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/tallica/wklejam/frontend"
+	"github.com/tallica/wklejam/internal/fileicon"
 	"github.com/tallica/wklejam/internal/history"
 	"github.com/tallica/wklejam/internal/keystore"
 	"github.com/tallica/wklejam/internal/paste"
@@ -70,8 +72,10 @@ func run() error {
 		Name:        "wklejam",
 		Description: "Clipboard manager",
 		Assets: application.AssetOptions{
-			Handler:    application.AssetFileServerFS(assets),
-			Middleware: ui.Images(db),
+			Handler: application.AssetFileServerFS(assets),
+			Middleware: func(next http.Handler) http.Handler {
+				return ui.Images(db)(ui.FileIcons(db, fileicon.PNG)(next))
+			},
 		},
 		Mac: application.MacOptions{
 			ActivationPolicy: application.ActivationPolicyAccessory,
@@ -106,7 +110,11 @@ func run() error {
 	})
 
 	app.RegisterService(application.NewService(panel))
-	app.RegisterService(application.NewService(ui.NewItems(db, board, watcher, panel, paster, app.Browser, log)))
+	app.RegisterService(
+		application.NewService(
+			ui.NewItems(db, board, watcher, panel, paster, app.Browser, log),
+		),
+	)
 	app.RegisterService(application.NewService(ui.NewLabels(db)))
 	addTray(app, panel, paster, watcher, log)
 	return errors.Join(app.Run(), closeStore())

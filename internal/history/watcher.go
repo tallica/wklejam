@@ -28,17 +28,19 @@ const (
 )
 
 // skipTypes mark an item as not to be recorded: the nspasteboard.org types
-// password managers set, and file references, which are not supported.
+// password managers set.
 var skipTypes = []string{
 	"org.nspasteboard.ConcealedType",
 	"org.nspasteboard.TransientType",
-	"public.file-url",
 }
 
-// Clip is what the pasteboard holds: its types, and its text and image (as PNG)
-// where it has them.
+const fileURLType = "public.file-url"
+
+// Clip is what the pasteboard holds: its types, the paths of the files it
+// references, and its text and image (as PNG) where it has them.
 type Clip struct {
 	Types     []string
+	Files     []string
 	Text      string
 	PNG       []byte
 	Width     int
@@ -170,11 +172,20 @@ func (w *Watcher) next(ctx context.Context) (store.Clip, bool, error) {
 	return sc, ok, nil
 }
 
-// keep applies the capture policy: an image is preferred over text, and an
-// item marked by skipTypes, blank, or over the size limits is not kept.
+// keep applies the capture policy: copied files are kept by their paths, an
+// image is preferred over text, and an item marked by skipTypes, blank, or over
+// the size limits is not kept.
 func keep(c Clip) (store.Clip, bool) {
 	if slices.ContainsFunc(c.Types, func(t string) bool { return slices.Contains(skipTypes, t) }) {
 		return store.Clip{}, false
+	}
+	// The name and icon that come with a copied file are not what was copied.
+	if len(c.Files) > 0 || slices.Contains(c.Types, fileURLType) {
+		paths := strings.Join(c.Files, "\n")
+		if paths == "" || len(paths) > maxText {
+			return store.Clip{}, false
+		}
+		return store.Clip{Kind: store.KindFiles, Text: paths, SourceApp: c.SourceApp}, true
 	}
 	if len(c.PNG) > 0 && len(c.PNG) <= maxImage {
 		return store.Clip{

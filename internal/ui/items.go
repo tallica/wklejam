@@ -39,6 +39,7 @@ type Store interface {
 type Board interface {
 	WriteText(text string) (int, error)
 	WritePNG(data []byte) (int, error)
+	WriteFiles(paths []string) (int, error)
 }
 
 // OwnWriter runs the app's own pasteboard writes, as *history.Watcher does,
@@ -71,6 +72,8 @@ type Card struct {
 	Image     string   `json:"image"` // URL of the PNG; empty for text
 	Width     int      `json:"width"`
 	Height    int      `json:"height"`
+	Files     int      `json:"files"`    // how many files a files card holds
+	FileList  []File   `json:"fileList"` // the first of them, to list
 	SourceApp string   `json:"sourceApp"`
 	Title     string   `json:"title"`
 	Language  string   `json:"language"` // a Shiki language id; empty is plain text
@@ -144,13 +147,18 @@ func (i *Items) Choose(ctx context.Context, id string, paste bool) (Outcome, err
 	if err != nil {
 		return "", err
 	}
-	write := func() (int, error) { return i.board.WriteText(it.Text) }
-	if it.Kind == store.KindImage {
+	var write func() (int, error)
+	switch it.Kind {
+	case store.KindText:
+		write = func() (int, error) { return i.board.WriteText(it.Text) }
+	case store.KindImage:
 		data, err := i.store.ReadImage(ctx, it.ImageName)
 		if err != nil {
 			return "", err
 		}
 		write = func() (int, error) { return i.board.WritePNG(data) }
+	case store.KindFiles:
+		write = func() (int, error) { return i.board.WriteFiles(strings.Split(it.Text, "\n")) }
 	}
 	if err := i.writes.OwnWrite(write); err != nil {
 		return "", err
@@ -249,6 +257,10 @@ func card(it store.Item) Card {
 	}
 	if it.ImageName != "" {
 		c.Image = imageURLPath(it.ImageName)
+	}
+	if it.Kind == store.KindFiles {
+		c.Files = len(paths(it))
+		c.FileList = fileList(it, homeDir)
 	}
 	return c
 }

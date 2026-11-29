@@ -19,6 +19,7 @@ type Kind string
 const (
 	KindText  Kind = "text"
 	KindImage Kind = "image"
+	KindFiles Kind = "files" // Text holds the file paths, one per line
 )
 
 type Item struct {
@@ -38,7 +39,8 @@ type Item struct {
 	UpdatedAt time.Time
 }
 
-// Clip is a new capture: Text for KindText, PNG with its size for KindImage.
+// Clip is a new capture: Text for KindText and KindFiles, PNG with its size for
+// KindImage.
 type Clip struct {
 	Kind      Kind
 	Text      string
@@ -57,7 +59,7 @@ const itemColumns = `items.id, kind, items.text, blob_path, width, height, sourc
 func (s *Store) UpsertItem(ctx context.Context, c Clip) (Item, error) {
 	var content []byte
 	switch c.Kind {
-	case KindText:
+	case KindText, KindFiles:
 		content = []byte(c.Text)
 	case KindImage:
 		content = c.PNG
