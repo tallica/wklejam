@@ -25,6 +25,10 @@ export function resolveLanguage(id: string): string {
   return known.has(id) ? id : "";
 }
 
+export function languageName(id: string): string {
+  return known.get(id)?.name ?? "";
+}
+
 // forgiving skips a pattern the engine cannot convert, not the whole card.
 const highlighter = createHighlighterCore({
   themes: [bundledThemes["github-light"], bundledThemes["github-dark"]],

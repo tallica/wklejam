@@ -60,8 +60,9 @@ every card. Esc closes the picker. Cards under a label are never pruned.
 A snippet is a card with a title and, optionally, a language. `s` opens a form
 for both: Enter saves and pins the card, Tab moves to the language list, and Esc
 cancels. A card with a language is shown with syntax highlighting in the
-system's light or dark appearance, and the Snippets tab shows the pinned cards
-that have a title. Unpinning a snippet takes it off that tab.
+system's light or dark appearance and names the language in its bottom right
+corner. The Snippets tab shows the pinned cards that have a title. Unpinning a
+snippet takes it off that tab.
 
 ## Documentation
 

@@ -2,7 +2,7 @@
   import type { Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
   import { ago, highlight, looksLikeCode } from "./card";
   import Code from "./Code.svelte";
-  import { markTokens, tokenize, type Token } from "./syntax";
+  import { languageName, markTokens, tokenize, type Token } from "./syntax";
 
   let {
     card,
@@ -58,6 +58,9 @@
   <footer>
     {ago(card.usedAt, now)}
     {#if card.kind === "image"}· {card.width} × {card.height}{/if}
+    {#if card.kind === "text" && languageName(card.language)}
+      <span class="lang">{languageName(card.language)}</span>
+    {/if}
   </footer>
 </div>
 
@@ -98,6 +101,9 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
+  }
+  .lang {
+    margin-left: auto;
   }
   .pin {
     color: var(--accent);

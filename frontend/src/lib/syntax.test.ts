@@ -1,13 +1,25 @@
 import { render } from "svelte/server";
 import { describe, expect, it } from "vitest";
 import Code from "./Code.svelte";
-import { languages, markTokens, resolveLanguage, tokenize } from "./syntax";
+import {
+  languageName,
+  languages,
+  markTokens,
+  resolveLanguage,
+  tokenize,
+} from "./syntax";
 
 describe("resolveLanguage", () => {
   it("keeps a bundled language and falls back to plain text otherwise", () => {
     expect(resolveLanguage("typescript")).toBe("typescript");
     expect(resolveLanguage("klingon")).toBe("");
     expect(resolveLanguage("")).toBe("");
+  });
+
+  it("names a bundled language and nothing else", () => {
+    expect(languageName("typescript")).toBe("TypeScript");
+    expect(languageName("klingon")).toBe("");
+    expect(languageName("")).toBe("");
   });
 
   it("lists the bundled languages by name", () => {
