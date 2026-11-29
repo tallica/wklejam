@@ -50,7 +50,7 @@ card pastes it into the app you were in.
 | Tab           | Next tab (All, Snippets, then each label); Shift+Tab back |
 | `]` / `[`     | Next / previous tab, like Tab and Shift+Tab               |
 | Delete        | Delete the selected card                                  |
-| Esc           | Leave and clear the search if it is active, else hide     |
+| Esc           | Clear the search, else select the first card, else hide   |
 
 With the mouse, click a card to select it and double-click it to paste it;
 Shift+double-click copies it, and Cmd+click opens a card that is a single http

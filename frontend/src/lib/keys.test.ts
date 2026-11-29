@@ -79,6 +79,15 @@ describe("keyAction", () => {
     });
   });
 
+  it("goes back to the first card on Escape, then hides", () => {
+    expect(keyAction(key("Escape"), 2, 3)).toEqual({
+      kind: "select",
+      index: 0,
+    });
+    expect(keyAction(key("Escape"), 0, 3)).toEqual({ kind: "hide" });
+    expect(keyAction(key("Escape"), 2, 0)).toEqual({ kind: "hide" });
+  });
+
   it("hides on Escape, even with no cards", () => {
     expect(keyAction(key("Escape"), 0, 0)).toEqual({ kind: "hide" });
   });
