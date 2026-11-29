@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"flag"
 	"fmt"
@@ -13,7 +14,6 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/icons"
 
 	"github.com/tallica/wklejam/frontend"
 	"github.com/tallica/wklejam/internal/history"
@@ -24,6 +24,9 @@ import (
 	"github.com/tallica/wklejam/internal/ui"
 	"github.com/tallica/wklejam/internal/version"
 )
+
+//go:embed menubar.png
+var menubarIcon []byte
 
 // tombstoneAge is how long deletes are kept before the startup purge.
 const tombstoneAge = 30 * 24 * time.Hour
@@ -134,5 +137,5 @@ func addTray(app *application.App, panel *ui.Panel, paster *paste.Paster, watche
 	menu.Add("Allow pasting…").OnClick(func(*application.Context) { paster.Prompt() })
 	menu.AddSeparator()
 	menu.Add("Quit").OnClick(func(*application.Context) { app.Quit() })
-	app.SystemTray.New().SetTemplateIcon(icons.SystrayMacTemplate).SetMenu(menu)
+	app.SystemTray.New().SetTemplateIcon(menubarIcon).SetMenu(menu)
 }

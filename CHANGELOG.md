@@ -31,6 +31,7 @@ get an entry.
   along the strip and clicking a tab shows it.
 - A card holding only a web address shows as a link; o or Cmd+click opens it in
   the browser.
+- The app and its menu bar item have their own icon, a stack of cards.
 
 ### Security
 
