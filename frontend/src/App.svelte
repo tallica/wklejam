@@ -25,6 +25,7 @@
   let strip: HTMLElement | undefined = $state();
   let pasteAllowed = $state(true);
   let notice = $state("");
+  let startup = $state(""); // apart from notice, which lasts until the next choose
   let query = $state("");
   let shownQuery = $state(""); // the query the cards on show answer
   let field: HTMLInputElement | undefined = $state();
@@ -72,6 +73,10 @@
 
   async function checkPaste(): Promise<void> {
     pasteAllowed = await Panel.PasteAllowed();
+  }
+
+  async function takeNotice(): Promise<void> {
+    startup = await Panel.Notice();
   }
 
   function report(err: unknown): void {
@@ -176,12 +181,15 @@
   onMount(() => {
     load().catch(report);
     checkPaste().catch(report);
+    takeNotice().catch(report);
     const offShown = Events.On("panel:shown", () => {
       cmd = false; // the Cmd+click that opened a link hid the panel before keyup
       picking = "";
       saving = "";
       resetSearch();
+      startup = "";
       checkPaste().catch(report);
+      takeNotice().catch(report);
       load()
         .then(tick)
         .then(() => strip?.children[selected]?.scrollIntoView({ inline: "nearest" }))
@@ -209,6 +217,9 @@
 />
 
 <main>
+  {#if startup}
+    <p class="hint">{startup}</p>
+  {/if}
   {#if notice}
     <p class="hint">{notice}</p>
   {/if}

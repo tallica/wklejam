@@ -27,6 +27,12 @@ open ~/Applications/wklejam.app
 wklejam runs in the background with no Dock icon; its menu bar item has Show
 panel, Pause recording, Allow pasting… and Quit.
 
+The history is encrypted with a key wklejam keeps in the login Keychain
+([SECURITY.md](SECURITY.md#exposure)). When macOS asks whether wklejam may use
+it, as it may after each update, choose Always Allow. A history from a build
+before encryption is set aside and a new one starts
+([runbooks/history-set-aside.md](docs/runbooks/history-set-aside.md)).
+
 ## Usage
 
 Press Cmd+Shift+V in any app to open the panel: a strip of cards along the

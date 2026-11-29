@@ -5,8 +5,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -16,6 +14,7 @@ import (
 )
 
 type fakeStore struct {
+	fakeImages
 	items    map[string]store.Item
 	touched  []string
 	touchErr error
@@ -150,7 +149,7 @@ func newTest(items ...store.Item) (*Items, *fakeStore, *fakeBoard, *fakeWatcher,
 }
 
 func newPasteTest(items ...store.Item) (*Items, *fakeStore, *fakeBoard, *fakeWatcher, *fakePanel, *fakePaster) {
-	s := &fakeStore{items: map[string]store.Item{}}
+	s := &fakeStore{items: map[string]store.Item{}, fakeImages: fakeImages{}}
 	for _, it := range items {
 		s.items[it.ID] = it
 	}
@@ -264,12 +263,9 @@ func TestChooseCancelledBeforePaste(t *testing.T) {
 }
 
 func TestChooseImage(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "a.png")
 	data := []byte("\x89PNG fake")
-	if err := os.WriteFile(path, data, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	i, s, b, _, _ := newTest(store.Item{ID: "a", Kind: store.KindImage, ImagePath: path})
+	i, s, b, _, _ := newTest(store.Item{ID: "a", Kind: store.KindImage, ImageName: "a.bin"})
+	s.fakeImages["a.bin"] = data
 
 	if _, err := i.Choose(t.Context(), "a", false); err != nil {
 		t.Fatal(err)
@@ -283,10 +279,9 @@ func TestChooseImage(t *testing.T) {
 }
 
 func TestChooseFailureLeavesPanelAndHistory(t *testing.T) {
-	missing := filepath.Join(t.TempDir(), "gone.png")
 	i, s, b, _, p := newTest(
 		store.Item{ID: "text", Kind: store.KindText, Text: "x"},
-		store.Item{ID: "image", Kind: store.KindImage, ImagePath: missing},
+		store.Item{ID: "image", Kind: store.KindImage, ImageName: "gone.bin"},
 	)
 	b.err = errors.New("pasteboard busy")
 
@@ -305,7 +300,7 @@ func TestListCards(t *testing.T) {
 	long := strings.Repeat("line\n", 20)
 	i, _, _, _, _ := newTest(
 		store.Item{ID: "t", Kind: store.KindText, Text: long, SourceApp: "Notes", Pinned: true, UsedAt: used},
-		store.Item{ID: "i", Kind: store.KindImage, ImagePath: "/data/images/i.png", Width: 3, Height: 2},
+		store.Item{ID: "i", Kind: store.KindImage, ImageName: "i.bin", Width: 3, Height: 2},
 	)
 
 	cards, err := i.List(t.Context(), "", 0)

@@ -2,9 +2,7 @@ package store
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -27,7 +25,7 @@ type Item struct {
 	ID        string
 	Kind      Kind
 	Text      string
-	ImagePath string // absolute; empty for text
+	ImageName string // the image file's name, for ReadImage; empty for text
 	Width     int
 	Height    int
 	SourceApp string
@@ -69,8 +67,7 @@ func (s *Store) UpsertItem(ctx context.Context, c Clip) (Item, error) {
 	if len(content) == 0 {
 		return Item{}, fmt.Errorf("empty %s item", c.Kind)
 	}
-	sum := sha256.Sum256(append([]byte(string(c.Kind)+"\x00"), content...))
-	hash := hex.EncodeToString(sum[:])
+	hash := s.hash(c.Kind, content)
 	now := s.nowMilli()
 
 	var id, written string
@@ -87,10 +84,11 @@ func (s *Store) UpsertItem(ctx context.Context, c Clip) (Item, error) {
 		id = uuid.NewV4().String()
 		var blob string
 		if c.Kind == KindImage {
-			blob = filepath.Join(imagesDir, id+".png")
-			if err := os.WriteFile(filepath.Join(s.dir, blob), c.PNG, 0o600); err != nil {
+			name := id + imageExt
+			if err := s.writeImage(name, c.PNG); err != nil {
 				return err
 			}
+			blob = filepath.Join(imagesDir, name)
 			written = blob
 		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO items
@@ -317,7 +315,7 @@ func (s *Store) scanItem(row interface{ Scan(...any) error }) (Item, error) {
 		return Item{}, err
 	}
 	if blob != "" {
-		it.ImagePath = filepath.Join(s.dir, blob)
+		it.ImageName = filepath.Base(blob)
 	}
 	it.LabelIDs = []string{}
 	if labels.Valid {

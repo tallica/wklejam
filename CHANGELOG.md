@@ -32,4 +32,9 @@ get an entry.
 - A card holding only a web address shows as a link; o or Cmd+click opens it in
   the browser.
 
+### Security
+
+- Clipboard history, its search index and images are encrypted on disk with a
+  key kept in the login Keychain.
+
 [Unreleased]: https://github.com/tallica/wklejam/commits/master

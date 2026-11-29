@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/tallica/wklejam/frontend"
 	"github.com/tallica/wklejam/internal/history"
+	"github.com/tallica/wklejam/internal/keystore"
 	"github.com/tallica/wklejam/internal/paste"
 	"github.com/tallica/wklejam/internal/pasteboard"
 	"github.com/tallica/wklejam/internal/store"
@@ -51,12 +53,22 @@ func run() error {
 	}
 	dir = filepath.Join(dir, "wklejam")
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	// The image middleware reads through the store, so it opens before the app.
+	db, setAside, err := openStore(context.Background(), dir)
+	if err != nil {
+		return err
+	}
+	var notice string
+	if setAside {
+		log.Warn("the history could not be decrypted and was set aside", "dir", dir)
+		notice = "The history could not be decrypted and was set aside; a new one has started."
+	}
 	app := application.New(application.Options{
 		Name:        "wklejam",
 		Description: "Clipboard manager",
 		Assets: application.AssetOptions{
 			Handler:    application.AssetFileServerFS(assets),
-			Middleware: ui.Images(store.ImagesDir(dir)),
+			Middleware: ui.Images(db),
 		},
 		Mac: application.MacOptions{
 			ActivationPolicy: application.ActivationPolicyAccessory,
@@ -64,14 +76,9 @@ func run() error {
 	})
 	ctx := app.Context()
 	paster := &paste.Paster{}
-	panel := ui.NewPanel(app, paster)
+	panel := ui.NewPanel(app, paster, notice)
 	if err := app.GlobalShortcut.Register(ui.Shortcut, panel.Toggle); err != nil {
-		return err
-	}
-
-	db, err := store.Open(ctx, dir)
-	if err != nil {
-		return err
+		return errors.Join(err, db.Close())
 	}
 	if _, err := db.Purge(ctx, tombstoneAge); err != nil {
 		log.Error("purge deleted items", "err", err)
@@ -100,6 +107,15 @@ func run() error {
 	app.RegisterService(application.NewService(ui.NewLabels(db)))
 	addTray(app, panel, paster, watcher, log)
 	return errors.Join(app.Run(), closeStore())
+}
+
+// openStore resolves the database key and opens the history in dir.
+func openStore(ctx context.Context, dir string) (db *store.Store, setAside bool, err error) {
+	p, err := store.Prepare(ctx, dir, keystore.Login{})
+	if err != nil {
+		return nil, false, err
+	}
+	return store.Start(ctx, dir, p)
 }
 
 func addTray(app *application.App, panel *ui.Panel, paster *paste.Paster, watcher *history.Watcher, log *slog.Logger) {

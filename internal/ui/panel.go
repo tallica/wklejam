@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"sync"
+
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
@@ -18,6 +20,10 @@ type Panel struct {
 	app   *application.App
 	win   *application.WebviewWindow
 	front Front
+
+	mu     sync.Mutex
+	notice string
+	shows  int
 }
 
 // Front is the app in front of the panel, as *paste.Paster tracks it.
@@ -26,7 +32,8 @@ type Front interface {
 	Trusted() bool
 }
 
-func NewPanel(app *application.App, front Front) *Panel {
+// NewPanel makes the panel, which shows notice the first time it opens.
+func NewPanel(app *application.App, front Front, notice string) *Panel {
 	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "panel",
 		Hidden:           true,
@@ -45,7 +52,7 @@ func NewPanel(app *application.App, front Front) *Panel {
 				application.MacWindowCollectionBehaviorFullScreenAuxiliary,
 		},
 	})
-	p := &Panel{app: app, win: win, front: front}
+	p := &Panel{app: app, win: win, front: front, notice: notice}
 	win.OnWindowEvent(events.Mac.WindowDidResignKey, func(*application.WindowEvent) { p.Hide() })
 	return p
 }
@@ -63,6 +70,7 @@ func (p *Panel) Toggle() {
 // screen under the pointer, gives it the keyboard and tells the frontend to
 // start afresh.
 func (p *Panel) Show() {
+	p.shown()
 	p.front.Remember()
 	x, y := cursor.Location()
 	if s := p.app.Screen.ScreenNearestDipPoint(application.Point{X: x, Y: y}); s != nil {
@@ -82,6 +90,22 @@ func (p *Panel) Hide() { p.win.Hide() }
 // PasteAllowed reports whether choosing a card can paste it, or only copy it
 // for want of the Accessibility grant.
 func (p *Panel) PasteAllowed() bool { return p.front.Trusted() }
+
+// Notice returns the startup notice until the panel has opened once, then empty.
+func (p *Panel) Notice() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.shows > 1 {
+		return ""
+	}
+	return p.notice
+}
+
+func (p *Panel) shown() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.shows++
+}
 
 // bounds is the panel's frame in a screen's work area: its full width, along
 // its bottom edge.
