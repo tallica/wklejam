@@ -9,14 +9,15 @@ by itself. Setup and commands are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Components
 
-| Package               | Job                                                                                                    | Depends on                               |
-| --------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
-| `internal/store`      | Items, labels and settings in SQLite; FTS5 search over text and titles; pruning and purging of deletes | `ncruces/go-sqlite3` (pure Go, wasm)     |
-| `internal/history`    | The watcher loop and capture policy: what is recorded, pause, own-write suppression                    | `internal/store`                         |
-| `internal/pasteboard` | The macOS general pasteboard: change count, types, text, PNG, the app in front                         | AppKit (cgo, darwin only)                |
-| `internal/cursor`     | Where the mouse pointer is, to pick the screen the panel opens on                                      | AppKit (cgo, darwin only)                |
-| `internal/paste`      | The app in front when the panel opens; bringing it back and posting Cmd+V into it                      | AppKit, Accessibility (cgo, darwin only) |
-| `internal/ui`         | The panel window and the services its frontend calls; serves image files to the cards                  | Wails, `internal/store`                  |
+| Package               | Job                                                                                                    | Depends on                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| `internal/store`      | Items, labels and settings in SQLite; FTS5 search over text and titles; pruning and purging of deletes | `ncruces/go-sqlite3` (pure Go, wasm), `internal/keystore` |
+| `internal/history`    | The watcher loop and capture policy: what is recorded, pause, own-write suppression                    | `internal/store`                                          |
+| `internal/pasteboard` | The macOS general pasteboard: change count, types, text, PNG, the app in front                         | AppKit (cgo, darwin only)                                 |
+| `internal/cursor`     | Where the mouse pointer is, to pick the screen the panel opens on                                      | AppKit (cgo, darwin only)                                 |
+| `internal/paste`      | The app in front when the panel opens; bringing it back and posting Cmd+V into it                      | AppKit, Accessibility (cgo, darwin only)                  |
+| `internal/keystore`   | The database key in the login Keychain; a refused prompt never reads as a missing key                  | Security (cgo, darwin only)                               |
+| `internal/ui`         | The panel window and the services its frontend calls; serves image files to the cards                  | Wails, `internal/store`                                   |
 
 ## Key flows
 
