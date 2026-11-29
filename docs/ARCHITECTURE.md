@@ -14,7 +14,7 @@ by itself. Setup and commands are in [DEVELOPMENT.md](DEVELOPMENT.md).
 | `internal/store`      | Items, labels and settings in encrypted SQLite; sealed image files; FTS5 search; pruning; set-aside | `ncruces/go-sqlite3` (pure Go, wasm), `internal/keystore` |
 | `internal/history`    | The watcher loop and capture policy: what is recorded, pause, own-write suppression                 | `internal/store`                                          |
 | `internal/pasteboard` | The macOS general pasteboard: change count, types, text, PNG, the app in front                      | AppKit (cgo, darwin only)                                 |
-| `internal/fileicon`   | The Finder icon of a file, as PNG, for the files cards                                              | AppKit (cgo, darwin only)                                 |
+| `internal/fileicon`   | The Finder icon of a file or an app, as PNG, for the cards                                          | AppKit (cgo, darwin only)                                 |
 | `internal/cursor`     | Where the mouse pointer is, to pick the screen the panel opens on                                   | AppKit (cgo, darwin only)                                 |
 | `internal/paste`      | The app in front when the panel opens; bringing it back and posting Cmd+V into it                   | AppKit, Accessibility (cgo, darwin only)                  |
 | `internal/keystore`   | The database key in the login Keychain; a refused prompt never reads as a missing key               | Security (cgo, darwin only)                               |
@@ -71,7 +71,7 @@ secret, is not recorded.
    are read; the image is not read when there are files. TIFF is converted to
    PNG, and an image that does not decode is logged and dropped, so its text can
    still be kept. The app in front at that moment is taken as the one that
-   copied.
+   copied, and its name and bundle id are kept with the item.
 4. The capture policy decides what is kept:
    - an item carrying `org.nspasteboard.ConcealedType` or
      `org.nspasteboard.TransientType` (the
@@ -123,7 +123,11 @@ cards a `/images/<id>.png` URL, which an asset server middleware answers with
 the PNG the store decrypts from `images/<id>.bin`. Files cards carry their count
 and the name, shortened folder and `/file-icons/<id>/<n>.png` URL of their first
 four files; that middleware draws the Finder icon of the item's `n`th path, so a
-URL never names a path, and answers 404 for a file that is gone.
+URL never names a path, and answers 404 for a file that is gone. Each card's
+header is tinted with the copying app's colour: the average of the most common
+hue among the coloured, opaque pixels of its icon, worked out once per bundle id
+while the app runs; an app with a grey icon, or one no longer installed, gets
+none.
 
 ## Invariants
 

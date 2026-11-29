@@ -75,6 +75,7 @@ type Card struct {
 	Files     int      `json:"files"`    // how many files a files card holds
 	FileList  []File   `json:"fileList"` // the first of them, to list
 	SourceApp string   `json:"sourceApp"`
+	AppColor  string   `json:"appColor"` // a CSS colour from the app's icon; empty when none
 	Title     string   `json:"title"`
 	Language  string   `json:"language"` // a Shiki language id; empty is plain text
 	Pinned    bool     `json:"pinned"`
@@ -90,12 +91,27 @@ type Items struct {
 	panel  Hider
 	paster Paster
 	web    Browser
+	colors *AppColors
 	delay  time.Duration
 	log    *slog.Logger
 }
 
-func NewItems(s Store, b Board, w OwnWriter, panel Hider, p Paster, web Browser, log *slog.Logger) *Items {
-	return &Items{store: s, board: b, writes: w, panel: panel, paster: p, web: web, delay: pasteDelay, log: log}
+// NewItems returns the service; colors may be nil, and the cards then have no
+// app colour.
+func NewItems(
+	s Store,
+	b Board,
+	w OwnWriter,
+	panel Hider,
+	p Paster,
+	web Browser,
+	colors *AppColors,
+	log *slog.Logger,
+) *Items {
+	return &Items{
+		store: s, board: b, writes: w, panel: panel, paster: p, web: web, colors: colors,
+		delay: pasteDelay, log: log,
+	}
 }
 
 // List returns cards newest first, only those under labelID unless it is
@@ -105,7 +121,7 @@ func (i *Items) List(ctx context.Context, labelID string, limit int) ([]Card, er
 	if err != nil {
 		return nil, err
 	}
-	return cards(items), nil
+	return i.cards(ctx, items), nil
 }
 
 // Search returns the cards whose text or title starts a word with each term of
@@ -116,13 +132,15 @@ func (i *Items) Search(ctx context.Context, query, labelID string) ([]Card, erro
 	if err != nil {
 		return nil, err
 	}
-	return cards(items), nil
+	return i.cards(ctx, items), nil
 }
 
-func cards(items []store.Item) []Card {
+func (i *Items) cards(ctx context.Context, items []store.Item) []Card {
 	out := make([]Card, 0, len(items))
 	for _, it := range items {
-		out = append(out, card(it))
+		c := card(it)
+		c.AppColor = i.colors.Color(ctx, it.SourceBundle)
+		out = append(out, c)
 	}
 	return out
 }

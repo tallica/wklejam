@@ -77,6 +77,13 @@ static void *pbFrontmostApp(long *len) {
 	}
 }
 
+static void *pbFrontmostBundle(long *len) {
+	@autoreleasepool {
+		NSString *bundle = [[NSWorkspace sharedWorkspace] frontmostApplication].bundleIdentifier;
+		return pbCopy([bundle dataUsingEncoding:NSUTF8StringEncoding], len);
+	}
+}
+
 // Writes file URLs for the paths, given one per line, as Finder's copy does.
 // Returns the change count after the write, or -1 when it failed.
 static long pbWriteFiles(const char *joined) {
@@ -130,15 +137,16 @@ type Board struct {
 func (Board) ChangeCount() int { return int(C.pbChangeCount()) }
 
 // Read returns the pasteboard's types, the paths of the files it references,
-// its text and its image as PNG, and the name of the app in front, which is
-// taken as the one that copied.
+// its text and its image as PNG, and the name and bundle id of the app in
+// front, which is taken as the one that copied.
 func (b Board) Read(ctx context.Context) (history.Clip, error) {
 	if err := ctx.Err(); err != nil {
 		return history.Clip{}, err
 	}
 	c := history.Clip{
-		Text:      string(take(func(n *C.long) unsafe.Pointer { return C.pbText(n) })),
-		SourceApp: string(take(func(n *C.long) unsafe.Pointer { return C.pbFrontmostApp(n) })),
+		Text:         string(take(func(n *C.long) unsafe.Pointer { return C.pbText(n) })),
+		SourceApp:    string(take(func(n *C.long) unsafe.Pointer { return C.pbFrontmostApp(n) })),
+		SourceBundle: string(take(func(n *C.long) unsafe.Pointer { return C.pbFrontmostBundle(n) })),
 	}
 	if types := string(take(func(n *C.long) unsafe.Pointer { return C.pbTypes(n) })); types != "" {
 		c.Types = strings.Split(types, "\n")

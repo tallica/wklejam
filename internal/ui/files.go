@@ -74,8 +74,8 @@ func shortDir(dir, home string) string {
 	return root + segs[0] + "/…/" + strings.Join(segs[len(segs)-2:], "/")
 }
 
-// IconFunc renders the icon of the file at path as a px by px PNG, as
-// fileicon.PNG does.
+// IconFunc renders an icon as a px by px PNG: of the file at a path, as
+// fileicon.PNG does, or of the app with a bundle id, as fileicon.AppPNG does.
 type IconFunc func(ctx context.Context, path string, px int) ([]byte, error)
 
 // ItemGetter looks up an item, as *store.Store does.

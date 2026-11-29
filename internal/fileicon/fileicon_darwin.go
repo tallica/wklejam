@@ -1,4 +1,4 @@
-// Package fileicon renders the icon Finder shows for a file.
+// Package fileicon renders the icons Finder shows for files and apps.
 package fileicon
 
 /*
@@ -31,15 +31,38 @@ static void *fiPNG(const char *path, int px, long *len) {
 		return buf;
 	}
 }
+
+// The app's path is malloc'd for the caller to free; NULL when none is found.
+static char *fiAppPath(const char *bundle) {
+	@autoreleasepool {
+		NSURL *url = [[NSWorkspace sharedWorkspace]
+			URLForApplicationWithBundleIdentifier:[NSString stringWithUTF8String:bundle]];
+		return url.path != nil ? strdup(url.path.fileSystemRepresentation) : NULL;
+	}
+}
 */
 import "C"
 
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"unsafe"
 )
+
+// AppPNG returns the icon of the app with bundle id bundle as a px by px PNG.
+func AppPNG(ctx context.Context, bundle string, px int) ([]byte, error) {
+	cbundle := C.CString(bundle)
+	defer C.free(unsafe.Pointer(cbundle))
+	p := C.fiAppPath(cbundle)
+	if p == nil {
+		return nil, fmt.Errorf("app %s: %w", bundle, fs.ErrNotExist)
+	}
+	defer C.free(unsafe.Pointer(p))
+	return PNG(ctx, C.GoString(p), px)
+}
 
 // PNG returns the icon of the file at path as a px by px PNG. A file that is
 // not there is an error, so that it does not get a generic icon.

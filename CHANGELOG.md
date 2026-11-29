@@ -33,6 +33,8 @@ get an entry.
   along the strip and clicking a tab shows it.
 - A card holding only a web address shows as a link; o or Cmd+click opens it in
   the browser.
+- Each card's header is tinted with a colour taken from the icon of the app it
+  was copied from.
 - The app and its menu bar item have their own icon, a stack of cards.
 
 ### Security

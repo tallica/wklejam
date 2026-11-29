@@ -112,7 +112,7 @@ func run() error {
 	app.RegisterService(application.NewService(panel))
 	app.RegisterService(
 		application.NewService(
-			ui.NewItems(db, board, watcher, panel, paster, app.Browser, log),
+			ui.NewItems(db, board, watcher, panel, paster, app.Browser, ui.NewAppColors(fileicon.AppPNG, log), log),
 		),
 	)
 	app.RegisterService(application.NewService(ui.NewLabels(db)))

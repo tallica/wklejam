@@ -101,8 +101,8 @@ func TestMigrateTwiceIsNoop(t *testing.T) {
 		t.Errorf("history.limit = %q, %v; want 5", v, err)
 	}
 	var version int
-	if err := s.db.QueryRowContext(t.Context(), "PRAGMA user_version").Scan(&version); err != nil || version != 2 {
-		t.Errorf("user_version = %d, %v; want 2", version, err)
+	if err := s.db.QueryRowContext(t.Context(), "PRAGMA user_version").Scan(&version); err != nil || version != 3 {
+		t.Errorf("user_version = %d, %v; want 3", version, err)
 	}
 }
 
@@ -847,5 +847,21 @@ func TestHashIsKeyed(t *testing.T) {
 	}
 	if other := hashOf(t, bytes.Repeat([]byte{0x24}, KeySize)); other == hash {
 		t.Error("two keys give the same hash")
+	}
+}
+
+func TestSourceBundleKept(t *testing.T) {
+	s, _ := openTest(t, t.TempDir())
+	for _, tt := range []struct {
+		bundle, want string
+	}{
+		{"com.apple.Notes", "com.apple.Notes"},
+		{"", "com.apple.Notes"}, // a repeat that brings none keeps the first
+		{"com.example.b", "com.example.b"},
+	} {
+		it, err := s.UpsertItem(t.Context(), Clip{Kind: KindText, Text: "x", SourceBundle: tt.bundle})
+		if err != nil || it.SourceBundle != tt.want {
+			t.Errorf("copy from %q: bundle = %q, %v; want %q", tt.bundle, it.SourceBundle, err, tt.want)
+		}
 	}
 }

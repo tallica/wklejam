@@ -39,13 +39,14 @@ const fileURLType = "public.file-url"
 // Clip is what the pasteboard holds: its types, the paths of the files it
 // references, and its text and image (as PNG) where it has them.
 type Clip struct {
-	Types     []string
-	Files     []string
-	Text      string
-	PNG       []byte
-	Width     int
-	Height    int
-	SourceApp string
+	Types        []string
+	Files        []string
+	Text         string
+	PNG          []byte
+	Width        int
+	Height       int
+	SourceApp    string
+	SourceBundle string
 }
 
 type Source interface {
@@ -185,15 +186,26 @@ func keep(c Clip) (store.Clip, bool) {
 		if paths == "" || len(paths) > maxText {
 			return store.Clip{}, false
 		}
-		return store.Clip{Kind: store.KindFiles, Text: paths, SourceApp: c.SourceApp}, true
+		return store.Clip{
+			Kind:         store.KindFiles,
+			Text:         paths,
+			SourceApp:    c.SourceApp,
+			SourceBundle: c.SourceBundle,
+		}, true
 	}
 	if len(c.PNG) > 0 && len(c.PNG) <= maxImage {
 		return store.Clip{
-			Kind: store.KindImage, PNG: c.PNG, Width: c.Width, Height: c.Height, SourceApp: c.SourceApp,
+			Kind: store.KindImage, PNG: c.PNG, Width: c.Width, Height: c.Height,
+			SourceApp: c.SourceApp, SourceBundle: c.SourceBundle,
 		}, true
 	}
 	if len(c.Text) <= maxText && strings.TrimSpace(c.Text) != "" {
-		return store.Clip{Kind: store.KindText, Text: c.Text, SourceApp: c.SourceApp}, true
+		return store.Clip{
+			Kind:         store.KindText,
+			Text:         c.Text,
+			SourceApp:    c.SourceApp,
+			SourceBundle: c.SourceBundle,
+		}, true
 	}
 	return store.Clip{}, false
 }

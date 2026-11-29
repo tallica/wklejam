@@ -165,7 +165,7 @@ func newPasteTest(items ...store.Item) (*Items, *fakeStore, *fakeBoard, *fakeWat
 	}
 	c := &calls{}
 	b, w, p, ps := &fakeBoard{}, &fakeWatcher{}, &fakePanel{calls: c}, &fakePaster{calls: c}
-	i := NewItems(s, b, w, p, ps, &fakeBrowser{}, slog.New(slog.DiscardHandler))
+	i := NewItems(s, b, w, p, ps, &fakeBrowser{}, nil, slog.New(slog.DiscardHandler))
 	i.delay = 0
 	return i, s, b, w, p, ps
 }

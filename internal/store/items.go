@@ -23,34 +23,36 @@ const (
 )
 
 type Item struct {
-	ID        string
-	Kind      Kind
-	Text      string
-	ImageName string // the image file's name, for ReadImage; empty for text
-	Width     int
-	Height    int
-	SourceApp string
-	Title     string
-	Language  string
-	Pinned    bool
-	LabelIDs  []string
-	CreatedAt time.Time
-	UsedAt    time.Time
-	UpdatedAt time.Time
+	ID           string
+	Kind         Kind
+	Text         string
+	ImageName    string // the image file's name, for ReadImage; empty for text
+	Width        int
+	Height       int
+	SourceApp    string
+	SourceBundle string
+	Title        string
+	Language     string
+	Pinned       bool
+	LabelIDs     []string
+	CreatedAt    time.Time
+	UsedAt       time.Time
+	UpdatedAt    time.Time
 }
 
 // Clip is a new capture: Text for KindText and KindFiles, PNG with its size for
 // KindImage.
 type Clip struct {
-	Kind      Kind
-	Text      string
-	PNG       []byte
-	Width     int
-	Height    int
-	SourceApp string
+	Kind         Kind
+	Text         string
+	PNG          []byte
+	Width        int
+	Height       int
+	SourceApp    string
+	SourceBundle string
 }
 
-const itemColumns = `items.id, kind, items.text, blob_path, width, height, source_app, items.title,
+const itemColumns = `items.id, kind, items.text, blob_path, width, height, source_app, source_bundle, items.title,
 	language, pinned, created_at, used_at, updated_at,
 	(SELECT group_concat(label_id) FROM item_labels WHERE item_id = items.id)`
 
@@ -77,7 +79,9 @@ func (s *Store) UpsertItem(ctx context.Context, c Clip) (Item, error) {
 		err := tx.QueryRowContext(ctx, "SELECT id FROM items WHERE hash = ?", hash).Scan(&id)
 		if err == nil {
 			_, err = tx.ExecContext(ctx, `UPDATE items SET used_at = ?, updated_at = ?,
-				source_app = coalesce(nullif(?, ''), source_app) WHERE id = ?`, now, now, c.SourceApp, id)
+				source_app = coalesce(nullif(?, ''), source_app),
+				source_bundle = coalesce(nullif(?, ''), source_bundle) WHERE id = ?`,
+				now, now, c.SourceApp, c.SourceBundle, id)
 			return err
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -94,9 +98,9 @@ func (s *Store) UpsertItem(ctx context.Context, c Clip) (Item, error) {
 			written = blob
 		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO items
-			(id, kind, text, blob_path, width, height, hash, source_app, created_at, used_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, c.Kind, c.Text, blob, c.Width, c.Height, hash, c.SourceApp, now, now, now)
+			(id, kind, text, blob_path, width, height, hash, source_app, source_bundle, created_at, used_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, c.Kind, c.Text, blob, c.Width, c.Height, hash, c.SourceApp, c.SourceBundle, now, now, now)
 		return err
 	})
 	if err != nil {
@@ -253,7 +257,7 @@ func (s *Store) tombstone(ctx context.Context, tx *sql.Tx, id string) error {
 		return err
 	}
 	_, err := tx.ExecContext(ctx, `UPDATE items SET text = '', blob_path = '', width = 0, height = 0,
-		hash = NULL, source_app = '', title = '', language = '', pinned = 0,
+		hash = NULL, source_app = '', source_bundle = '', title = '', language = '', pinned = 0,
 		updated_at = ?, deleted_at = ? WHERE id = ?`, now, now, id)
 	return err
 }
@@ -312,7 +316,7 @@ func (s *Store) scanItem(row interface{ Scan(...any) error }) (Item, error) {
 	var labels sql.NullString
 	var created, used, updated int64
 	err := row.Scan(&it.ID, &it.Kind, &it.Text, &blob, &it.Width, &it.Height, &it.SourceApp,
-		&it.Title, &it.Language, &it.Pinned, &created, &used, &updated, &labels)
+		&it.SourceBundle, &it.Title, &it.Language, &it.Pinned, &created, &used, &updated, &labels)
 	if err != nil {
 		return Item{}, err
 	}
