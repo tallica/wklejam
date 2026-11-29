@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
-  import { ago, highlight, looksLikeCode } from "./card";
+  import { ago, highlight, looksLikeCode, webURL } from "./card";
   import Code from "./Code.svelte";
   import { languageName, markTokens, tokenize, type Token } from "./syntax";
 
@@ -8,21 +8,27 @@
     card,
     n,
     selected,
+    cmd = false,
     now,
     query = "",
     colors = [],
     onselect = () => {},
     onchoose = () => {},
+    onopen = () => {},
   }: {
     card: Card;
     n: number;
     selected: boolean;
+    cmd?: boolean;
     now: number;
     query?: string;
     colors?: string[];
     onselect?: () => void;
     onchoose?: (paste: boolean) => void;
+    onopen?: () => void;
   } = $props();
+
+  const link = $derived(card.kind === "text" ? webURL(card.text) : null);
 
   let lines: Token[][] | null = $state(null);
 
@@ -46,10 +52,11 @@
 <div
   class="card"
   class:selected
+  class:openable={cmd && link}
   aria-selected={selected}
   role="option"
   tabindex="-1"
-  onclick={onselect}
+  onclick={(e) => (link && e.metaKey ? onopen() : onselect())}
   ondblclick={(e) => onchoose(!e.shiftKey)}
 >
   <header>
@@ -67,11 +74,12 @@
   {:else if lines}
     <Code lines={markTokens(lines, card.text, query)} />
   {:else}
-    <pre class:code={looksLikeCode(card.text)}>{#each highlight(card.text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
+    <pre class:code={looksLikeCode(card.text)} class:link title={link ? "⌘-click or o to open" : undefined}>{#each highlight(card.text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
   {/if}
   <footer>
     {ago(card.usedAt, now)}
     {#if card.kind === "image"}· {card.width} × {card.height}{/if}
+    {#if link}<span class="lang">Link</span>{/if}
     {#if card.kind === "text" && languageName(card.language)}
       <span class="lang">{languageName(card.language)}</span>
     {/if}
@@ -91,6 +99,9 @@
     background: var(--card);
     border: 2px solid transparent;
     overflow: hidden;
+  }
+  .card.openable {
+    cursor: pointer;
   }
   .card.selected {
     border-color: var(--accent);
@@ -129,6 +140,11 @@
     white-space: pre-wrap;
     word-break: break-word;
     font: 13px/1.35 var(--sans);
+  }
+  pre.link {
+    color: var(--accent);
+    text-decoration: underline;
+    word-break: break-all;
   }
   pre.code {
     white-space: pre;

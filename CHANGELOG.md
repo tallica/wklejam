@@ -28,5 +28,7 @@ get an entry.
   highlighting.
 - Click a card to select it and double-click to paste it; the scroll wheel moves
   along the strip and clicking a tab shows it.
+- A card holding only a web address shows as a link; o or Cmd+click opens it in
+  the browser.
 
 [Unreleased]: https://github.com/tallica/wklejam/commits/master

@@ -46,13 +46,15 @@ card pastes it into the app you were in.
 | `p`           | Pin or unpin the selected card; pinned cards are kept     |
 | `l`           | Open the label picker for the selected card               |
 | `s`           | Save the selected card as a snippet                       |
+| `o`           | Open the selected card in the browser if it is a URL      |
 | Tab           | Next tab (All, Snippets, then each label); Shift+Tab back |
 | `]` / `[`     | Next / previous tab, like Tab and Shift+Tab               |
 | Delete        | Delete the selected card                                  |
 | Esc           | Leave and clear the search if it is active, else hide     |
 
 With the mouse, click a card to select it and double-click it to paste it;
-Shift+double-click copies it. The scroll wheel moves along the strip, and
+Shift+double-click copies it, and Cmd+click opens a card that is a single http
+or https URL in the default browser. The scroll wheel moves along the strip, and
 clicking a tab shows it.
 
 Labels group cards: the tabs above the strip show All or the cards under one

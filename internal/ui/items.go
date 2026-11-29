@@ -6,10 +6,12 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/tallica/wklejam/internal/store"
@@ -57,6 +59,11 @@ type Paster interface {
 	PostCmdV() error
 }
 
+// Browser opens a URL in the default browser, as *application.BrowserManager does.
+type Browser interface {
+	OpenURL(url string) error
+}
+
 // Card is an item as the panel shows it.
 type Card struct {
 	ID        string   `json:"id"`
@@ -80,12 +87,13 @@ type Items struct {
 	writes OwnWriter
 	panel  Hider
 	paster Paster
+	web    Browser
 	delay  time.Duration
 	log    *slog.Logger
 }
 
-func NewItems(s Store, b Board, w OwnWriter, panel Hider, p Paster, log *slog.Logger) *Items {
-	return &Items{store: s, board: b, writes: w, panel: panel, paster: p, delay: pasteDelay, log: log}
+func NewItems(s Store, b Board, w OwnWriter, panel Hider, p Paster, web Browser, log *slog.Logger) *Items {
+	return &Items{store: s, board: b, writes: w, panel: panel, paster: p, web: web, delay: pasteDelay, log: log}
 }
 
 // List returns cards newest first, only those under labelID unless it is
@@ -179,6 +187,38 @@ func (i *Items) paste(ctx context.Context, want bool) Outcome {
 		return PasteFailed
 	}
 	return Pasted
+}
+
+// ErrNotURL is returned by Open for an item that is not a single web address.
+var ErrNotURL = errors.New("the item is not a web address")
+
+// Open hides the panel and opens a text item that is a single http or https
+// URL in the default browser.
+func (i *Items) Open(ctx context.Context, id string) error {
+	it, err := i.store.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	u, ok := webURL(it)
+	if !ok {
+		return ErrNotURL
+	}
+	i.panel.Hide()
+	return i.web.OpenURL(u)
+}
+
+// webURL is the item's text as a URL when it is one http or https address and
+// nothing else; other schemes could launch any app that registered one.
+func webURL(it store.Item) (string, bool) {
+	text := strings.TrimSpace(it.Text)
+	if it.Kind != store.KindText || text == "" || strings.ContainsFunc(text, unicode.IsSpace) {
+		return "", false
+	}
+	u, err := url.Parse(text)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", false
+	}
+	return u.String(), true
 }
 
 func (i *Items) Delete(ctx context.Context, id string) error {

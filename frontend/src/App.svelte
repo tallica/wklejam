@@ -11,6 +11,7 @@
   import CardView from "./lib/Card.svelte";
   import Picker from "./lib/Picker.svelte";
   import SnippetForm from "./lib/SnippetForm.svelte";
+  import { webURL } from "./lib/card";
   import { keyAction, reselect } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
   import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
@@ -28,6 +29,7 @@
   let shownQuery = $state(""); // the query the cards on show answer
   let field: HTMLInputElement | undefined = $state();
   let focused = $state(false);
+  let cmd = $state(false); // Cmd is held, so a link card shows the hand cursor
   let typing: ReturnType<typeof setTimeout> | undefined;
   let latest = 0;
   let labels: Label[] = $state([]);
@@ -125,6 +127,9 @@
       case "choose":
         await choose(action.index, action.paste);
         break;
+      case "open":
+        if (webURL(cards[action.index].text)) await Items.Open(cards[action.index].id);
+        break;
       case "pin":
         await Items.SetPinned(cards[action.index].id, !cards[action.index].pinned);
         await load();
@@ -172,6 +177,7 @@
     load().catch(report);
     checkPaste().catch(report);
     const offShown = Events.On("panel:shown", () => {
+      cmd = false; // the Cmd+click that opened a link hid the panel before keyup
       picking = "";
       saving = "";
       resetSearch();
@@ -192,7 +198,15 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => onKey(e).catch(report)} />
+<svelte:window
+  onkeydown={(e) => {
+    cmd = e.metaKey;
+    onKey(e).catch(report);
+  }}
+  onkeyup={(e) => (cmd = e.metaKey)}
+  onmousemove={(e) => (cmd = e.metaKey)}
+  onblur={() => (cmd = false)}
+/>
 
 <main>
   {#if notice}
@@ -249,11 +263,13 @@
           {card}
           n={i + 1}
           selected={i === selected}
+          {cmd}
           {now}
           query={shownQuery}
           colors={dots(card.labelIds, labels)}
           onselect={() => (selected = i)}
           onchoose={(paste) => choose(i, paste).catch(report)}
+          onopen={() => Items.Open(card.id).catch(report)}
         />
       {/each}
     </div>

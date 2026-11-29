@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, highlight, looksLikeCode } from "./card";
+import { ago, highlight, looksLikeCode, webURL } from "./card";
 
 describe("looksLikeCode", () => {
   it("spots code", () => {
@@ -82,5 +82,22 @@ describe("highlight", () => {
     expect(highlight("a - b", " - ")).toEqual([
       { text: "a - b", match: false },
     ]);
+  });
+});
+
+describe("webURL", () => {
+  it("takes one http or https address", () => {
+    expect(webURL(" https://example.com/a?b=c\n")).toBe(
+      "https://example.com/a?b=c",
+    );
+    expect(webURL("http://example.com")).toBe("http://example.com/");
+  });
+  it("refuses other schemes and text around the address", () => {
+    expect(webURL("file:///etc/passwd")).toBeNull();
+    expect(webURL("javascript:alert(1)")).toBeNull();
+    expect(webURL("see https://example.com")).toBeNull();
+    expect(webURL("https://a.example\nhttps://b.example")).toBeNull();
+    expect(webURL("example.com")).toBeNull();
+    expect(webURL("")).toBeNull();
   });
 });

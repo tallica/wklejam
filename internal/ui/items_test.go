@@ -137,6 +137,13 @@ func (f *fakePaster) PostCmdV() error {
 	return f.err
 }
 
+type fakeBrowser struct{ opened []string }
+
+func (f *fakeBrowser) OpenURL(u string) error {
+	f.opened = append(f.opened, u)
+	return nil
+}
+
 func newTest(items ...store.Item) (*Items, *fakeStore, *fakeBoard, *fakeWatcher, *fakePanel) {
 	i, s, b, w, p, _ := newPasteTest(items...)
 	return i, s, b, w, p
@@ -149,7 +156,7 @@ func newPasteTest(items ...store.Item) (*Items, *fakeStore, *fakeBoard, *fakeWat
 	}
 	c := &calls{}
 	b, w, p, ps := &fakeBoard{}, &fakeWatcher{}, &fakePanel{calls: c}, &fakePaster{calls: c}
-	i := NewItems(s, b, w, p, ps, slog.New(slog.DiscardHandler))
+	i := NewItems(s, b, w, p, ps, &fakeBrowser{}, slog.New(slog.DiscardHandler))
 	i.delay = 0
 	return i, s, b, w, p, ps
 }
@@ -400,5 +407,45 @@ func TestSaveSnippetRefusesImages(t *testing.T) {
 	}
 	if s.items["i"].Pinned || s.items["i"].Title != "" {
 		t.Errorf("image = %+v, want it untouched", s.items["i"])
+	}
+}
+
+func TestOpen(t *testing.T) {
+	i, _, _, _, p := newTest(store.Item{ID: "a", Kind: store.KindText, Text: " https://example.com/a?b=c\n"})
+	web := &fakeBrowser{}
+	i.web = web
+
+	if err := i.Open(t.Context(), "a"); err != nil {
+		t.Fatalf("Open = %v, want nil", err)
+	}
+	if want := []string{"https://example.com/a?b=c"}; !slices.Equal(web.opened, want) {
+		t.Errorf("opened = %v, want %v", web.opened, want)
+	}
+	if p.hidden != 1 {
+		t.Errorf("panel hidden %d times, want 1", p.hidden)
+	}
+}
+
+func TestOpenRefusesOtherText(t *testing.T) {
+	for _, it := range []store.Item{
+		{Kind: store.KindText, Text: "file:///etc/passwd"},
+		{Kind: store.KindText, Text: "javascript:alert(1)"},
+		{Kind: store.KindText, Text: "x-apple.systempreferences:com.apple.preference"},
+		{Kind: store.KindText, Text: "https://example.com and more"},
+		{Kind: store.KindText, Text: "https://a.example\nhttps://b.example"},
+		{Kind: store.KindText, Text: "https:///no-host"},
+		{Kind: store.KindText, Text: "example.com"},
+		{Kind: store.KindImage, Text: "https://example.com"},
+	} {
+		it.ID = "a"
+		i, _, _, _, p := newTest(it)
+		web := &fakeBrowser{}
+		i.web = web
+		if err := i.Open(t.Context(), "a"); !errors.Is(err, ErrNotURL) {
+			t.Errorf("Open(%q) = %v, want ErrNotURL", it.Text, err)
+		}
+		if len(web.opened) != 0 || p.hidden != 0 {
+			t.Errorf("Open(%q) opened %v, hid %d times; want nothing", it.Text, web.opened, p.hidden)
+		}
 	}
 }

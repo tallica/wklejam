@@ -9,6 +9,21 @@ export function looksLikeCode(text: string): boolean {
   return lines.filter((l) => codeLine.test(l)).length * 2 >= lines.length;
 }
 
+// webURL is the card's text as a URL when it is one http or https address and
+// nothing else, as the Go side's check for Items.Open is.
+export function webURL(text: string): string | null {
+  const t = text.trim();
+  if (t === "" || /\s/.test(t)) return null;
+  try {
+    const u = new URL(t);
+    return (u.protocol === "http:" || u.protocol === "https:") && u.host !== ""
+      ? u.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;

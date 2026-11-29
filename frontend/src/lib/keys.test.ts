@@ -199,6 +199,18 @@ describe("keyAction with snippets", () => {
   });
 });
 
+describe("keyAction opening a URL", () => {
+  it("opens the selected card on o, but not while typing", () => {
+    expect(keyAction(key("o"), 1, 3)).toEqual({ kind: "open", index: 1 });
+    expect(keyAction(key("o"), 0, 3, { focused: true, query: "" })).toEqual({
+      kind: "none",
+    });
+    expect(keyAction(key("o", { metaKey: true }), 0, 3)).toEqual({
+      kind: "none",
+    });
+  });
+});
+
 describe("leaving the search field", () => {
   it("blurs on Down or Up, so the action keys apply to the result", () => {
     const typing = { focused: true, query: "ab" };
