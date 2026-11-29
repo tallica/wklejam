@@ -35,6 +35,7 @@ get an entry.
   the browser.
 - Each card's header shows the icon of the app it was copied from, on a band in
   that icon's colour.
+- The panel has a frosted-glass background.
 - The app and its menu bar item have their own icon, a stack of cards.
 
 ### Security

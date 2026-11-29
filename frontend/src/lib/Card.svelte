@@ -146,7 +146,7 @@
     margin: -10px -12px 4px; /* with the card's gap, its 10px padding */
     align-items: center;
     padding: 8px 12px;
-    background: color-mix(in srgb, var(--app, var(--muted)) 24%, transparent);
+    background: color-mix(in oklch, var(--app, var(--muted)) 62%, var(--band-shade));
     color: var(--text);
   }
   .app-icon {
