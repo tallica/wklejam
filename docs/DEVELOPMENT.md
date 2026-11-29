@@ -110,7 +110,7 @@ Before a release, with `make run`:
 14. After `make build`, the first launch asks once for Keychain access; Always
     Allow, and the next launch of the same build does not ask. Deny instead:
     wklejam quits and the data folder is unchanged.
-15. Delete the `wklejam` item in Keychain Access and launch: the history is set
+15. Delete the `Wklejam` item in Keychain Access and launch: the history is set
     aside as [runbooks/history-set-aside.md](runbooks/history-set-aside.md)
     describes, the panel shows its notice the first time it opens and not after,
     and new copies are recorded.

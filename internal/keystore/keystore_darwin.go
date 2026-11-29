@@ -47,9 +47,10 @@ static ksResult ksGet(const char *service, const char *account) {
 	}
 }
 
-static OSStatus ksAdd(const char *service, const char *account, const void *key, long len) {
+static OSStatus ksAdd(const char *service, const char *account, const char *label, const void *key, long len) {
 	@autoreleasepool {
 		NSMutableDictionary *q = ksQuery(service, account);
+		q[(__bridge id)kSecAttrLabel] = [NSString stringWithUTF8String:label];
 		q[(__bridge id)kSecValueData] = [NSData dataWithBytes:key length:(NSUInteger)len];
 		q[(__bridge id)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
 		return SecItemAdd((__bridge CFDictionaryRef)q, NULL);
@@ -99,10 +100,11 @@ func (Login) Create(ctx context.Context, key []byte) error {
 	if len(key) == 0 {
 		return errors.New("keychain: empty key")
 	}
-	service, account := C.CString(Service), C.CString(Account)
+	service, account, label := C.CString(Service), C.CString(Account), C.CString(Label)
 	defer C.free(unsafe.Pointer(service))
 	defer C.free(unsafe.Pointer(account))
-	return statusError(int32(C.ksAdd(service, account, unsafe.Pointer(&key[0]), C.long(len(key)))))
+	defer C.free(unsafe.Pointer(label))
+	return statusError(int32(C.ksAdd(service, account, label, unsafe.Pointer(&key[0]), C.long(len(key)))))
 }
 
 // statusError maps an OSStatus to ErrNotFound, ErrDenied, another error, or

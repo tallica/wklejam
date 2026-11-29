@@ -21,11 +21,11 @@ wklejam reads everything copied in any app and keeps it in
   checked against a copy of the folder.
 
 The key is a random 32-byte generic password in the login Keychain (service
-`wklejam`, account `database`), never stored in the folder. A copy of the folder
-on a backup disk or a sync service is unreadable without it. wklejam is ad-hoc
-signed, so macOS cannot tell a new build from another app: after each update it
-asks once whether wklejam may use the key (to verify). Deny makes wklejam quit
-without changing any file.
+`pl.tallica.wklejam`, account `database`, named `Wklejam` in Keychain Access),
+never stored in the folder. A copy of the folder on a backup disk or a sync
+service is unreadable without it. wklejam is ad-hoc signed, so macOS cannot tell
+a new build from another app: after each update it asks once whether wklejam may
+use the key (to verify). Deny makes wklejam quit without changing any file.
 
 Encryption does not protect the history from code running as the same user,
 which can ask the Keychain for the key as wklejam does, nor on an unlocked,

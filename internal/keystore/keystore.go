@@ -6,10 +6,12 @@ import (
 	"errors"
 )
 
-// The Keychain item: a generic password under this service and account.
+// The Keychain item: a generic password under this service and account,
+// shown in Keychain Access under Label.
 const (
-	Service = "wklejam"
+	Service = "pl.tallica.wklejam"
 	Account = "database"
+	Label   = "Wklejam"
 )
 
 var (

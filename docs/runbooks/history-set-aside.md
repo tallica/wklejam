@@ -11,13 +11,13 @@ of the same name) and `images.unreadable-<YYYYMMDD-HHMMSS>/`, or only the
 
 A related case: wklejam quits at launch, and run from a terminal
 (`~/Applications/Wklejam.app/Contents/MacOS/wklejam`) it prints an error about
-the Keychain item "wklejam" (account "database") that says it
+the Keychain item "pl.tallica.wklejam" (account "database") that says it
 `holds N bytes, not a 32-byte key`.
 
 ## Cause
 
 The history is encrypted with a key in the login Keychain, a generic password
-with service `wklejam` and account `database`
+with service `pl.tallica.wklejam` and account `database`, named `Wklejam`
 ([SECURITY.md](../../SECURITY.md#exposure)). At launch the key was missing or
 did not decrypt `wklejam.db`: the item was deleted in Keychain Access, the login
 keychain was reset, or the data folder was restored or copied without the
@@ -43,7 +43,7 @@ item damaged or a different one; wklejam quits until it is fixed.
 To get the old history back, the Keychain item that encrypted it is needed:
 
 1. Quit wklejam.
-2. Restore the `wklejam` item from a backup of the login keychain, replacing the
+2. Restore the `Wklejam` item from a backup of the login keychain, replacing the
    one wklejam made (for example by restoring `login.keychain-db` from Time
    Machine; whether the item is in the backup is to verify).
 3. In the data folder, move away the files of the new history: `wklejam.db`,
