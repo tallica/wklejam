@@ -33,4 +33,6 @@ export default defineConfig({
     strictPort: true,
   },
   plugins: [svelte(), wails("./bindings"), bundledPackages()],
+  // Shiki's largest grammars (cpp, emacs-lisp) are ~790 kB, loaded only on use.
+  build: { chunkSizeWarningLimit: 800 },
 });
