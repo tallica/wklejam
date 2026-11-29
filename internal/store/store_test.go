@@ -557,3 +557,31 @@ func TestForeignKeysCascade(t *testing.T) {
 		t.Errorf("%d item_labels rows survive their label", got)
 	}
 }
+
+func TestDeletedTextLeavesNoBytesInFile(t *testing.T) {
+	dir := t.TempDir()
+	s, _ := openTest(t, dir)
+	const secret = "zebra-quartz-8841-secret"
+	it := addText(t, s, secret)
+	checkpoint := func() []byte {
+		t.Helper()
+		if _, err := s.db.ExecContext(t.Context(), "PRAGMA wal_checkpoint(TRUNCATE)"); err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(filepath.Join(dir, dbName))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	// Guards the check below: the text does reach the file while the item lives.
+	if !bytes.Contains(checkpoint(), []byte(secret)) {
+		t.Fatal("text not found in the database file before the delete")
+	}
+	if err := s.SoftDelete(t.Context(), it.ID); err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(checkpoint(), []byte(secret)) {
+		t.Error("deleted text is still in the database file")
+	}
+}

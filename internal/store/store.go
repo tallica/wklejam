@@ -9,13 +9,15 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
-	_ "modernc.org/sqlite" // registers the "sqlite" driver
+	"github.com/ncruces/go-sqlite3/driver"
+	"github.com/ncruces/go-sqlite3/ext/fts5"
 )
 
 const (
@@ -43,9 +45,18 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 	if err := os.MkdirAll(ImagesDir(dir), 0o700); err != nil {
 		return nil, err
 	}
-	dsn := filepath.Join(dir, dbName) +
-		"?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
-	db, err := sql.Open("sqlite", dsn)
+	// secure_delete zeroes freed pages; temp_store keeps temporary tables and
+	// indices off the disk.
+	q := url.Values{"_pragma": {
+		"busy_timeout(5000)",
+		"journal_mode(WAL)",
+		"foreign_keys(1)",
+		"secure_delete(1)",
+		"temp_store(memory)",
+	}}
+	dsn := (&url.URL{Scheme: "file", Path: filepath.Join(dir, dbName), RawQuery: q.Encode()}).String()
+	// FTS5 is an extension in this driver, loaded on each new connection.
+	db, err := driver.Open(dsn, fts5.Register)
 	if err != nil {
 		return nil, err
 	}

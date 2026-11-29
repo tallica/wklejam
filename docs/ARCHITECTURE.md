@@ -11,7 +11,7 @@ by itself. Setup and commands are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 | Package               | Job                                                                                                    | Depends on                               |
 | --------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
-| `internal/store`      | Items, labels and settings in SQLite; FTS5 search over text and titles; pruning and purging of deletes | `modernc.org/sqlite` (pure Go)           |
+| `internal/store`      | Items, labels and settings in SQLite; FTS5 search over text and titles; pruning and purging of deletes | `ncruces/go-sqlite3` (pure Go, wasm)     |
 | `internal/history`    | The watcher loop and capture policy: what is recorded, pause, own-write suppression                    | `internal/store`                         |
 | `internal/pasteboard` | The macOS general pasteboard: change count, types, text, PNG, the app in front                         | AppKit (cgo, darwin only)                |
 | `internal/cursor`     | Where the mouse pointer is, to pick the screen the panel opens on                                      | AppKit (cgo, darwin only)                |

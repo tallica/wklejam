@@ -10,13 +10,16 @@
 set -eu
 
 go_licenses=github.com/google/go-licenses/v2@v2.0.1
-allowed=MIT,BSD-2-Clause,BSD-3-Clause,Apache-2.0,ISC,Unlicense
+allowed=MIT,MIT-0,BSD-2-Clause,BSD-3-Clause,Apache-2.0,ISC,Unlicense
 # Modules with no licence file that may be linked anyway, as module=licence,
 # comma-separated; a comment above says why each one is fine.
 unlicensed=
 # Modules whose licence go-licenses misreads, as module=licence=file, the file
-# relative to the module; a comment above says why each one is right.
-overrides=
+# relative to the module; a comment above says why each one is right. Where
+# go-licenses reports no path at all, the file is taken from the module root.
+# github.com/ncruces/go-sqlite3-wasm/v6 and its fts5 package carry an MIT-0
+# LICENSE at the module root, which go-licenses does not recognise.
+overrides=github.com/ncruces/go-sqlite3-wasm/v6=MIT-0=LICENSE,github.com/ncruces/go-sqlite3-wasm/v6/fts5=MIT-0=LICENSE
 # npm packages with no licence file, as package=licence, comma-separated.
 # @wailsio/runtime ships none; it comes from the same repository as
 # github.com/wailsapp/wails/v3, whose MIT licence is in the notices.
@@ -44,10 +47,13 @@ CGO_ENABLED=1 GOOS=darwin "$tmp/go-licenses" report --template "$tmp/report.tmpl
 	cat "$tmp/log" >&2
 	exit 1
 }
+# Module directories, for overrides= entries that have no path to rewrite.
+go list -m -f '{{.Path}}	{{.Dir}}' all >"$tmp/mods"
 # Apply overrides=, and give each unlicensed= module its licence and a path
 # of its own, so that two of them don't share a section.
-sort -u "$tmp/libs" | grep . | awk -F '\t' -v OFS='\t' -v overrides="$overrides" -v unlicensed="$unlicensed" '
+sort -u "$tmp/libs" | grep . | awk -F '\t' -v OFS='\t' -v overrides="$overrides" -v unlicensed="$unlicensed" -v mods="$tmp/mods" '
 	BEGIN {
+		while ((getline line < mods) > 0) { split(line, f, "\t"); dir[f[1]] = f[2] }
 		n = split(overrides, list, ",")
 		for (i = 1; i <= n; i++)
 			if (split(list[i], f, "=") == 3) { lic[f[1]] = f[2]; file[f[1]] = f[3] }
@@ -55,7 +61,15 @@ sort -u "$tmp/libs" | grep . | awk -F '\t' -v OFS='\t' -v overrides="$overrides"
 		for (i = 1; i <= n; i++)
 			if (split(list[i], f, "=") == 2) none[f[1]] = f[2]
 	}
-	$3 in lic { sub(/\/[^\/]*$/, "/" file[$3], $1); $2 = lic[$3] }
+	$3 in lic {
+		if ($1 ~ /\//) sub(/\/[^\/]*$/, "/" file[$3], $1)
+		else {
+			m = $3
+			while (m != "" && !(m in dir)) sub(/\/?[^\/]*$/, "", m)
+			$1 = dir[m] "/" file[$3]
+		}
+		$2 = lic[$3]
+	}
 	$2 == "Unknown" && $3 in none { $1 = "unlicensed:" $3; $2 = none[$3] }
 	{ print }' >"$tmp/sorted" || true
 
