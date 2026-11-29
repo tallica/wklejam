@@ -28,7 +28,7 @@ grant rather than wklejam's (to verify).
    wklejam on in the list that opens.
 
 For `make run`, grant the terminal app instead, or run the bundle with
-`open bin/wklejam.app`.
+`open bin/Wklejam.app`.
 
 ## Verify
 

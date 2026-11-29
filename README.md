@@ -21,7 +21,7 @@ There are no release downloads yet. To build from source, with the tools in
 
 ```sh
 make install
-open ~/Applications/wklejam.app
+open ~/Applications/Wklejam.app
 ```
 
 wklejam runs in the background with no Dock icon; its menu bar item has Show

@@ -10,7 +10,7 @@ of the same name) and `images.unreadable-<YYYYMMDD-HHMMSS>/`, or only the
 `images` folder.
 
 A related case: wklejam quits at launch, and run from a terminal
-(`~/Applications/wklejam.app/Contents/MacOS/wklejam`) it prints an error about
+(`~/Applications/Wklejam.app/Contents/MacOS/wklejam`) it prints an error about
 the Keychain item "wklejam" (account "database") that says it
 `holds N bytes, not a 32-byte key`.
 

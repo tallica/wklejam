@@ -44,7 +44,7 @@ locally, to try a release before tagging.
 
 ## What a release holds
 
-- `wklejam_X.Y.Z_macos.zip`: `wklejam.app`, one universal binary for Apple
+- `wklejam_X.Y.Z_macos.zip`: `Wklejam.app`, one universal binary for Apple
   silicon and Intel, with LICENSE and THIRD_PARTY_NOTICES.md in its
   `Contents/Resources/`.
 - `checksums.txt`: the zip's SHA-256.
@@ -54,7 +54,7 @@ Gatekeeper blocks its first launch from a download. Either clear the quarantine
 flag once:
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/wklejam.app
+xattr -dr com.apple.quarantine /Applications/Wklejam.app
 ```
 
 or try to open it, then choose Open Anyway in System Settings > Privacy &

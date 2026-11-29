@@ -124,7 +124,7 @@ what checks Go formatting.
 | -------------------- | ----------------------------------------------- |
 | `make frontend`      | Install npm packages and build `frontend/dist/` |
 | `make bindings`      | Generate the frontend's Go bindings             |
-| `make build`         | Ad-hoc signed `bin/wklejam.app`                 |
+| `make build`         | Ad-hoc signed `bin/Wklejam.app`                 |
 | `make run`           | Build, then run the app with logs in the shell  |
 | `make dev`           | Rebuild on Go changes; Vite hot-reloads the UI  |
 | `make install`       | Copy the app bundle to `~/Applications`         |

@@ -13,7 +13,8 @@ BUNDLE_VERSION := $(or $(shell git describe --tags --exact-match --match 'v[0-9]
                     | sed -n 's/^v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p'),0.0.0)
 PRETTIER := npx --yes prettier@3.10.1
 WAILS    := go tool wails3
-APP      := bin/$(BINARY).app
+APP_NAME := Wklejam
+APP      := bin/$(APP_NAME).app
 ZIP      := $(BINARY)_$(BUNDLE_VERSION)_macos.zip
 # The Wails runtime links AppKit and WebKit through cgo. Go 1.27 itself
 # targets macOS 13, so the C objects do too; Info.plist says the same.
@@ -65,7 +66,7 @@ build: frontend
 
 install: build
 	mkdir -p $(HOME)/Applications
-	rm -rf $(HOME)/Applications/$(BINARY).app
+	rm -rf $(HOME)/Applications/$(APP_NAME).app
 	cp -R $(APP) $(HOME)/Applications/
 
 test: frontend
@@ -117,8 +118,8 @@ package: frontend
 	GOARCH=arm64 $(GOBUILD) -o dist/$(BINARY)-arm64 ./cmd/$(BINARY)
 	GOARCH=amd64 $(GOBUILD) -o dist/$(BINARY)-amd64 ./cmd/$(BINARY)
 	lipo -create -output dist/$(BINARY) dist/$(BINARY)-arm64 dist/$(BINARY)-amd64
-	$(call bundle,dist/$(BINARY),dist/$(BINARY).app)
-	ditto -c -k --keepParent dist/$(BINARY).app dist/$(ZIP)
+	$(call bundle,dist/$(BINARY),dist/$(APP_NAME).app)
+	ditto -c -k --keepParent dist/$(APP_NAME).app dist/$(ZIP)
 	cd dist && shasum -a 256 $(ZIP) > checksums.txt
 
 clean:
