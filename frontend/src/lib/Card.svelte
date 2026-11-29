@@ -31,6 +31,8 @@
   const link = $derived(card.kind === "text" ? webURL(card.text) : null);
 
   let lines: Token[][] | null = $state(null);
+  // Files whose Finder icon did not load, such as one deleted since the copy.
+  let noIcon: boolean[] = $state([]);
 
   // Plain text shows until the grammar has loaded, and stays if it fails.
   $effect(() => {
@@ -59,9 +61,9 @@
   onclick={(e) => (link && e.metaKey ? onopen() : onselect())}
   ondblclick={(e) => onchoose(!e.shiftKey)}
 >
-  <header>
+  <header style:--app={card.appColor || undefined}>
     <span class="app"
-      >{#if card.title}{#each highlight(card.title, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else}{card.sourceApp || "Unknown app"}{/if}</span
+      >{#if card.title}{#each highlight(card.title, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else if card.kind === "files"}{card.files > 1 ? `${card.files} files` : "File"}{:else}{card.sourceApp || "Unknown app"}{/if}</span
     >
     {#each colors as color}<span class="dot" style:background={color}></span>{/each}
     {#if card.pinned}<span class="pin" title="Pinned">●</span>{/if}
@@ -71,6 +73,28 @@
     <div class="image">
       <img src={card.image} alt="Copied image, {card.width} × {card.height}" />
     </div>
+  {:else if card.kind === "files"}
+    <ul class="files">
+      {#each card.fileList as file, k}
+        <li title={file.dir === "/" ? `/${file.name}` : `${file.dir}/${file.name}`}>
+          {#if noIcon[k]}
+            <svg class="file-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3.5 1.5h6l3 3v10h-9z" />
+              <path d="M9.5 1.5v3h3" />
+            </svg>
+          {:else}
+            <img class="file-icon" src={file.icon} alt="" onerror={() => (noIcon[k] = true)} />
+          {/if}
+          <span class="name"
+            >{#each highlight(file.name, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
+          >
+          <span class="dir">{file.dir}</span>
+        </li>
+      {/each}
+      {#if card.files > card.fileList.length}
+        <li class="more">+{card.files - card.fileList.length} more</li>
+      {/if}
+    </ul>
   {:else if lines}
     <Code lines={markTokens(lines, card.text, query)} />
   {:else}
@@ -115,11 +139,65 @@
     color: var(--muted);
     white-space: nowrap;
   }
+  /* A band across the card, tinted with the copying app's icon colour. */
+  header {
+    margin: -10px -12px 4px; /* with the card's gap, its 10px padding */
+    padding: 8px 12px;
+    background: color-mix(in srgb, var(--app, var(--muted)) 24%, transparent);
+    color: var(--text);
+  }
   .app {
     flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     font-weight: 600;
+  }
+  .files {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .files li {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    column-gap: 8px;
+    align-items: center;
+  }
+  .file-icon {
+    grid-row: span 2;
+    width: 28px;
+    height: 28px;
+    border-radius: 0;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1;
+    stroke-linejoin: round;
+  }
+  .files .name,
+  .files .dir {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .files .name {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .files .dir {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .files .more {
+    display: block;
+    padding-left: 36px;
+    font-size: 11px;
+    color: var(--muted);
   }
   .dot {
     align-self: center;

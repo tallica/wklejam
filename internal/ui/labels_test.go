@@ -24,6 +24,7 @@ func newLabelTest(t *testing.T) (*Labels, *Items, *store.Store) {
 		&fakePanel{calls: &calls{}},
 		&fakePaster{calls: &calls{}},
 		&fakeBrowser{},
+		nil,
 		slog.New(slog.DiscardHandler),
 	)
 	return NewLabels(db), items, db

@@ -99,7 +99,7 @@ func TestUnchangedCountReadsNothing(t *testing.T) {
 
 func TestSkipsMarkedItems(t *testing.T) {
 	for _, typ := range []string{
-		"org.nspasteboard.ConcealedType", "org.nspasteboard.TransientType", "public.file-url",
+		"org.nspasteboard.ConcealedType", "org.nspasteboard.TransientType",
 	} {
 		t.Run(typ, func(t *testing.T) {
 			w, src, sink, notified := newTest(t)
@@ -109,6 +109,42 @@ func TestSkipsMarkedItems(t *testing.T) {
 				t.Fatalf("recorded %v", sink.items)
 			}
 		})
+	}
+}
+
+func TestFilesKeptByPath(t *testing.T) {
+	w, src, sink, _ := newTest(t)
+	src.copy(Clip{
+		Types:     []string{"public.file-url", "public.utf8-plain-text", "public.tiff"},
+		Files:     []string{"/path/to/a.txt", "/path/to/b dir"},
+		Text:      "a.txt",
+		PNG:       []byte("icon"),
+		SourceApp: "Finder",
+	})
+	w.poll(t.Context())
+	want := store.Clip{Kind: store.KindFiles, Text: "/path/to/a.txt\n/path/to/b dir", SourceApp: "Finder"}
+	if len(sink.items) != 1 || !equalClip(sink.items[0], want) {
+		t.Fatalf("recorded %+v, want %+v", sink.items, want)
+	}
+}
+
+func TestSkipsFileURLWithoutPaths(t *testing.T) {
+	w, src, sink, _ := newTest(t)
+	src.copy(Clip{Types: []string{"public.file-url", "public.utf8-plain-text"}, Text: "a.txt"})
+	w.poll(t.Context())
+	if len(sink.items) != 0 {
+		t.Fatalf("recorded %+v", sink.items)
+	}
+}
+
+func TestSkipsMarkedFiles(t *testing.T) {
+	w, src, sink, _ := newTest(t)
+	src.copy(
+		Clip{Types: []string{"public.file-url", "org.nspasteboard.ConcealedType"}, Files: []string{"/path/to/key"}},
+	)
+	w.poll(t.Context())
+	if len(sink.items) != 0 {
+		t.Fatalf("recorded %+v", sink.items)
 	}
 }
 

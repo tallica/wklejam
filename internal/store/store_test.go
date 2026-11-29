@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/ncruces/go-sqlite3/driver"
 )
 
 type clock struct{ t time.Time }
@@ -99,8 +101,52 @@ func TestMigrateTwiceIsNoop(t *testing.T) {
 		t.Errorf("history.limit = %q, %v; want 5", v, err)
 	}
 	var version int
-	if err := s.db.QueryRowContext(t.Context(), "PRAGMA user_version").Scan(&version); err != nil || version != 1 {
-		t.Errorf("user_version = %d, %v; want 1", version, err)
+	if err := s.db.QueryRowContext(t.Context(), "PRAGMA user_version").Scan(&version); err != nil || version != 3 {
+		t.Errorf("user_version = %d, %v; want 3", version, err)
+	}
+}
+
+// TestMigrateFilesKindKeepsItems upgrades a schema 1 history: items keep their
+// labels and stay searchable, and the files kind can be stored.
+func TestMigrateFilesKindKeepsItems(t *testing.T) {
+	dir := t.TempDir()
+	db, err := driver.Open(dsn(filepath.Join(dir, dbName), testKey), connect(testKey))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v1, err := migrations.ReadFile("migrations/001_init.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		string(v1),
+		"PRAGMA user_version = 1",
+		`INSERT INTO items (id, kind, text, hash, created_at, used_at, updated_at)
+			VALUES ('i1', 'text', 'labelled words', 'h1', 1, 1, 1)`,
+		"INSERT INTO labels (id, name, updated_at) VALUES ('l1', 'work', 1)",
+		"INSERT INTO item_labels (item_id, label_id) VALUES ('i1', 'l1')",
+	} {
+		if _, err := db.ExecContext(t.Context(), q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	s, _ := openTest(t, dir)
+	if got := list(t, s, "l1"); !slices.Equal(got, []string{"labelled words"}) {
+		t.Errorf("items under the label = %q", got)
+	}
+	found, err := s.Search(t.Context(), "labelled", "", 0)
+	if err != nil || len(found) != 1 {
+		t.Errorf("search = %v, %v; want the item", found, err)
+	}
+	if _, err := s.UpsertItem(t.Context(), Clip{Kind: KindFiles, Text: "/path/to/a.txt"}); err != nil {
+		t.Errorf("store a files item: %v", err)
+	}
+	if got := list(t, s, ""); !slices.Equal(got, []string{"/path/to/a.txt", "labelled words"}) {
+		t.Errorf("items = %q", got)
 	}
 }
 
@@ -801,5 +847,21 @@ func TestHashIsKeyed(t *testing.T) {
 	}
 	if other := hashOf(t, bytes.Repeat([]byte{0x24}, KeySize)); other == hash {
 		t.Error("two keys give the same hash")
+	}
+}
+
+func TestSourceBundleKept(t *testing.T) {
+	s, _ := openTest(t, t.TempDir())
+	for _, tt := range []struct {
+		bundle, want string
+	}{
+		{"com.apple.Notes", "com.apple.Notes"},
+		{"", "com.apple.Notes"}, // a repeat that brings none keeps the first
+		{"com.example.b", "com.example.b"},
+	} {
+		it, err := s.UpsertItem(t.Context(), Clip{Kind: KindText, Text: "x", SourceBundle: tt.bundle})
+		if err != nil || it.SourceBundle != tt.want {
+			t.Errorf("copy from %q: bundle = %q, %v; want %q", tt.bundle, it.SourceBundle, err, tt.want)
+		}
 	}
 }

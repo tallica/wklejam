@@ -39,6 +39,21 @@ static void *pbText(long *len) {
 	}
 }
 
+// The paths of the file URLs on the pasteboard, one per line.
+static void *pbFiles(long *len) {
+	@autoreleasepool {
+		NSArray<NSURL *> *urls = [[NSPasteboard generalPasteboard]
+			readObjectsForClasses:@[[NSURL class]]
+			options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}];
+		NSMutableArray<NSString *> *paths = [NSMutableArray arrayWithCapacity:urls.count];
+		for (NSURL *u in urls) {
+			if (u.path != nil) [paths addObject:u.path];
+		}
+		if (paths.count == 0) return pbCopy(nil, len);
+		return pbCopy([[paths componentsJoinedByString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding], len);
+	}
+}
+
 // PNG data as it is on the pasteboard, or converted from TIFF.
 static void *pbImage(long *len) {
 	@autoreleasepool {
@@ -59,6 +74,29 @@ static void *pbFrontmostApp(long *len) {
 	@autoreleasepool {
 		NSString *name = [[NSWorkspace sharedWorkspace] frontmostApplication].localizedName;
 		return pbCopy([name dataUsingEncoding:NSUTF8StringEncoding], len);
+	}
+}
+
+static void *pbFrontmostBundle(long *len) {
+	@autoreleasepool {
+		NSString *bundle = [[NSWorkspace sharedWorkspace] frontmostApplication].bundleIdentifier;
+		return pbCopy([bundle dataUsingEncoding:NSUTF8StringEncoding], len);
+	}
+}
+
+// Writes file URLs for the paths, given one per line, as Finder's copy does.
+// Returns the change count after the write, or -1 when it failed.
+static long pbWriteFiles(const char *joined) {
+	@autoreleasepool {
+		NSPasteboard *pb = [NSPasteboard generalPasteboard];
+		NSArray<NSString *> *paths = [[NSString stringWithUTF8String:joined] componentsSeparatedByString:@"\n"];
+		NSMutableArray<NSURL *> *urls = [NSMutableArray arrayWithCapacity:paths.count];
+		for (NSString *p in paths) {
+			if (p.length > 0) [urls addObject:[NSURL fileURLWithPath:p]];
+		}
+		[pb clearContents];
+		BOOL ok = urls.count > 0 && [pb writeObjects:urls];
+		return ok ? [pb changeCount] : -1;
 	}
 }
 
@@ -98,19 +136,25 @@ type Board struct {
 
 func (Board) ChangeCount() int { return int(C.pbChangeCount()) }
 
-// Read returns the pasteboard's types, its text and its image as PNG, and the
-// name of the app in front, which is taken as the one that copied.
+// Read returns the pasteboard's types, the paths of the files it references,
+// its text and its image as PNG, and the name and bundle id of the app in
+// front, which is taken as the one that copied.
 func (b Board) Read(ctx context.Context) (history.Clip, error) {
 	if err := ctx.Err(); err != nil {
 		return history.Clip{}, err
 	}
 	c := history.Clip{
-		Text:      string(take(func(n *C.long) unsafe.Pointer { return C.pbText(n) })),
-		PNG:       take(func(n *C.long) unsafe.Pointer { return C.pbImage(n) }),
-		SourceApp: string(take(func(n *C.long) unsafe.Pointer { return C.pbFrontmostApp(n) })),
+		Text:         string(take(func(n *C.long) unsafe.Pointer { return C.pbText(n) })),
+		SourceApp:    string(take(func(n *C.long) unsafe.Pointer { return C.pbFrontmostApp(n) })),
+		SourceBundle: string(take(func(n *C.long) unsafe.Pointer { return C.pbFrontmostBundle(n) })),
 	}
 	if types := string(take(func(n *C.long) unsafe.Pointer { return C.pbTypes(n) })); types != "" {
 		c.Types = strings.Split(types, "\n")
+	}
+	if files := string(take(func(n *C.long) unsafe.Pointer { return C.pbFiles(n) })); files != "" {
+		c.Files = strings.Split(files, "\n")
+	} else {
+		c.PNG = take(func(n *C.long) unsafe.Pointer { return C.pbImage(n) })
 	}
 	log := b.Log
 	if log == nil {
@@ -124,6 +168,18 @@ func (Board) WriteText(text string) (int, error) { return write([]byte(text), tr
 
 // WritePNG is WriteText for a PNG image.
 func (Board) WritePNG(data []byte) (int, error) { return write(data, false) }
+
+// WriteFiles puts references to the files at paths on the pasteboard, so that
+// pasting them in Finder copies the files.
+func (Board) WriteFiles(paths []string) (int, error) {
+	joined := C.CString(strings.Join(paths, "\n"))
+	defer C.free(unsafe.Pointer(joined))
+	n := int(C.pbWriteFiles(joined))
+	if n < 0 {
+		return 0, errors.New("pasteboard write failed")
+	}
+	return n, nil
+}
 
 func write(data []byte, isText bool) (int, error) {
 	text := C.int(0)
