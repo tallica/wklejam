@@ -2,10 +2,15 @@ package store
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -16,12 +21,30 @@ func (c *clock) now() time.Time { return c.t }
 
 func (c *clock) advance(d time.Duration) { c.t = c.t.Add(d) }
 
+var testKey = bytes.Repeat([]byte{0x42}, KeySize)
+
 func openTest(t *testing.T, dir string) (*Store, *clock) {
 	t.Helper()
-	s, err := Open(t.Context(), dir)
+	s, err := Open(t.Context(), dir, testKey)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return setUpTest(t, s)
+}
+
+// openPlainTest opens an unencrypted store, for tests that look for text in
+// the file.
+func openPlainTest(t *testing.T, dir string) (*Store, *clock) {
+	t.Helper()
+	s, err := open(t.Context(), dir, nil, testKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return setUpTest(t, s)
+}
+
+func setUpTest(t *testing.T, s *Store) (*Store, *clock) {
+	t.Helper()
 	t.Cleanup(func() { _ = s.Close() })
 	c := &clock{t: time.UnixMilli(1_800_000_000_000)}
 	s.now = c.now
@@ -90,7 +113,7 @@ func TestOpenRefusesNewerSchema(t *testing.T) {
 	if err := s.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if s, err := Open(t.Context(), dir); err == nil {
+	if s, err := Open(t.Context(), dir, testKey); err == nil {
 		_ = s.Close()
 		t.Fatal("Open of a newer schema succeeded")
 	}
@@ -558,30 +581,177 @@ func TestForeignKeysCascade(t *testing.T) {
 	}
 }
 
+// dbBytes checkpoints s and returns the bytes of every database file in dir:
+// the main file, and the WAL and shared memory before the checkpoint.
+func dbBytes(t *testing.T, s *Store, dir string) []byte {
+	t.Helper()
+	var all []byte
+	read := func(name string) {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Fatal(err)
+		}
+		all = append(all, b...)
+	}
+	read(dbName + "-wal")
+	if len(all) == 0 {
+		t.Fatal("no WAL to search before the checkpoint")
+	}
+	read(dbName + "-shm")
+	if _, err := s.db.ExecContext(t.Context(), "PRAGMA wal_checkpoint(TRUNCATE)"); err != nil {
+		t.Fatal(err)
+	}
+	read(dbName)
+	return all
+}
+
 func TestDeletedTextLeavesNoBytesInFile(t *testing.T) {
 	dir := t.TempDir()
-	s, _ := openTest(t, dir)
+	// Plaintext, so that secure_delete is what the search below tests.
+	s, _ := openPlainTest(t, dir)
 	const secret = "zebra-quartz-8841-secret"
 	it := addText(t, s, secret)
-	checkpoint := func() []byte {
-		t.Helper()
-		if _, err := s.db.ExecContext(t.Context(), "PRAGMA wal_checkpoint(TRUNCATE)"); err != nil {
-			t.Fatal(err)
-		}
-		b, err := os.ReadFile(filepath.Join(dir, dbName))
-		if err != nil {
-			t.Fatal(err)
-		}
-		return b
-	}
 	// Guards the check below: the text does reach the file while the item lives.
-	if !bytes.Contains(checkpoint(), []byte(secret)) {
+	if !bytes.Contains(dbBytes(t, s, dir), []byte(secret)) {
 		t.Fatal("text not found in the database file before the delete")
 	}
 	if err := s.SoftDelete(t.Context(), it.ID); err != nil {
 		t.Fatal(err)
 	}
-	if bytes.Contains(checkpoint(), []byte(secret)) {
+	if bytes.Contains(dbBytes(t, s, dir), []byte(secret)) {
 		t.Error("deleted text is still in the database file")
+	}
+}
+
+func TestNoItemTextInEncryptedFiles(t *testing.T) {
+	const text, title = "walrus-umber-5530-text", "heron-cobalt-2207-title"
+	for _, tc := range []struct {
+		name  string
+		open  func(*testing.T, string) (*Store, *clock)
+		found bool
+	}{
+		// Guards the encrypted case: the same writes do reach a plaintext file.
+		{"plaintext", openPlainTest, true},
+		{"encrypted", openTest, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			s, _ := tc.open(t, dir)
+			it := addText(t, s, text)
+			if err := s.SaveSnippet(t.Context(), it.ID, title, ""); err != nil {
+				t.Fatal(err)
+			}
+			b := dbBytes(t, s, dir)
+			for _, word := range []string{text, title, "walrus", "heron"} {
+				if got := bytes.Contains(b, []byte(word)); got != tc.found {
+					t.Errorf("%q in the database files: %v, want %v", word, got, tc.found)
+				}
+			}
+		})
+	}
+}
+
+func TestOpenWithTheRightKey(t *testing.T) {
+	dir := t.TempDir()
+	s, _ := openTest(t, dir)
+	addText(t, s, "kept")
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s, _ = openTest(t, dir)
+	if got := list(t, s, ""); !slices.Equal(got, []string{"kept"}) {
+		t.Errorf("items after reopen = %q", got)
+	}
+	if got := search(t, s, "kept", ""); !slices.Equal(got, []string{"kept"}) {
+		t.Errorf("search after reopen = %q", got)
+	}
+}
+
+func TestOpenWithWrongKey(t *testing.T) {
+	dir := t.TempDir()
+	s, _ := openTest(t, dir)
+	addText(t, s, "kept")
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	before := snapshot(t, dir)
+	other := bytes.Repeat([]byte{0x24}, KeySize)
+	if s, err := Open(t.Context(), dir, other); !errors.Is(err, ErrWrongKey) {
+		if err == nil {
+			_ = s.Close()
+		}
+		t.Fatalf("Open with another key: %v, want ErrWrongKey", err)
+	}
+	if after := snapshot(t, dir); !maps.Equal(before, after) {
+		t.Errorf("files changed: before %d, after %d", len(before), len(after))
+	}
+	s, _ = openTest(t, dir)
+	if got := list(t, s, ""); !slices.Equal(got, []string{"kept"}) {
+		t.Errorf("items after the wrong key = %q", got)
+	}
+}
+
+func TestOpenFailureOtherThanTheKeyIsNotWrongKey(t *testing.T) {
+	dir := t.TempDir()
+	// A directory in place of the database fails to open, for a reason that
+	// must never read as a wrong key and lead to the file being set aside.
+	if err := os.Mkdir(filepath.Join(dir, dbName), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(t.Context(), dir, testKey)
+	if err == nil {
+		_ = s.Close()
+		t.Fatal("Open of a directory succeeded")
+	}
+	if errors.Is(err, ErrWrongKey) {
+		t.Errorf("got %v, want an error other than ErrWrongKey", err)
+	}
+}
+
+func TestKeyStaysOutOfTheDSN(t *testing.T) {
+	if got := dsn(filepath.Join(t.TempDir(), dbName), testKey); strings.Contains(got, hex.EncodeToString(testKey)) {
+		t.Errorf("DSN %q holds the key", got)
+	}
+}
+
+func TestOpenRejectsKeyOfWrongLength(t *testing.T) {
+	for _, key := range [][]byte{nil, {}, testKey[:16], append(slices.Clone(testKey), 0)} {
+		dir := t.TempDir()
+		if s, err := Open(t.Context(), dir, key); err == nil {
+			_ = s.Close()
+			t.Errorf("Open with a %d-byte key succeeded", len(key))
+		}
+		if _, err := os.Stat(filepath.Join(dir, dbName)); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("%d-byte key: database file created (%v)", len(key), err)
+		}
+	}
+}
+
+func TestHashIsKeyed(t *testing.T) {
+	const text = "the same text"
+	hashOf := func(t *testing.T, key []byte) string {
+		t.Helper()
+		s, err := Open(t.Context(), t.TempDir(), key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, _ = setUpTest(t, s)
+		first, second := addText(t, s, text), addText(t, s, text)
+		if first.ID != second.ID || count(t, s, "SELECT count(*) FROM items") != 1 {
+			t.Errorf("the same text twice: ids %s and %s, want one item", first.ID, second.ID)
+		}
+		var hash string
+		if err := s.db.QueryRowContext(t.Context(), "SELECT hash FROM items").Scan(&hash); err != nil {
+			t.Fatal(err)
+		}
+		return hash
+	}
+	hash := hashOf(t, testKey)
+	plain := sha256.Sum256([]byte(string(KindText) + "\x00" + text))
+	if hash == hex.EncodeToString(plain[:]) {
+		t.Error("hash is the plain SHA-256 of the content")
+	}
+	if other := hashOf(t, bytes.Repeat([]byte{0x24}, KeySize)); other == hash {
+		t.Error("two keys give the same hash")
 	}
 }

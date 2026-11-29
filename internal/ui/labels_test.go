@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"bytes"
 	"errors"
 	"log/slog"
 	"slices"
@@ -11,7 +12,7 @@ import (
 
 func newLabelTest(t *testing.T) (*Labels, *Items, *store.Store) {
 	t.Helper()
-	db, err := store.Open(t.Context(), t.TempDir())
+	db, err := store.Open(t.Context(), t.TempDir(), bytes.Repeat([]byte{1}, store.KeySize))
 	if err != nil {
 		t.Fatal(err)
 	}

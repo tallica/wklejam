@@ -2,9 +2,7 @@ package store
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -69,8 +67,7 @@ func (s *Store) UpsertItem(ctx context.Context, c Clip) (Item, error) {
 	if len(content) == 0 {
 		return Item{}, fmt.Errorf("empty %s item", c.Kind)
 	}
-	sum := sha256.Sum256(append([]byte(string(c.Kind)+"\x00"), content...))
-	hash := hex.EncodeToString(sum[:])
+	hash := s.hash(c.Kind, content)
 	now := s.nowMilli()
 
 	var id, written string

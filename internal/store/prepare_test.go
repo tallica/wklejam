@@ -22,7 +22,17 @@ var dbFiles = map[string]func(t *testing.T, dir string){
 	},
 	"plaintext": func(t *testing.T, dir string) {
 		t.Helper()
-		s, err := Open(t.Context(), dir)
+		s, err := open(t.Context(), dir, nil, testKey)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Close(); err != nil {
+			t.Fatal(err)
+		}
+	},
+	"encrypted store": func(t *testing.T, dir string) {
+		t.Helper()
+		s, err := Open(t.Context(), dir, testKey)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -78,6 +88,8 @@ func TestPrepareDecisionTable(t *testing.T) {
 		{"plaintext", false, Convert},
 		{"plaintext", true, Convert},
 		{"encrypted", true, OpenExisting},
+		{"encrypted store", true, OpenExisting},
+		{"encrypted store", false, SetAside},
 		{"encrypted", false, SetAside},
 		{"short", true, OpenExisting},
 	} {

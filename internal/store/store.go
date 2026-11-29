@@ -1,23 +1,27 @@
-// Package store keeps clipboard items, labels and settings in a SQLite
-// database, with an FTS5 index for search and image files beside it.
+// Package store keeps clipboard items, labels and settings in an encrypted
+// SQLite database, with an FTS5 index for search and image files beside it.
 package store
 
 import (
 	"context"
 	"database/sql"
 	"embed"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/ncruces/go-sqlite3"
 	"github.com/ncruces/go-sqlite3/driver"
 	"github.com/ncruces/go-sqlite3/ext/fts5"
+	_ "github.com/ncruces/go-sqlite3/vfs/adiantum"
 )
 
 const (
@@ -35,39 +39,108 @@ var (
 var migrations embed.FS
 
 type Store struct {
-	db  *sql.DB
-	dir string
-	now func() time.Time
+	db      *sql.DB
+	dir     string
+	hashKey []byte
+	now     func() time.Time
 }
 
-// Open opens or creates the database in dir and brings its schema up to date.
-func Open(ctx context.Context, dir string) (*Store, error) {
-	if err := os.MkdirAll(ImagesDir(dir), 0o700); err != nil {
-		return nil, err
+// ErrWrongKey means the database file did not decrypt with the key given.
+var ErrWrongKey = errors.New("the database key does not open this history")
+
+// Open opens or creates the database in dir, encrypted with key, and brings
+// its schema up to date. A key that does not decrypt the file is ErrWrongKey,
+// and leaves the file as it was.
+func Open(ctx context.Context, dir string, key []byte) (*Store, error) {
+	if len(key) != KeySize {
+		return nil, fmt.Errorf("database key is %d bytes, want %d", len(key), KeySize)
 	}
-	// secure_delete zeroes freed pages; temp_store keeps temporary tables and
-	// indices off the disk.
-	q := url.Values{"_pragma": {
-		"busy_timeout(5000)",
-		"journal_mode(WAL)",
-		"foreign_keys(1)",
-		"secure_delete(1)",
-		"temp_store(memory)",
-	}}
-	dsn := (&url.URL{Scheme: "file", Path: filepath.Join(dir, dbName), RawQuery: q.Encode()}).String()
-	// FTS5 is an extension in this driver, loaded on each new connection.
-	db, err := driver.Open(dsn, fts5.Register)
+	hashKey, err := subkey(key, hashInfo)
 	if err != nil {
 		return nil, err
 	}
-	// One connection: SQLite has one writer anyway, and the pragmas above are
-	// per connection.
+	return open(ctx, dir, key, hashKey)
+}
+
+// open opens the database in dir, encrypted when key is set and plaintext when
+// it is nil.
+func open(ctx context.Context, dir string, key, hashKey []byte) (*Store, error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	db, err := driver.Open(dsn(filepath.Join(dir, dbName), key), connect(key))
+	if err != nil {
+		return nil, err
+	}
+	// One connection: SQLite has one writer anyway, and the pragmas are per
+	// connection.
 	db.SetMaxOpenConns(1)
-	s := &Store{db: db, dir: dir, now: time.Now}
-	if err := s.migrate(ctx); err != nil {
+	s := &Store{db: db, dir: dir, hashKey: hashKey, now: time.Now}
+	if err := s.setUp(ctx); err != nil {
 		return nil, errors.Join(err, db.Close())
 	}
 	return s, nil
+}
+
+func (s *Store) setUp(ctx context.Context) error {
+	// The first statement opens the file and reads its header, which is where
+	// a wrong key fails, before anything is written.
+	if err := s.canary(ctx, "PRAGMA user_version"); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(ImagesDir(s.dir), 0o700); err != nil {
+		return err
+	}
+	if err := s.migrate(ctx); err != nil {
+		return err
+	}
+	return s.canary(ctx, "SELECT count(*) FROM items")
+}
+
+func (s *Store) canary(ctx context.Context, query string) error {
+	var n int
+	err := s.db.QueryRowContext(ctx, query).Scan(&n)
+	if errors.Is(err, sqlite3.NOTADB) {
+		return fmt.Errorf("%w: %w", ErrWrongKey, err)
+	}
+	return err
+}
+
+// dsn is the driver's URI for the database at path, through the encrypting
+// VFS when there is a key.
+func dsn(path string, key []byte) string {
+	var q url.Values
+	if key != nil {
+		q = url.Values{"vfs": {"adiantum"}}
+	}
+	return (&url.URL{Scheme: "file", Path: path, RawQuery: q.Encode()}).String()
+}
+
+// connect sets up each new connection. The key is set by PRAGMA, not in the
+// DSN, so that it is not part of the filename SQLite and the VFS can read
+// back; it comes first because the VFS reads nothing before it. secure_delete
+// zeroes freed pages; temp_store keeps temporary tables and indices off the
+// disk, where the VFS would encrypt them with random keys.
+func connect(key []byte) func(*sqlite3.Conn) error {
+	pragmas := []string{
+		"busy_timeout = 5000",
+		"journal_mode = WAL",
+		"foreign_keys = 1",
+		"secure_delete = 1",
+		"temp_store = memory",
+	}
+	if key != nil {
+		pragmas = slices.Insert(pragmas, 0, "hexkey = '"+hex.EncodeToString(key)+"'")
+	}
+	return func(c *sqlite3.Conn) error {
+		for _, p := range pragmas {
+			if err := c.Exec("PRAGMA " + p); err != nil {
+				return err
+			}
+		}
+		// FTS5 is an extension in this driver, loaded on each new connection.
+		return fts5.Register(c)
+	}
 }
 
 func (s *Store) Close() error { return s.db.Close() }

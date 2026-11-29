@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/tallica/wklejam/frontend"
 	"github.com/tallica/wklejam/internal/history"
+	"github.com/tallica/wklejam/internal/keystore"
 	"github.com/tallica/wklejam/internal/paste"
 	"github.com/tallica/wklejam/internal/pasteboard"
 	"github.com/tallica/wklejam/internal/store"
@@ -69,7 +71,7 @@ func run() error {
 		return err
 	}
 
-	db, err := store.Open(ctx, dir)
+	db, err := openStore(ctx, dir)
 	if err != nil {
 		return err
 	}
@@ -100,6 +102,40 @@ func run() error {
 	app.RegisterService(application.NewService(ui.NewLabels(db)))
 	addTray(app, panel, paster, watcher, log)
 	return errors.Join(app.Run(), closeStore())
+}
+
+// openStore resolves the database key and opens the history in dir. Until
+// conversion and setting aside exist, those cases quit and leave the folder as
+// it is.
+func openStore(ctx context.Context, dir string) (*store.Store, error) {
+	p, err := store.Prepare(ctx, dir, keystore.Login{})
+	if err != nil {
+		return nil, err
+	}
+	switch p.Action {
+	case store.OpenFresh, store.OpenExisting:
+	case store.Convert:
+		return nil, fmt.Errorf(
+			"the history in %s is not encrypted and this build cannot convert it; the folder was left as it was",
+			dir,
+		)
+	case store.SetAside:
+		return nil, fmt.Errorf(
+			"the history in %s needs a key the Keychain no longer has and this build cannot set it aside; the folder was left as it was",
+			dir,
+		)
+	default:
+		return nil, fmt.Errorf("unknown startup action %d", p.Action)
+	}
+	db, err := store.Open(ctx, dir, p.Key)
+	if errors.Is(err, store.ErrWrongKey) {
+		return nil, fmt.Errorf(
+			"the Keychain's key does not open the history in %s; the folder was left as it was: %w",
+			dir,
+			err,
+		)
+	}
+	return db, err
 }
 
 func addTray(app *application.App, panel *ui.Panel, paster *paste.Paster, watcher *history.Watcher, log *slog.Logger) {
