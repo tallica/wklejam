@@ -124,14 +124,21 @@
     border-radius: 10px;
     background: var(--card);
     border: 2px solid transparent;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     overflow: hidden;
     outline: none; /* a clicked card keeps focus; the selection border marks it */
+    transition:
+      transform 120ms ease-out,
+      box-shadow 120ms ease-out,
+      border-color 120ms ease-out;
   }
   .card.openable {
     cursor: pointer;
   }
   .card.selected {
     border-color: var(--accent);
+    box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent) 70%, transparent);
+    transform: scale(1.02);
   }
   header,
   footer {

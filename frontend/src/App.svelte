@@ -377,11 +377,15 @@
     background: var(--panel);
     border-radius: 14px; /* panelRadius in internal/ui/panel.go */
   }
+  /* Padded, and pulled back by as much, so the selected card's glow is not clipped. */
   .strip {
     display: flex;
     flex: 1;
     min-height: 0;
     gap: 10px;
+    margin: -8px -10px;
+    padding: 8px 10px;
+    scroll-padding-inline: 10px;
     overflow-x: auto;
     scrollbar-width: none;
   }
