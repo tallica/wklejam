@@ -1,8 +1,10 @@
 #!/bin/sh
-# Write THIRD_PARTY_NOTICES.md from the modules the release binaries link:
-# each one's licence text and any NOTICE file beside it. With --check, compare
-# instead and fail if the committed file is stale. Both fail first on a module
-# whose licence is not in the allowed list below, or that has none.
+# Write THIRD_PARTY_NOTICES.md from the modules the release binaries link and
+# the npm packages the embedded frontend bundle pulls in, as listed by its Vite
+# build in frontend/bundled-packages.txt: each one's licence text and any
+# NOTICE file beside it. With --check, compare instead and fail if the
+# committed file is stale. Both fail first on a module or package whose licence
+# is not in the allowed list below, or that has none. Run after make frontend.
 #
 # Usage: scripts/notices.sh [--check]
 set -eu
@@ -15,6 +17,10 @@ unlicensed=
 # Modules whose licence go-licenses misreads, as module=licence=file, the file
 # relative to the module; a comment above says why each one is right.
 overrides=
+# npm packages with no licence file, as package=licence, comma-separated.
+# @wailsio/runtime ships none; it comes from the same repository as
+# github.com/wailsapp/wails/v3, whose MIT licence is in the notices.
+npm_unlicensed=@wailsio/runtime=MIT
 out=THIRD_PARTY_NOTICES.md
 
 case "$#:${1-}" in
@@ -26,27 +32,18 @@ case "$#:${1-}" in
 	;;
 esac
 
-# Build constraints can link other modules on another OS, so list them for
-# every OS GoReleaser builds for, with CGO off as in the release builds.
-goos=$(sed -n '/^    goos:/,/^    [a-z]/s/^      - //p' .goreleaser.yaml)
-[ -n "$goos" ] || {
-	echo "$0: no goos list in .goreleaser.yaml" >&2
-	exit 1
-}
-
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/notices.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 # For this machine, whatever GOOS the caller set.
 GOBIN=$tmp GOOS='' GOARCH='' go install "$go_licenses"
 module=$(go list -m)
 printf '%s\n' '{{range .}}{{.LicensePath}}	{{.LicenseName}}	{{.Name}}' '{{end}}' >"$tmp/report.tmpl"
-for os in $goos; do
-	CGO_ENABLED=0 GOOS=$os "$tmp/go-licenses" report --template "$tmp/report.tmpl" \
-		--ignore "$module" ./cmd/... >>"$tmp/libs" 2>"$tmp/log" || {
-		cat "$tmp/log" >&2
-		exit 1
-	}
-done
+# The app is macOS-only and links AppKit and WebKit through cgo.
+CGO_ENABLED=1 GOOS=darwin "$tmp/go-licenses" report --template "$tmp/report.tmpl" \
+	--ignore "$module" ./cmd/... >"$tmp/libs" 2>"$tmp/log" || {
+	cat "$tmp/log" >&2
+	exit 1
+}
 # Apply overrides=, and give each unlicensed= module its licence and a path
 # of its own, so that two of them don't share a section.
 sort -u "$tmp/libs" | grep . | awk -F '\t' -v OFS='\t' -v overrides="$overrides" -v unlicensed="$unlicensed" '
@@ -62,14 +59,32 @@ sort -u "$tmp/libs" | grep . | awk -F '\t' -v OFS='\t' -v overrides="$overrides"
 	$2 == "Unknown" && $3 in none { $1 = "unlicensed:" $3; $2 = none[$3] }
 	{ print }' >"$tmp/sorted" || true
 
+# The same columns for the npm packages: licence file, licence, package.
+node -e '
+const fs = require("fs"), path = require("path");
+const [dir, unlicensed] = process.argv.slice(1);
+const none = Object.fromEntries(unlicensed.split(",").filter(Boolean).map((e) => {
+	const i = e.lastIndexOf("=");
+	return [e.slice(0, i), e.slice(i + 1)];
+}));
+const list = fs.readFileSync(path.resolve(dir, "bundled-packages.txt"), "utf8");
+for (const rel of list.split("\n").filter(Boolean)) {
+	const pkgDir = path.resolve(dir, rel);
+	const { name, license: lic } = require(path.join(pkgDir, "package.json"));
+	const file = fs.readdirSync(pkgDir).find((f) => /^licen[cs]e(\.|$)/i.test(f));
+	if (file) console.log([path.join(pkgDir, file), typeof lic === "string" ? lic : "Unknown", name].join("\t"));
+	else if (name in none) console.log(["unlicensed:" + name, none[name], name].join("\t"));
+	else console.log(["", "no licence file", name].join("\t"));
+}' frontend "$npm_unlicensed" >"$tmp/npm"
+
 bad=$(awk -F '\t' -v allowed=",$allowed," '
 	index(allowed, "," $2 ",") == 0 { print "  " $3 ": " $2; next }
 	$1 ~ /^unlicensed:/ || $1 in seen { next }
 	{ seen[$1] = 1 }
 	(getline line < $1) <= 0 { print "  " $3 ": no file at " $1 }
-	{ close($1) }' "$tmp/sorted")
+	{ close($1) }' "$tmp/sorted" "$tmp/npm")
 [ -z "$bad" ] || {
-	printf '%s\n' "$0: licences not allowed or not found (see allowed=, unlicensed= and overrides= in this script):" "$bad" >&2
+	printf '%s\n' "$0: licences not allowed or not found (see allowed=, unlicensed=, overrides= and npm_unlicensed= in this script):" "$bad" >&2
 	exit 1
 }
 
@@ -78,9 +93,10 @@ bad=$(awk -F '\t' -v allowed=",$allowed," '
 # Third-party notices
 
 This code is MIT-licensed (see [LICENSE](LICENSE)). Release binaries statically
-link the Go modules below, whose licences require these notices to travel with
-the binaries. `make notices` writes this file from the modules the binaries
-link; do not edit it by hand.
+link the Go modules below and embed the npm packages after them, whose licences
+require these notices to travel with the binaries. `make notices` writes this
+file from the modules the binaries link and the packages the frontend bundle
+pulls in; do not edit it by hand.
 
 ## Go standard library (BSD-3-Clause)
 
@@ -116,10 +132,10 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 EOF
-	# One section per licence file. A module in the cache is named by its
-	# directory there, without the @version and with the cache's !x escapes
-	# for capitals undone, so a dependency bump alone changes nothing.
-	awk -F '\t' -v cache="$(go env GOMODCACHE)/" '
+	# One section per licence file, Go modules first. A module in the cache is
+	# named by its directory there, without the @version and with the cache's
+	# !x escapes for capitals undone, so a dependency bump alone changes nothing.
+	{ awk -F '\t' -v cache="$(go env GOMODCACHE)/" '
 		!($1 in names) { order[++n] = $1; names[$1] = $2; pkg[$1] = $3; next }
 		index(", " names[$1] ", ", ", " $2 ", ") == 0 { names[$1] = names[$1] ", " $2 }
 		END {
@@ -133,9 +149,11 @@ EOF
 					while (match(name, /![a-z]/))
 						name = substr(name, 1, RSTART - 1) toupper(substr(name, RSTART + 1, 1)) substr(name, RSTART + 2)
 				}
-				print name "\t" path "\t" names[path]
+				print name "\t" path "\t" names[path] "\tgo"
 			}
-		}' "$tmp/sorted" | LC_ALL=C sort | awk -F '\t' '
+		}' "$tmp/sorted" | LC_ALL=C sort
+		awk -F '\t' '{ print $3 "\t" $1 "\t" $2 "\tnpm" }' "$tmp/npm" | LC_ALL=C sort
+	} | awk -F '\t' '
 		# Print a file in a code block: CRs and blank edge lines dropped, the
 		# fence longer than any run of backticks inside.
 		function block(file,    line, k, lines, first, last, run, fence) {
@@ -160,11 +178,13 @@ EOF
 		{
 			printf "\n## `%s` (%s)\n\n", $1, $3
 			if ((getline line < $2) <= 0) {
-				print "The module has no licence file; the headers of its files name this licence."
+				if ($4 == "npm") print "The package has no licence file; its package.json names this licence."
+				else print "The module has no licence file; the headers of its files name this licence."
 				next
 			}
 			close($2)
-			printf "From <https://pkg.go.dev/%s>:\n\n", $1
+			if ($4 == "npm") printf "From <https://www.npmjs.com/package/%s>:\n\n", $1
+			else printf "From <https://pkg.go.dev/%s>:\n\n", $1
 			block($2)
 			dir = $2
 			sub(/\/[^\/]*$/, "", dir)

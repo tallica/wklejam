@@ -2,6 +2,7 @@ name: vuln
 
 # Weekly as well as from CI: an advisory can land with nothing here changing.
 # The schedule has to live in this repo; it only fires where it is declared.
+# On macOS, as in ci.yml: govulncheck loads the darwin-only cgo packages.
 on:
   schedule:
     - cron: "0 6 * * 1"
@@ -12,4 +13,16 @@ permissions:
 
 jobs:
   govulncheck:
-    uses: "tallica/workflows/.github/workflows/govulncheck.yml@v1"
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: make audit

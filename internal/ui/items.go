@@ -1,0 +1,235 @@
+// Package ui holds the services the panel's frontend calls, and the panel
+// window itself.
+package ui
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/tallica/wklejam/internal/store"
+)
+
+const (
+	previewLines = 10
+	previewBytes = 2000
+	// Time for the reactivated app to take the keyboard back before Cmd+V
+	// reaches it; 50 ms is a first guess, to verify.
+	pasteDelay = 50 * time.Millisecond
+)
+
+// Store is the part of *store.Store the services use.
+type Store interface {
+	List(ctx context.Context, labelID string, limit int) ([]store.Item, error)
+	Search(ctx context.Context, query, labelID string, limit int) ([]store.Item, error)
+	Get(ctx context.Context, id string) (store.Item, error)
+	Touch(ctx context.Context, id string) error
+	SoftDelete(ctx context.Context, id string) error
+	SetPinned(ctx context.Context, id string, pinned bool) error
+	SaveSnippet(ctx context.Context, id, title, language string) error
+}
+
+// Board writes the pasteboard; each write returns the change count after it.
+type Board interface {
+	WriteText(text string) (int, error)
+	WritePNG(data []byte) (int, error)
+}
+
+// OwnWriter runs the app's own pasteboard writes, as *history.Watcher does,
+// so that they are not recorded as new items.
+type OwnWriter interface {
+	OwnWrite(write func() (int, error)) error
+}
+
+type Hider interface {
+	Hide()
+}
+
+// Paster pastes into the app the panel opened over, as *paste.Paster does.
+type Paster interface {
+	Trusted() bool
+	Reactivate() bool
+	PostCmdV() error
+}
+
+// Card is an item as the panel shows it.
+type Card struct {
+	ID        string   `json:"id"`
+	Kind      string   `json:"kind"`
+	Text      string   `json:"text"`  // the first lines only
+	Image     string   `json:"image"` // URL of the PNG; empty for text
+	Width     int      `json:"width"`
+	Height    int      `json:"height"`
+	SourceApp string   `json:"sourceApp"`
+	Title     string   `json:"title"`
+	Language  string   `json:"language"` // a Shiki language id; empty is plain text
+	Pinned    bool     `json:"pinned"`
+	LabelIDs  []string `json:"labelIds"`
+	UsedAt    int64    `json:"usedAt"` // Unix milliseconds
+}
+
+// Items is the frontend's service for history cards.
+type Items struct {
+	store  Store
+	board  Board
+	writes OwnWriter
+	panel  Hider
+	paster Paster
+	delay  time.Duration
+	log    *slog.Logger
+}
+
+func NewItems(s Store, b Board, w OwnWriter, panel Hider, p Paster, log *slog.Logger) *Items {
+	return &Items{store: s, board: b, writes: w, panel: panel, paster: p, delay: pasteDelay, log: log}
+}
+
+// List returns cards newest first, only those under labelID unless it is
+// empty, and at most limit unless it is 0 or less.
+func (i *Items) List(ctx context.Context, labelID string, limit int) ([]Card, error) {
+	items, err := i.store.List(ctx, labelID, limit)
+	if err != nil {
+		return nil, err
+	}
+	return cards(items), nil
+}
+
+// Search returns the cards whose text or title starts a word with each term of
+// query, best match first, only those under labelID unless it is empty. A query
+// with no searchable term returns the same as List.
+func (i *Items) Search(ctx context.Context, query, labelID string) ([]Card, error) {
+	items, err := i.store.Search(ctx, query, labelID, 0)
+	if err != nil {
+		return nil, err
+	}
+	return cards(items), nil
+}
+
+func cards(items []store.Item) []Card {
+	out := make([]Card, 0, len(items))
+	for _, it := range items {
+		out = append(out, card(it))
+	}
+	return out
+}
+
+// Outcome is what choosing a card did once it was on the pasteboard.
+type Outcome string
+
+const (
+	Pasted      Outcome = "pasted"
+	Copied      Outcome = "copied"       // only a copy was asked for
+	NoGrant     Outcome = "no-grant"     // copied: no Accessibility permission
+	NoApp       Outcome = "no-app"       // copied: the previous app is gone
+	PasteFailed Outcome = "paste-failed" // copied: Cmd+V could not be posted
+)
+
+// Choose puts an item on the pasteboard, moves it to the top of the history
+// and hides the panel. When paste is true it also pastes the item into the app
+// the panel opened over, if it can. An error means nothing was copied; once
+// the item is copied, failures are logged and told apart by the outcome.
+func (i *Items) Choose(ctx context.Context, id string, paste bool) (Outcome, error) {
+	it, err := i.store.Get(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	write := func() (int, error) { return i.board.WriteText(it.Text) }
+	if it.Kind == store.KindImage {
+		data, err := os.ReadFile(it.ImagePath)
+		if err != nil {
+			return "", err
+		}
+		write = func() (int, error) { return i.board.WritePNG(data) }
+	}
+	if err := i.writes.OwnWrite(write); err != nil {
+		return "", err
+	}
+	i.panel.Hide()
+	out := i.paste(ctx, paste)
+	if err := i.store.Touch(ctx, id); err != nil {
+		i.log.Error("move the chosen item to the top", "err", err)
+	}
+	return out, nil
+}
+
+// paste posts Cmd+V once the previous app is back in front.
+func (i *Items) paste(ctx context.Context, want bool) Outcome {
+	switch {
+	case !want:
+		return Copied
+	case !i.paster.Trusted():
+		return NoGrant
+	case !i.paster.Reactivate():
+		return NoApp
+	}
+	t := time.NewTimer(i.delay)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		i.log.Error("paste the chosen item", "err", ctx.Err())
+		return PasteFailed
+	case <-t.C:
+	}
+	if err := i.paster.PostCmdV(); err != nil {
+		i.log.Error("paste the chosen item", "err", err)
+		return PasteFailed
+	}
+	return Pasted
+}
+
+func (i *Items) Delete(ctx context.Context, id string) error {
+	return i.store.SoftDelete(ctx, id)
+}
+
+func (i *Items) SetPinned(ctx context.Context, id string, pinned bool) error {
+	return i.store.SetPinned(ctx, id, pinned)
+}
+
+func (i *Items) SaveSnippet(ctx context.Context, id, title, language string) error {
+	if strings.TrimSpace(title) == "" {
+		return errors.New("a snippet needs a title")
+	}
+	it, err := i.store.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if it.Kind != store.KindText {
+		return errors.New("only text can be a snippet")
+	}
+	return i.store.SaveSnippet(ctx, id, title, language)
+}
+
+func card(it store.Item) Card {
+	c := Card{
+		ID: it.ID, Kind: string(it.Kind), Text: preview(it.Text),
+		Width: it.Width, Height: it.Height, SourceApp: it.SourceApp,
+		Title: it.Title, Language: it.Language, Pinned: it.Pinned,
+		LabelIDs: append([]string{}, it.LabelIDs...), UsedAt: it.UsedAt.UnixMilli(),
+	}
+	if it.ImagePath != "" {
+		c.Image = imagesPrefix + filepath.Base(it.ImagePath)
+	}
+	return c
+}
+
+// preview cuts text to what a card can show, so the full text of every item
+// does not cross to the frontend on each list.
+func preview(text string) string {
+	lines := strings.SplitAfterN(text, "\n", previewLines+1)
+	if len(lines) > previewLines {
+		text = strings.Join(lines[:previewLines], "")
+	}
+	text = strings.TrimRight(text, "\n")
+	if len(text) <= previewBytes {
+		return text
+	}
+	cut := previewBytes
+	for cut > 0 && !utf8.RuneStart(text[cut]) {
+		cut--
+	}
+	return text[:cut]
+}

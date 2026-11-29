@@ -6,49 +6,110 @@ Setting up, building and testing wklejam. Design is in
 
 ## Prerequisites
 
-`git`, `make`, and Node.js for `npx`, which runs Prettier.
+The app is macOS-only, so development is too:
 
-<!-- Add the project's own tools and the versions needed. -->
+- macOS 13 or later, with the Xcode Command Line Tools
+  (`xcode-select --install`) for the cgo compile of AppKit and WebKit.
+- Go at the version in `go.mod`, and golangci-lint.
+- Node.js 22.12 or later 22.x, 24.x, or 26 and later (the range vitest supports;
+  CI uses 24), with npm, for the frontend and for `npx`, which runs Prettier.
+- `git` and `make`.
+
+The Wails CLI needs no install: it is a `tool` in `go.mod`, so the make targets
+run it as `go tool wails3`, at the same version as the Wails module.
 
 ## Layout
 
 ```
 .
+├── build/       Wails dev config and the app bundle's Info.plist
+├── cmd/wklejam/ main package: wires the Wails app together
 ├── docs/        topic docs, runbooks, templates
-├── scripts/     helper scripts
-└── ...
+├── frontend/    Svelte + TypeScript panel, built by Vite and embedded
+├── internal/    the app's packages
+└── scripts/     helper scripts
 ```
+
+`frontend/dist/`, `frontend/node_modules/` and `frontend/bindings/` are written
+by `make frontend` and not committed. Go's `//go:embed` needs `frontend/dist/`
+to exist, so every make target that compiles the module builds the frontend
+first.
 
 ## Make targets
 
 | Target                          | What it does                                                      |
 | ------------------------------- | ----------------------------------------------------------------- |
 | `make check`                    | With `make fmt-check`, the gate before every commit; CI runs both |
-| `make lint`                     | Linters                                                           |
-| `make test`                     | Tests                                                             |
+| `make lint`                     | golangci-lint, and svelte-check for the frontend's types          |
+| `make test`                     | Go tests, then the frontend's vitest tests                        |
 | `make fmt`                      | Format the tree; Prettier wraps Markdown at 80 columns            |
 | `make fmt-check`                | Fails if Prettier would change anything; CI runs it               |
 | `make release-notes TAG=vX.Y.Z` | Print a version's CHANGELOG section                               |
 
 ## Testing
 
-<!-- What is unit-tested, what needs real hardware or services, and
-the manual checklist to run before shipping. -->
+`make test` runs the Go tests and the frontend's vitest tests
+(`frontend/src/lib/*.test.ts`). The store is tested on a temporary database, and
+the capture policy, the panel's services (pasting among them) and its key
+handling with fakes; the pasteboard, the panel window, the global shortcut and
+the Accessibility grant and Cmd+V that pasting needs require a logged-in Mac
+session and are checked by hand.
+
+Before a release, with `make run`:
+
+1. Copy text in TextEdit and an image in Preview. Press Cmd+Shift+V in TextEdit:
+   the panel opens along the bottom of the screen, above the Dock, with both as
+   cards, newest first, and TextEdit stays the active app (its name stays in the
+   menu bar).
+2. Left and Right move the selection and wrap at the ends; Cmd+Shift+V again
+   hides the panel.
+3. With pasting allowed in System Settings > Privacy & Security > Accessibility
+   (for `make run`, the terminal's grant counts, as
+   [runbooks/paste-does-nothing.md](runbooks/paste-does-nothing.md) says), Enter
+   on a card hides the panel and pastes it into TextEdit; the card is first the
+   next time, with no second copy of it. Cmd+2 pastes the second card.
+   Shift+Enter hides the panel and pastes nothing, and Cmd+V then pastes the
+   card.
+4. `p` pins a card (a dot on it); Delete removes it.
+5. With the panel open, click another app's window: the panel hides.
+6. With two displays, move the pointer to the other one and press Cmd+Shift+V:
+   the panel opens on that display.
+7. In a browser, Cmd+Shift+V opens the panel rather than pasting without
+   formatting.
+8. Remove the grant from the Accessibility list and press Cmd+Shift+V: the panel
+   says Enter copies only, and Enter copies without pasting. Allow pasting… in
+   the menu bar item offers the grant; once it is on, the next Cmd+Shift+V shows
+   no hint and Enter pastes.
+9. Press `/` and type the start of a word from a card: only matching cards
+   remain, with the match marked, and the field takes the keys (`p` types a
+   letter). Left and Right still move, Enter pastes the selected result, Down
+   leaves the field so `p` pins the result, and Esc clears the search before the
+   next Esc hides the panel. A copy made while the panel is open does not move
+   the selection off its card. The search is empty the next time the panel
+   opens.
+10. Press `l` on a card, type a name and press Enter: the label is added to the
+    card and shows as a dot on it and as a tab. Try each label key in
+    [README.md](../README.md#usage); the panel opens with the picker closed.
+11. Copy some code, press `s` on its card, give it a title, pick its language
+    and press Enter: the card shows the title, is pinned and is highlighted, in
+    both the light and the dark appearance. It is on the Snippets tab; `p` takes
+    it off. An empty title is refused.
 
 ## Go targets
 
-Go and golangci-lint are prerequisites too: `make check`, `make fmt` and every
-target below need them, and `make release-snapshot` also needs GoReleaser.
 `make fmt` runs golangci-lint's formatters before Prettier, and `make lint` is
 what checks Go formatting.
 
-| Target                  | What it does                                    |
-| ----------------------- | ----------------------------------------------- |
-| `make run`              | Run from source with version stamping           |
-| `make build`            | Static binary in `bin/`                         |
-| `make install`          | Version-stamped binary into `$GOBIN`            |
-| `make race`             | Tests with the race detector                    |
-| `make audit`            | govulncheck: vulnerabilities the code can reach |
-| `make notices`          | THIRD_PARTY_NOTICES.md from the linked modules  |
-| `make notices-check`    | Fails if THIRD_PARTY_NOTICES.md is stale        |
-| `make release-snapshot` | Local GoReleaser dry run into `dist/`           |
+| Target               | What it does                                    |
+| -------------------- | ----------------------------------------------- |
+| `make frontend`      | Install npm packages and build `frontend/dist/` |
+| `make bindings`      | Generate the frontend's Go bindings             |
+| `make build`         | Ad-hoc signed `bin/wklejam.app`                 |
+| `make run`           | Build, then run the app with logs in the shell  |
+| `make dev`           | Rebuild on Go changes; Vite hot-reloads the UI  |
+| `make install`       | Copy the app bundle to `~/Applications`         |
+| `make race`          | Tests with the race detector                    |
+| `make audit`         | govulncheck: vulnerabilities the code can reach |
+| `make notices`       | THIRD_PARTY_NOTICES.md from what the app ships  |
+| `make notices-check` | Fails if THIRD_PARTY_NOTICES.md is stale        |
+| `make package`       | The release zip and its checksum, in `dist/`    |

@@ -45,9 +45,16 @@ go under Removed, security fixes under Security.
 Scopes name the area touched (a package, component or doc). Keep the list short
 and consistent:
 
-| Scope | Area |
-| ----- | ---- |
-|       |      |
+| Scope      | Area                                             |
+| ---------- | ------------------------------------------------ |
+| `app`      | App wiring, menu bar item, build and bundle      |
+| `store`    | SQLite database: items, labels, settings, search |
+| `history`  | Recording what is copied                         |
+| `panel`    | The history panel, its cards and keys            |
+| `labels`   | Grouping cards under labels                      |
+| `snippets` | Saved snippets and syntax highlighting           |
+| `ci`       | GitHub workflows                                 |
+| `docs`     | Documentation                                    |
 
 ## Branches
 

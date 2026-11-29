@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import { ago, highlight, looksLikeCode } from "./card";
+
+describe("looksLikeCode", () => {
+  it("spots code", () => {
+    expect(looksLikeCode("func main() {\n\tfmt.Println(1)\n}")).toBe(true);
+    expect(looksLikeCode("const x = (a) => a + 1;")).toBe(true);
+  });
+
+  it("leaves prose and blank text alone", () => {
+    expect(
+      looksLikeCode("Meet at noon by the station.\nBring the tickets."),
+    ).toBe(false);
+    expect(looksLikeCode("   \n")).toBe(false);
+  });
+});
+
+describe("ago", () => {
+  const now = 1_800_000_000_000;
+  it("counts in the largest whole unit", () => {
+    expect(ago(now - 5_000, now)).toBe("now");
+    expect(ago(now - 5 * 60_000, now)).toBe("5m");
+    expect(ago(now - 3 * 3_600_000, now)).toBe("3h");
+    expect(ago(now - 2 * 86_400_000, now)).toBe("2d");
+  });
+
+  it("treats a time ahead of now as now", () => {
+    expect(ago(now + 60_000, now)).toBe("now");
+  });
+});
+
+describe("highlight", () => {
+  it("marks words that start with a term, ignoring case", () => {
+    expect(highlight("Hello world, wow", "wo")).toEqual([
+      { text: "Hello ", match: false },
+      { text: "wo", match: true },
+      { text: "rld, ", match: false },
+      { text: "wo", match: true },
+      { text: "w", match: false },
+    ]);
+  });
+
+  it("ignores accents on either side, marking the original text", () => {
+    expect(highlight("un café", "cafe")).toEqual([
+      { text: "un ", match: false },
+      { text: "café", match: true },
+    ]);
+    expect(highlight("cafe au lait", "CAFÉ")).toEqual([
+      { text: "cafe", match: true },
+      { text: " au lait", match: false },
+    ]);
+  });
+
+  it("keeps a combining mark in the run of its letter", () => {
+    expect(highlight("un cafe\u0301 au", "cafe")).toEqual([
+      { text: "un ", match: false },
+      { text: "cafe\u0301", match: true },
+      { text: " au", match: false },
+    ]);
+    expect(highlight("cafe", "cafe\u0301")).toEqual([
+      { text: "cafe", match: true },
+    ]);
+  });
+
+  it("does not mark inside a word", () => {
+    expect(highlight("sword", "word")).toEqual([
+      { text: "sword", match: false },
+    ]);
+  });
+
+  it("takes each term, and treats syntax characters as plain text", () => {
+    expect(highlight("a.c (x) ab", "a.c (x)")).toEqual([
+      { text: "a.c", match: true },
+      { text: " ", match: false },
+      { text: "(x)", match: true },
+      { text: " ab", match: false },
+    ]);
+  });
+
+  it("leaves text alone when the query has nothing to match", () => {
+    expect(highlight("a b", "")).toEqual([{ text: "a b", match: false }]);
+    expect(highlight("a - b", " - ")).toEqual([
+      { text: "a - b", match: false },
+    ]);
+  });
+});

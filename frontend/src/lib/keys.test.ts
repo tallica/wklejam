@@ -1,0 +1,232 @@
+import { describe, expect, it } from "vitest";
+import { clamp, keyAction, reselect, type Key } from "./keys";
+
+function key(k: string, mods: Partial<Key> = {}): Key {
+  return {
+    key: k,
+    metaKey: false,
+    shiftKey: false,
+    ctrlKey: false,
+    altKey: false,
+    ...mods,
+  };
+}
+
+describe("keyAction", () => {
+  it("wraps the selection at both ends", () => {
+    expect(keyAction(key("ArrowLeft"), 0, 3)).toEqual({
+      kind: "select",
+      index: 2,
+    });
+    expect(keyAction(key("ArrowRight"), 2, 3)).toEqual({
+      kind: "select",
+      index: 0,
+    });
+    expect(keyAction(key("ArrowRight"), 0, 3)).toEqual({
+      kind: "select",
+      index: 1,
+    });
+  });
+
+  it("moves from a selection past the end as if it were on the last card", () => {
+    expect(keyAction(key("ArrowLeft"), 7, 3)).toEqual({
+      kind: "select",
+      index: 1,
+    });
+  });
+
+  it("picks the nth card with Cmd+n", () => {
+    expect(keyAction(key("3", { metaKey: true }), 0, 5)).toEqual({
+      kind: "choose",
+      index: 2,
+      paste: true,
+    });
+    expect(keyAction(key("1", { metaKey: true }), 4, 5)).toEqual({
+      kind: "choose",
+      index: 0,
+      paste: true,
+    });
+    expect(keyAction(key("6", { metaKey: true }), 0, 5)).toEqual({
+      kind: "none",
+    });
+    expect(keyAction(key("0", { metaKey: true }), 0, 5)).toEqual({
+      kind: "none",
+    });
+  });
+
+  it("chooses with Enter, copying only with Shift", () => {
+    expect(keyAction(key("Enter"), 1, 3)).toEqual({
+      kind: "choose",
+      index: 1,
+      paste: true,
+    });
+    expect(keyAction(key("Enter", { shiftKey: true }), 1, 3)).toEqual({
+      kind: "choose",
+      index: 1,
+      paste: false,
+    });
+  });
+
+  it("pins and deletes the selected card", () => {
+    expect(keyAction(key("p"), 1, 3)).toEqual({ kind: "pin", index: 1 });
+    expect(keyAction(key("Backspace"), 2, 3)).toEqual({
+      kind: "delete",
+      index: 2,
+    });
+    expect(keyAction(key("Delete"), 0, 3)).toEqual({
+      kind: "delete",
+      index: 0,
+    });
+  });
+
+  it("hides on Escape, even with no cards", () => {
+    expect(keyAction(key("Escape"), 0, 0)).toEqual({ kind: "hide" });
+  });
+
+  it("does nothing with no cards, or for other keys and chords", () => {
+    for (const k of [
+      key("ArrowRight"),
+      key("Enter"),
+      key("1", { metaKey: true }),
+    ]) {
+      expect(keyAction(k, 0, 0)).toEqual({ kind: "none" });
+    }
+    for (const k of [
+      key("x"),
+      key("p", { metaKey: true }),
+      key("Enter", { ctrlKey: true }),
+      key("1", { altKey: true }),
+    ]) {
+      expect(keyAction(k, 0, 3)).toEqual({ kind: "none" });
+    }
+  });
+});
+
+describe("keyAction with search", () => {
+  const typing = { focused: true, query: "ab" };
+
+  it("focuses the field on /, even with no cards, but not while typing in it", () => {
+    expect(keyAction(key("/"), 0, 3)).toEqual({ kind: "search" });
+    expect(keyAction(key("/"), 0, 0)).toEqual({ kind: "search" });
+    expect(keyAction(key("/", { metaKey: true }), 0, 3)).toEqual({
+      kind: "none",
+    });
+    expect(keyAction(key("/"), 0, 3, typing)).toEqual({ kind: "none" });
+  });
+
+  it("clears a non-empty search on Escape, then hides", () => {
+    expect(keyAction(key("Escape"), 0, 3, typing)).toEqual({
+      kind: "clear-search",
+    });
+    expect(keyAction(key("Escape"), 0, 0, typing)).toEqual({
+      kind: "clear-search",
+    });
+    expect(
+      keyAction(key("Escape"), 0, 3, { focused: true, query: "" }),
+    ).toEqual({
+      kind: "hide",
+    });
+    expect(keyAction(key("Escape"), 0, 3)).toEqual({ kind: "hide" });
+  });
+
+  it("leaves typing keys to the field, but still moves and chooses", () => {
+    for (const k of ["p", "Backspace", "Delete", "x"]) {
+      expect(keyAction(key(k), 1, 3, typing)).toEqual({ kind: "none" });
+    }
+    expect(keyAction(key("ArrowRight"), 0, 3, typing)).toEqual({
+      kind: "select",
+      index: 1,
+    });
+    expect(keyAction(key("Enter"), 1, 3, typing)).toEqual({
+      kind: "choose",
+      index: 1,
+      paste: true,
+    });
+  });
+});
+
+describe("keyAction with labels", () => {
+  it("switches the label filter on Tab, even with no cards", () => {
+    expect(keyAction(key("Tab"), 0, 3)).toEqual({ kind: "label-tab", step: 1 });
+    expect(keyAction(key("Tab", { shiftKey: true }), 0, 0)).toEqual({
+      kind: "label-tab",
+      step: -1,
+    });
+    expect(keyAction(key("Tab"), 0, 3, { focused: true, query: "a" })).toEqual({
+      kind: "label-tab",
+      step: 1,
+    });
+    expect(keyAction(key("Tab", { metaKey: true }), 0, 3)).toEqual({
+      kind: "none",
+    });
+  });
+
+  it("switches the label filter on ] and [, but not while typing", () => {
+    expect(keyAction(key("]"), 0, 0)).toEqual({ kind: "label-tab", step: 1 });
+    expect(keyAction(key("["), 0, 3)).toEqual({ kind: "label-tab", step: -1 });
+    expect(keyAction(key("]"), 0, 3, { focused: true, query: "" })).toEqual({
+      kind: "none",
+    });
+    expect(keyAction(key("[", { metaKey: true }), 0, 3)).toEqual({
+      kind: "none",
+    });
+  });
+
+  it("opens the picker on l for the selected card, but not while typing", () => {
+    expect(keyAction(key("l"), 2, 3)).toEqual({ kind: "labels", index: 2 });
+    expect(keyAction(key("l"), 0, 0)).toEqual({ kind: "none" });
+    expect(keyAction(key("l"), 0, 3, { focused: true, query: "" })).toEqual({
+      kind: "none",
+    });
+  });
+});
+
+describe("keyAction with snippets", () => {
+  it("opens the snippet form on s for the selected card, but not while typing", () => {
+    expect(keyAction(key("s"), 2, 3)).toEqual({ kind: "snippet", index: 2 });
+    expect(keyAction(key("s"), 0, 0)).toEqual({ kind: "none" });
+    expect(keyAction(key("s"), 0, 3, { focused: true, query: "" })).toEqual({
+      kind: "none",
+    });
+    expect(keyAction(key("s", { metaKey: true }), 0, 3)).toEqual({
+      kind: "none",
+    });
+  });
+});
+
+describe("leaving the search field", () => {
+  it("blurs on Down or Up, so the action keys apply to the result", () => {
+    const typing = { focused: true, query: "ab" };
+    expect(keyAction(key("ArrowDown"), 0, 3, typing)).toEqual({
+      kind: "leave-search",
+    });
+    expect(keyAction(key("ArrowUp"), 0, 0, typing)).toEqual({
+      kind: "leave-search",
+    });
+    expect(keyAction(key("ArrowDown"), 0, 3)).toEqual({ kind: "none" });
+    expect(keyAction(key("p"), 1, 3, { focused: false, query: "ab" })).toEqual({
+      kind: "pin",
+      index: 1,
+    });
+  });
+});
+
+describe("reselect", () => {
+  it("follows the card across a list that gained one in front", () => {
+    expect(reselect(["new", "a", "b"], "a", 0)).toBe(1);
+  });
+
+  it("falls back to the clamped index when the card is gone", () => {
+    expect(reselect(["a", "b"], "gone", 5)).toBe(1);
+    expect(reselect([], undefined, 2)).toBe(0);
+    expect(reselect(["a", "b"], undefined, 1)).toBe(1);
+  });
+});
+
+describe("clamp", () => {
+  it("keeps the selection on a card", () => {
+    expect(clamp(5, 3)).toBe(2);
+    expect(clamp(-1, 3)).toBe(0);
+    expect(clamp(2, 0)).toBe(0);
+  });
+});

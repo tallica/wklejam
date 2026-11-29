@@ -38,8 +38,28 @@ version, not after every fix.
 8. **Stop and ask** before pushing: `git push && git push origin vX.Y.Z`.
 
 Pushing the tag publishes the release: CI runs the checks on the tagged commit
-and, only if they all pass, GoReleaser creates the GitHub release with these
-notes.
+on a macOS runner and, only if they all pass, runs `make package` and creates
+the GitHub release with these notes. `make package` builds the same files
+locally, to try a release before tagging.
+
+## What a release holds
+
+- `wklejam_X.Y.Z_macos.zip`: `wklejam.app`, one universal binary for Apple
+  silicon and Intel, with LICENSE and THIRD_PARTY_NOTICES.md in its
+  `Contents/Resources/`.
+- `checksums.txt`: the zip's SHA-256.
+
+The app is ad-hoc signed, not signed with a Developer ID or notarized, so
+Gatekeeper blocks its first launch from a download. Either clear the quarantine
+flag once:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/wklejam.app
+```
+
+or try to open it, then choose Open Anyway in System Settings > Privacy &
+Security. On macOS 14 and earlier, Control-click the app and choose Open. Both
+paths are to verify with the first release.
 
 ## Downstream
 

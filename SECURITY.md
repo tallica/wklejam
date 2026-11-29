@@ -8,8 +8,21 @@
 > Review the code before running it in any security-sensitive or production
 > environment.
 
-<!-- What it can reach or change (credentials it holds, what it can write or
-delete), and how to give it no more than it needs. -->
+## Exposure
+
+wklejam reads everything copied in any app and keeps it, unencrypted, in
+`~/Library/Application Support/wklejam/`: text in the SQLite database
+`wklejam.db`, images as PNG files in `images/`. Anyone who can read that folder
+can read the history; deleted items keep no content.
+
+Items that password managers mark as concealed or transient are not recorded
+(the [capture policy](docs/ARCHITECTURE.md#capture)). An app that copies a
+secret without those marks is recorded like any other; use "Pause recording" in
+the menu bar item before copying one.
+
+Pasting needs Accessibility permission, which lets an app post key events to any
+app. wklejam uses it only to post Cmd+V after a card is chosen; without the
+grant it copies instead.
 
 ## Reporting a vulnerability
 

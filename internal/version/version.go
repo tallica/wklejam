@@ -1,5 +1,4 @@
-// Package version holds build metadata stamped in by the Makefile and
-// GoReleaser via -ldflags.
+// Package version holds build metadata stamped in by the Makefile via -ldflags.
 package version
 
 import "fmt"

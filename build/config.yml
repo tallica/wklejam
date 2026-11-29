@@ -1,0 +1,27 @@
+# Read by `wails3 dev`, which `make dev` runs.
+version: "3"
+
+dev_mode:
+  root_path: .
+  log_level: warn
+  debounce: 1000
+  ignore:
+    dir:
+      - .git
+      - node_modules
+      - frontend
+      - bin
+    file:
+      - .DS_Store
+      - "*_test.go"
+    watched_extension:
+      - "*.go"
+    git_ignore: true
+  executes:
+    - cmd: make dev-binary
+      type: blocking
+    - cmd: npm --prefix frontend run dev
+      type: background
+    - cmd: bin/wklejam-dev
+      type: primary
+      exit_policy: shutdown

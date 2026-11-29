@@ -1,0 +1,375 @@
+<script lang="ts">
+  import { onMount, tick } from "svelte";
+  import { Events } from "@wailsio/runtime";
+  import {
+    Items,
+    Labels,
+    Panel,
+    type Card,
+    type Label,
+  } from "../bindings/github.com/tallica/wklejam/internal/ui";
+  import CardView from "./lib/Card.svelte";
+  import Picker from "./lib/Picker.svelte";
+  import SnippetForm from "./lib/SnippetForm.svelte";
+  import { keyAction, reselect } from "./lib/keys";
+  import { cycle, dots } from "./lib/labels";
+  import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
+  import { isSnippet, snippetsTab } from "./lib/snippets";
+
+  const searchDelay = 80;
+
+  let cards: Card[] = $state([]);
+  let selected = $state(0);
+  let now = $state(Date.now());
+  let strip: HTMLElement | undefined = $state();
+  let pasteAllowed = $state(true);
+  let notice = $state("");
+  let query = $state("");
+  let shownQuery = $state(""); // the query the cards on show answer
+  let field: HTMLInputElement | undefined = $state();
+  let focused = $state(false);
+  let typing: ReturnType<typeof setTimeout> | undefined;
+  let latest = 0;
+  let labels: Label[] = $state([]);
+  let filter = $state(""); // the tab on show: empty is All, else snippetsTab or a label
+  let picking = $state(""); // the card whose labels the picker edits
+  const pickedCard = $derived(cards.find((c) => c.id === picking));
+  let saving = $state(""); // the card the snippet form edits
+  const savedCard = $derived(cards.find((c) => c.id === saving));
+
+  // load refreshes the cards; the selection stays on its card unless reset.
+  async function load(reset = false): Promise<void> {
+    const asked = query.trim();
+    const call = ++latest;
+    const label = filter === snippetsTab ? "" : filter;
+    const [found, known] = await Promise.all([
+      asked === "" ? Items.List(label, 0) : Items.Search(asked, label),
+      Labels.List(),
+    ]);
+    if (call !== latest) return; // a newer query is on its way
+    const was = cards[selected]?.id;
+    cards = filter === snippetsTab ? found.filter(isSnippet) : found;
+    labels = known;
+    shownQuery = asked;
+    selected = reset ? 0 : reselect(cards.map((c) => c.id), was, selected);
+    now = Date.now();
+  }
+
+  function onInput(): void {
+    clearTimeout(typing);
+    typing = setTimeout(() => {
+      load(true).catch(report);
+    }, searchDelay);
+  }
+
+  function resetSearch(): void {
+    clearTimeout(typing);
+    query = "";
+    field?.blur();
+  }
+
+  async function checkPaste(): Promise<void> {
+    pasteAllowed = await Panel.PasteAllowed();
+  }
+
+  function report(err: unknown): void {
+    console.error(err);
+  }
+
+  $effect(() => {
+    if (picking && !pickedCard) picking = ""; // the card left the list
+    if (saving && !savedCard) saving = "";
+  });
+
+  async function createLabel(name: string): Promise<void> {
+    const made = await Labels.Create(name);
+    await Labels.Assign(picking, [...(pickedCard?.labelIds ?? []), made.id]);
+    await load();
+  }
+
+  async function deleteLabel(id: string): Promise<void> {
+    await Labels.Delete(id);
+    if (filter === id) filter = "";
+    await load();
+  }
+
+  async function onKey(e: KeyboardEvent): Promise<void> {
+    if (picking || saving) return; // the picker or the form has the keys
+    const action = keyAction(e, selected, cards.length, { focused, query });
+    if (action.kind === "none") return;
+    e.preventDefault();
+    switch (action.kind) {
+      case "select":
+        selected = action.index;
+        break;
+      case "choose":
+        notice = "";
+        try {
+          notice = outcomeNotice(await Items.Choose(cards[action.index].id, action.paste));
+        } catch (err) {
+          notice = failureNotice(err);
+          throw err;
+        }
+        break;
+      case "pin":
+        await Items.SetPinned(cards[action.index].id, !cards[action.index].pinned);
+        await load();
+        break;
+      case "delete":
+        await Items.Delete(cards[action.index].id);
+        await load();
+        break;
+      case "labels":
+        picking = cards[action.index].id;
+        break;
+      case "snippet":
+        if (cards[action.index].kind === "text") saving = cards[action.index].id;
+        break;
+      case "label-tab":
+        filter = cycle(
+          [snippetsTab, ...labels.map((l) => l.id)],
+          filter,
+          action.step,
+        );
+        await load(true);
+        break;
+      case "search":
+        field?.focus();
+        break;
+      case "leave-search":
+        field?.blur();
+        break;
+      case "clear-search":
+        resetSearch();
+        await load();
+        break;
+      case "hide":
+        await Panel.Hide();
+        break;
+    }
+  }
+
+  $effect(() => {
+    const el = strip?.children[selected];
+    if (el) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+
+  onMount(() => {
+    load().catch(report);
+    checkPaste().catch(report);
+    const offShown = Events.On("panel:shown", () => {
+      picking = "";
+      saving = "";
+      resetSearch();
+      checkPaste().catch(report);
+      load(true)
+        .then(tick)
+        .then(() => strip?.scrollTo({ left: 0 }))
+        .catch(report);
+    });
+    const offChanged = Events.On("history:changed", () => {
+      load().catch(report);
+    });
+    return () => {
+      clearTimeout(typing);
+      offShown();
+      offChanged();
+    };
+  });
+</script>
+
+<svelte:window onkeydown={(e) => onKey(e).catch(report)} />
+
+<main>
+  {#if notice}
+    <p class="hint">{notice}</p>
+  {/if}
+  {#if !pasteAllowed}
+    <p class="hint">
+      Enter copies only. To paste, choose Allow pasting… in the menu bar item and turn on wklejam.
+    </p>
+  {/if}
+  <header class="bar">
+    <input
+      class="search"
+      type="text"
+      placeholder="Press / to search"
+      autocomplete="off"
+      spellcheck="false"
+      bind:this={field}
+      bind:value={query}
+      oninput={onInput}
+      onfocus={() => (focused = true)}
+      onblur={() => (focused = false)}
+    />
+    <nav class="tabs" aria-label="Labels">
+      <span class="tab" class:on={filter === ""}>All</span>
+      <span class="tab" class:on={filter === snippetsTab}>Snippets</span>
+      {#each labels as label (label.id)}
+        <span class="tab" class:on={filter === label.id}>
+          <span class="dot" style:background={label.color}></span>{label.name}
+        </span>
+      {/each}
+    </nav>
+  </header>
+  {#if cards.length === 0}
+    <p class="empty">
+      {emptyMessage(shownQuery, filter)}
+    </p>
+  {:else}
+    <div class="strip" role="listbox" aria-label="Clipboard history" bind:this={strip}>
+      {#each cards as card, i (card.id)}
+        <CardView {card} n={i + 1} selected={i === selected} {now} query={shownQuery} colors={dots(card.labelIds, labels)} />
+      {/each}
+    </div>
+  {/if}
+  {#if picking && pickedCard}
+    <Picker
+      {labels}
+      assigned={pickedCard.labelIds}
+      onassign={async (ids) => {
+        await Labels.Assign(picking, ids);
+        await load();
+      }}
+      oncreate={createLabel}
+      onrename={async (id, name) => {
+        await Labels.Rename(id, name);
+        await load();
+      }}
+      ondelete={deleteLabel}
+      onclose={() => (picking = "")}
+    />
+  {/if}
+  {#if saving && savedCard}
+    <SnippetForm
+      title={savedCard.title}
+      language={savedCard.language}
+      onsave={async (title, language) => {
+        await Items.SaveSnippet(saving, title, language);
+        saving = "";
+        await load();
+      }}
+      onclose={() => (saving = "")}
+    />
+  {/if}
+</main>
+
+<style>
+  :global(:root) {
+    --panel: rgba(30, 30, 32, 0.97);
+    --panel-solid: rgb(44, 44, 46);
+    --card: rgba(255, 255, 255, 0.08);
+    --text: #f2f2f2;
+    --muted: rgba(242, 242, 242, 0.55);
+    --accent: #4c9bff;
+    --mark: rgba(76, 155, 255, 0.4);
+    --sans: -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :global(:root) {
+      --panel: rgba(246, 246, 248, 0.97);
+      --panel-solid: rgb(255, 255, 255);
+      --card: rgba(0, 0, 0, 0.05);
+      --text: #1d1d1f;
+      --muted: rgba(29, 29, 31, 0.55);
+      --accent: #0a64d8;
+      --mark: rgba(10, 100, 216, 0.25);
+    }
+  }
+  :global(html),
+  :global(body) {
+    margin: 0;
+    height: 100%;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--sans);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  :global(#app) {
+    height: 100%;
+  }
+  main {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    padding: 12px;
+    background: var(--panel);
+    border-radius: 14px 14px 0 0;
+  }
+  .strip {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    gap: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .search {
+    box-sizing: border-box;
+    flex: none;
+    width: 220px;
+    padding: 3px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    outline: none;
+    background: var(--card);
+    color: var(--text);
+    font: 12px var(--sans);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .search:focus {
+    border-color: var(--accent);
+  }
+  .tabs {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .tab.on {
+    background: var(--card);
+    color: var(--text);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .empty {
+    margin: 0;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+  }
+</style>
