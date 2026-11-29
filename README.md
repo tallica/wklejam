@@ -49,7 +49,7 @@ card pastes it into the app you were in.
 | Tab           | Next tab (All, Snippets, then each label); Shift+Tab back |
 | `]` / `[`     | Next / previous tab, like Tab and Shift+Tab               |
 | Delete        | Delete the selected card                                  |
-| Esc           | Clear the search if it has text, else hide the panel      |
+| Esc           | Leave and clear the search if it is active, else hide     |
 
 Labels group cards: the tabs above the strip show All or the cards under one
 label. In the picker, Up and Down move, Enter toggles the label under the cursor

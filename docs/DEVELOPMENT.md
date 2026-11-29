@@ -83,10 +83,10 @@ Before a release, with `make run`:
 9. Press `/` and type the start of a word from a card: only matching cards
    remain, with the match marked, and the field takes the keys (`p` types a
    letter). Left and Right still move, Enter pastes the selected result, Down
-   leaves the field so `p` pins the result, and Esc clears the search before the
-   next Esc hides the panel. A copy made while the panel is open does not move
-   the selection off its card. The search is empty the next time the panel
-   opens.
+   leaves the field so `p` pins the result, and Esc clears and leaves the field,
+   even when it is empty, before the next Esc hides the panel. A copy made while
+   the panel is open does not move the selection off its card. The search is
+   empty the next time the panel opens.
 10. Press `l` on a card, type a name and press Enter: the label is added to the
     card and shows as a dot on it and as a tab. Try each label key in
     [README.md](../README.md#usage); the panel opens with the picker closed.

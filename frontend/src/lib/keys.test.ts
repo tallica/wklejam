@@ -114,7 +114,7 @@ describe("keyAction with search", () => {
     expect(keyAction(key("/"), 0, 3, typing)).toEqual({ kind: "none" });
   });
 
-  it("clears a non-empty search on Escape, then hides", () => {
+  it("leaves the field on Escape, clearing it, then hides", () => {
     expect(keyAction(key("Escape"), 0, 3, typing)).toEqual({
       kind: "clear-search",
     });
@@ -124,7 +124,12 @@ describe("keyAction with search", () => {
     expect(
       keyAction(key("Escape"), 0, 3, { focused: true, query: "" }),
     ).toEqual({
-      kind: "hide",
+      kind: "clear-search",
+    });
+    expect(
+      keyAction(key("Escape"), 0, 3, { focused: false, query: "ab" }),
+    ).toEqual({
+      kind: "clear-search",
     });
     expect(keyAction(key("Escape"), 0, 3)).toEqual({ kind: "hide" });
   });

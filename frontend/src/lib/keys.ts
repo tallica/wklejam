@@ -56,7 +56,7 @@ export function keyAction(
   search: Search = idle,
 ): Action {
   if (k.key === "Escape") {
-    return search.focused && search.query !== ""
+    return search.focused || search.query !== ""
       ? { kind: "clear-search" }
       : { kind: "hide" };
   }
