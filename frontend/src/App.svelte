@@ -21,6 +21,7 @@
 
   let cards: Card[] = $state([]);
   let selected = $state(0);
+  let manual = false; // the user moved the selection, so a reopen keeps it
   let now = $state(Date.now());
   let strip: HTMLElement | undefined = $state();
   let pasteAllowed = $state(true);
@@ -55,6 +56,7 @@
     labels = known;
     shownQuery = asked;
     selected = reset ? 0 : reselect(cards.map((c) => c.id), was, selected);
+    if (reset) manual = false;
     now = Date.now();
   }
 
@@ -102,6 +104,7 @@
 
   async function choose(index: number, paste: boolean): Promise<void> {
     notice = "";
+    manual = false;
     try {
       notice = outcomeNotice(await Items.Choose(cards[index].id, paste));
     } catch (err) {
@@ -128,6 +131,11 @@
     switch (action.kind) {
       case "select":
         selected = action.index;
+        manual = true;
+        break;
+      case "first":
+        selected = 0;
+        manual = false;
         break;
       case "choose":
         await choose(action.index, action.paste);
@@ -190,7 +198,7 @@
       startup = "";
       checkPaste().catch(report);
       takeNotice().catch(report);
-      load()
+      load(!manual)
         .then(tick)
         .then(() => strip?.children[selected]?.scrollIntoView({ inline: "nearest" }))
         .catch(report);
@@ -278,7 +286,10 @@
           {now}
           query={shownQuery}
           colors={dots(card.labelIds, labels)}
-          onselect={() => (selected = i)}
+          onselect={() => {
+            selected = i;
+            manual = true;
+          }}
           onchoose={(paste) => choose(i, paste).catch(report)}
           onopen={() => Items.Open(card.id).catch(report)}
         />

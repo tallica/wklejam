@@ -18,8 +18,8 @@ get an entry.
 - Records text and images copied in any app, keeping the last 1,000;
   password-manager items are skipped.
 - Cmd+Shift+V opens a panel of clipboard history cards along the bottom of the
-  screen; arrow keys move between cards, and it reopens on the card last
-  selected. Esc goes back to the first card before it hides the panel.
+  screen; arrow keys move between cards, and it reopens on a card you selected,
+  else on the newest. Esc goes back to the first card before it hides the panel.
 - Enter pastes the chosen card into the app you were in; Shift+Enter only
   copies. Pasting needs Accessibility permission.
 - Press / in the panel to search history.

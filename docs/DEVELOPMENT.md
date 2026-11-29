@@ -89,7 +89,9 @@ Before a release, with `make run`:
    selection off its card. The search is empty and unfocused the next time the
    panel opens, the first time after launch included. Select the third card,
    hide the panel with Cmd+Shift+V and open it again: the third card is still
-   selected and in view.
+   selected and in view. Press Esc, hide the panel, copy something and open it
+   again: the new copy is first and selected. Open, hide, copy and open again
+   without moving the selection: the new copy is selected.
 10. Press `l` on a card, type a name and press Enter: the label is added to the
     card and shows as a dot on it and as a tab. Try each label key in
     [README.md](../README.md#usage); the panel opens with the picker closed.

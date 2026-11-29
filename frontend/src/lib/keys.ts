@@ -11,6 +11,7 @@ export interface Key {
 
 export type Action =
   | { kind: "select"; index: number }
+  | { kind: "first" }
   | { kind: "choose"; index: number; paste: boolean }
   | { kind: "pin"; index: number }
   | { kind: "labels"; index: number }
@@ -58,9 +59,7 @@ export function keyAction(
 ): Action {
   if (k.key === "Escape") {
     if (search.focused || search.query !== "") return { kind: "clear-search" };
-    return selected > 0 && count > 0
-      ? { kind: "select", index: 0 }
-      : { kind: "hide" };
+    return selected > 0 && count > 0 ? { kind: "first" } : { kind: "hide" };
   }
   if (
     k.key === "/" &&

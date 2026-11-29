@@ -93,7 +93,9 @@ needs no Accessibility permission.
    is wklejam itself. The panel is sized to the full width of the work area of
    the screen under the pointer, 280 pt high along its bottom edge (above the
    Dock), shown, made key, and `panel:shown` tells the frontend to reload the
-   cards, keeping the selection on the card it was on when the panel hid.
+   cards. A selection the user moved stays on its card; otherwise, or after Esc
+   took it back to the first card or a card was chosen, the first card is
+   selected.
 2. **Choose.** `Items.Choose` writes the item to the pasteboard through
    `Watcher.OwnWrite` and hides the panel. To paste, it brings the remembered
    app back to the front, waits briefly (`pasteDelay`, to verify) for it to take
