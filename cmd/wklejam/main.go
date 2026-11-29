@@ -53,12 +53,17 @@ func run() error {
 	}
 	dir = filepath.Join(dir, "wklejam")
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	// The image middleware reads through the store, so it opens before the app.
+	db, err := openStore(context.Background(), dir)
+	if err != nil {
+		return err
+	}
 	app := application.New(application.Options{
 		Name:        "wklejam",
 		Description: "Clipboard manager",
 		Assets: application.AssetOptions{
 			Handler:    application.AssetFileServerFS(assets),
-			Middleware: ui.Images(store.ImagesDir(dir)),
+			Middleware: ui.Images(db),
 		},
 		Mac: application.MacOptions{
 			ActivationPolicy: application.ActivationPolicyAccessory,
@@ -68,12 +73,7 @@ func run() error {
 	paster := &paste.Paster{}
 	panel := ui.NewPanel(app, paster)
 	if err := app.GlobalShortcut.Register(ui.Shortcut, panel.Toggle); err != nil {
-		return err
-	}
-
-	db, err := openStore(ctx, dir)
-	if err != nil {
-		return err
+		return errors.Join(err, db.Close())
 	}
 	if _, err := db.Purge(ctx, tombstoneAge); err != nil {
 		log.Error("purge deleted items", "err", err)

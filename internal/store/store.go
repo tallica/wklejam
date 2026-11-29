@@ -4,6 +4,7 @@ package store
 
 import (
 	"context"
+	"crypto/cipher"
 	"database/sql"
 	"embed"
 	"encoding/hex"
@@ -42,6 +43,7 @@ type Store struct {
 	db      *sql.DB
 	dir     string
 	hashKey []byte
+	images  cipher.AEAD
 	now     func() time.Time
 }
 
@@ -55,16 +57,24 @@ func Open(ctx context.Context, dir string, key []byte) (*Store, error) {
 	if len(key) != KeySize {
 		return nil, fmt.Errorf("database key is %d bytes, want %d", len(key), KeySize)
 	}
-	hashKey, err := subkey(key, hashInfo)
-	if err != nil {
-		return nil, err
-	}
-	return open(ctx, dir, key, hashKey)
+	return open(ctx, dir, key, key)
 }
 
 // open opens the database in dir, encrypted when key is set and plaintext when
-// it is nil.
-func open(ctx context.Context, dir string, key, hashKey []byte) (*Store, error) {
+// it is nil. The hash and image subkeys come from master.
+func open(ctx context.Context, dir string, key, master []byte) (*Store, error) {
+	hashKey, err := subkey(master, hashInfo)
+	if err != nil {
+		return nil, err
+	}
+	imageKey, err := subkey(master, imageInfo)
+	if err != nil {
+		return nil, err
+	}
+	images, err := imageCipher(imageKey)
+	if err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
@@ -75,7 +85,7 @@ func open(ctx context.Context, dir string, key, hashKey []byte) (*Store, error) 
 	// One connection: SQLite has one writer anyway, and the pragmas are per
 	// connection.
 	db.SetMaxOpenConns(1)
-	s := &Store{db: db, dir: dir, hashKey: hashKey, now: time.Now}
+	s := &Store{db: db, dir: dir, hashKey: hashKey, images: images, now: time.Now}
 	if err := s.setUp(ctx); err != nil {
 		return nil, errors.Join(err, db.Close())
 	}
@@ -88,7 +98,11 @@ func (s *Store) setUp(ctx context.Context) error {
 	if err := s.canary(ctx, "PRAGMA user_version"); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(ImagesDir(s.dir), 0o700); err != nil {
+	images := filepath.Join(s.dir, imagesDir)
+	if err := os.MkdirAll(images, 0o700); err != nil {
+		return err
+	}
+	if err := removeTemps(images); err != nil {
 		return err
 	}
 	if err := s.migrate(ctx); err != nil {
@@ -144,9 +158,6 @@ func connect(key []byte) func(*sqlite3.Conn) error {
 }
 
 func (s *Store) Close() error { return s.db.Close() }
-
-// ImagesDir is where a store opened on dir keeps its image files.
-func ImagesDir(dir string) string { return filepath.Join(dir, imagesDir) }
 
 // migrate applies each migrations/NNN_*.sql above PRAGMA user_version, in
 // order, each in its own transaction.

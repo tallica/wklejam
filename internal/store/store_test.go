@@ -197,14 +197,25 @@ func TestUpsertRejectsEmptyAndUnknown(t *testing.T) {
 }
 
 func TestImageFile(t *testing.T) {
-	s, _ := openTest(t, t.TempDir())
+	dir := t.TempDir()
+	s, _ := openTest(t, dir)
 	png := []byte("\x89PNG fake")
 	it, err := s.UpsertItem(t.Context(), Clip{Kind: KindImage, PNG: png, Width: 2, Height: 3})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := os.ReadFile(it.ImagePath); err != nil || !bytes.Equal(got, png) {
-		t.Fatalf("image file = %q, %v", got, err)
+	if it.ImageName != it.ID+".bin" {
+		t.Errorf("ImageName = %q, want %s.bin", it.ImageName, it.ID)
+	}
+	if got, err := s.ReadImage(t.Context(), it.ImageName); err != nil || !bytes.Equal(got, png) {
+		t.Fatalf("ReadImage = %q, %v", got, err)
+	}
+	path := filepath.Join(dir, imagesDir, it.ImageName)
+	if raw, err := os.ReadFile(path); err != nil || bytes.Contains(raw, png) {
+		t.Errorf("image file holds the PNG in the clear, or is missing: %v", err)
+	}
+	if names := imageFiles(t, dir); !slices.Equal(names, []string{it.ImageName}) {
+		t.Errorf("images folder = %q, want only %s", names, it.ImageName)
 	}
 	if it.Width != 2 || it.Height != 3 || it.Kind != KindImage {
 		t.Errorf("item = %+v", it)
@@ -216,8 +227,11 @@ func TestImageFile(t *testing.T) {
 	if err := s.SoftDelete(t.Context(), it.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(it.ImagePath); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("image file after delete: %v", err)
+	}
+	if _, err := s.ReadImage(t.Context(), it.ImageName); !errors.Is(err, ErrNotFound) {
+		t.Errorf("ReadImage after delete: err = %v, want ErrNotFound", err)
 	}
 	if _, err := s.Get(t.Context(), it.ID); !errors.Is(err, ErrNotFound) {
 		t.Errorf("Get after delete: err = %v, want ErrNotFound", err)
@@ -371,6 +385,19 @@ func TestPrune(t *testing.T) {
 	}
 }
 
+func imageFiles(t *testing.T, dir string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(filepath.Join(dir, imagesDir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := make([]string, 0, len(entries))
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	return names
+}
+
 // lockImages makes the images directory refuse removals until cleanup.
 func lockImages(t *testing.T, dir string) {
 	t.Helper()
@@ -392,7 +419,7 @@ func TestSoftDeleteKeepsItemWhenImageStays(t *testing.T) {
 	if err := s.SoftDelete(t.Context(), it.ID); err == nil {
 		t.Fatal("SoftDelete succeeded with an unremovable image")
 	}
-	if got, err := s.Get(t.Context(), it.ID); err != nil || got.ImagePath != it.ImagePath {
+	if got, err := s.Get(t.Context(), it.ID); err != nil || got.ImageName != it.ImageName {
 		t.Fatalf("after failed delete: %+v, %v; want the item whole", got, err)
 	}
 	if err := os.Chmod(filepath.Join(dir, imagesDir), 0o700); err != nil {

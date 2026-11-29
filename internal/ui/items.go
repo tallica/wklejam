@@ -7,8 +7,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 	"unicode"
@@ -34,6 +32,7 @@ type Store interface {
 	SoftDelete(ctx context.Context, id string) error
 	SetPinned(ctx context.Context, id string, pinned bool) error
 	SaveSnippet(ctx context.Context, id, title, language string) error
+	ImageReader
 }
 
 // Board writes the pasteboard; each write returns the change count after it.
@@ -147,7 +146,7 @@ func (i *Items) Choose(ctx context.Context, id string, paste bool) (Outcome, err
 	}
 	write := func() (int, error) { return i.board.WriteText(it.Text) }
 	if it.Kind == store.KindImage {
-		data, err := os.ReadFile(it.ImagePath)
+		data, err := i.store.ReadImage(ctx, it.ImageName)
 		if err != nil {
 			return "", err
 		}
@@ -248,8 +247,8 @@ func card(it store.Item) Card {
 		Title: it.Title, Language: it.Language, Pinned: it.Pinned,
 		LabelIDs: append([]string{}, it.LabelIDs...), UsedAt: it.UsedAt.UnixMilli(),
 	}
-	if it.ImagePath != "" {
-		c.Image = imagesPrefix + filepath.Base(it.ImagePath)
+	if it.ImageName != "" {
+		c.Image = imageURLPath(it.ImageName)
 	}
 	return c
 }
