@@ -17,9 +17,9 @@ not work. An idea that needs more than a paragraph gets its own file in
       ([architecture](docs/ARCHITECTURE.md))
 - [ ] **Settings window** — change `history.limit`, the shortcut and launch at
       login without `sqlite3`
-- [ ] **Configurable global shortcut** — for apps that bind Cmd+Shift+V
-      themselves; whether the hot key wins over them is to verify (manual check
-      7 in [DEVELOPMENT.md](docs/DEVELOPMENT.md))
+- [ ] **Configurable global shortcut** — the hot key wins over apps that bind
+      Cmd+Shift+V themselves, so a browser's paste without formatting is out of
+      reach while wklejam runs
 - [ ] **Paste on keyboard layouts that move V** — the posted Cmd+V may press the
       wrong key on Dvorak and similar, to verify
 - [ ] **Mouse on cards** — click to choose, scroll the strip; keys only today
