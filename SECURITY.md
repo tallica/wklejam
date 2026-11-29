@@ -10,10 +10,33 @@
 
 ## Exposure
 
-wklejam reads everything copied in any app and keeps it, unencrypted, in
-`~/Library/Application Support/wklejam/`: text in the SQLite database
-`wklejam.db`, images as PNG files in `images/`. Anyone who can read that folder
-can read the history; deleted items keep no content.
+wklejam reads everything copied in any app and keeps it in
+`~/Library/Application Support/wklejam/`, encrypted:
+
+- the SQLite database `wklejam.db`, with its search index and journals, is
+  encrypted as a whole (Adiantum, through `ncruces/go-sqlite3`), and freed pages
+  are zeroed, so deleted text does not linger in the file;
+- each image in `images/` is sealed with AES-256-GCM;
+- the hash that spots a repeated copy is keyed, so a guessed text cannot be
+  checked against a copy of the folder.
+
+The key is a random 32-byte generic password in the login Keychain (service
+`wklejam`, account `database`), never stored in the folder. A copy of the folder
+on a backup disk or a sync service is unreadable without it. wklejam is ad-hoc
+signed, so macOS cannot tell a new build from another app: after each update it
+asks once whether wklejam may use the key (to verify). Deny makes wklejam quit
+without changing any file.
+
+Encryption does not protect the history from code running as the same user,
+which can ask the Keychain for the key as wklejam does, nor on an unlocked,
+running Mac; FileVault is what covers a Mac that is off.
+
+A history the key does not open is set aside, not deleted, and a new one starts
+([runbooks/history-set-aside.md](docs/runbooks/history-set-aside.md)): one whose
+key is lost, or one kept unencrypted by a build before encryption. An
+unencrypted history set aside stays readable on disk until its files are
+deleted, and deleting only unlinks them: APFS has no secure erase, and Time
+Machine snapshots and backups keep their copies.
 
 Items that password managers mark as concealed or transient are not recorded
 (the [capture policy](docs/ARCHITECTURE.md#capture)). An app that copies a

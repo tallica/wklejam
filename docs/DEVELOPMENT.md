@@ -101,6 +101,19 @@ Before a release, with `make run`:
     Double-click it: it pastes, and Shift+double-click copies without pasting. A
     mouse wheel scrolls the strip sideways, a trackpad swipe still does, and
     clicking a tab shows it without taking Enter away from the cards.
+13. Back up `~/Library/Application Support/wklejam/` first. Launched over a
+    history from a build before encryption, wklejam sets it aside byte for byte,
+    as [runbooks/history-set-aside.md](runbooks/history-set-aside.md) describes,
+    and starts an empty one: once something is copied,
+    `strings wklejam.db | grep <a copied word>` finds nothing and `images/`
+    holds only `.bin` files.
+14. After `make build`, the first launch asks once for Keychain access; Always
+    Allow, and the next launch of the same build does not ask. Deny instead:
+    wklejam quits and the data folder is unchanged.
+15. Delete the `wklejam` item in Keychain Access and launch: the history is set
+    aside as [runbooks/history-set-aside.md](runbooks/history-set-aside.md)
+    describes, the panel shows its notice the first time it opens and not after,
+    and new copies are recorded.
 
 ## Go targets
 

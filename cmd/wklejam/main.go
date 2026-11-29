@@ -54,9 +54,14 @@ func run() error {
 	dir = filepath.Join(dir, "wklejam")
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	// The image middleware reads through the store, so it opens before the app.
-	db, err := openStore(context.Background(), dir)
+	db, setAside, err := openStore(context.Background(), dir)
 	if err != nil {
 		return err
+	}
+	var notice string
+	if setAside {
+		log.Warn("the history could not be decrypted and was set aside", "dir", dir)
+		notice = "The history could not be decrypted and was set aside; a new one has started."
 	}
 	app := application.New(application.Options{
 		Name:        "wklejam",
@@ -71,7 +76,7 @@ func run() error {
 	})
 	ctx := app.Context()
 	paster := &paste.Paster{}
-	panel := ui.NewPanel(app, paster)
+	panel := ui.NewPanel(app, paster, notice)
 	if err := app.GlobalShortcut.Register(ui.Shortcut, panel.Toggle); err != nil {
 		return errors.Join(err, db.Close())
 	}
@@ -104,38 +109,13 @@ func run() error {
 	return errors.Join(app.Run(), closeStore())
 }
 
-// openStore resolves the database key and opens the history in dir. Until
-// conversion and setting aside exist, those cases quit and leave the folder as
-// it is.
-func openStore(ctx context.Context, dir string) (*store.Store, error) {
+// openStore resolves the database key and opens the history in dir.
+func openStore(ctx context.Context, dir string) (db *store.Store, setAside bool, err error) {
 	p, err := store.Prepare(ctx, dir, keystore.Login{})
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	switch p.Action {
-	case store.OpenFresh, store.OpenExisting:
-	case store.Convert:
-		return nil, fmt.Errorf(
-			"the history in %s is not encrypted and this build cannot convert it; the folder was left as it was",
-			dir,
-		)
-	case store.SetAside:
-		return nil, fmt.Errorf(
-			"the history in %s needs a key the Keychain no longer has and this build cannot set it aside; the folder was left as it was",
-			dir,
-		)
-	default:
-		return nil, fmt.Errorf("unknown startup action %d", p.Action)
-	}
-	db, err := store.Open(ctx, dir, p.Key)
-	if errors.Is(err, store.ErrWrongKey) {
-		return nil, fmt.Errorf(
-			"the Keychain's key does not open the history in %s; the folder was left as it was: %w",
-			dir,
-			err,
-		)
-	}
-	return db, err
+	return store.Start(ctx, dir, p)
 }
 
 func addTray(app *application.App, panel *ui.Panel, paster *paste.Paster, watcher *history.Watcher, log *slog.Logger) {

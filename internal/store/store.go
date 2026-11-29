@@ -78,7 +78,13 @@ func open(ctx context.Context, dir string, key, master []byte) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	db, err := driver.Open(dsn(filepath.Join(dir, dbName), key), connect(key))
+	path := filepath.Join(dir, dbName)
+	if key != nil {
+		if err := checkKey(ctx, path, key); err != nil {
+			return nil, err
+		}
+	}
+	db, err := driver.Open(dsn(path, key), connect(key))
 	if err != nil {
 		return nil, err
 	}
@@ -90,6 +96,27 @@ func open(ctx context.Context, dir string, key, master []byte) (*Store, error) {
 		return nil, errors.Join(err, db.Close())
 	}
 	return s, nil
+}
+
+// checkKey opens the file immutable: a read-write connection that cannot
+// decrypt the -wal truncates it on close.
+func checkKey(ctx context.Context, path string, key []byte) error {
+	found, err := hasHistory(path)
+	if err != nil || !found {
+		return err
+	}
+	db, err := driver.Open(dsn(path, key, "immutable=1"), func(c *sqlite3.Conn) error {
+		return c.Exec(hexkey(key))
+	})
+	if err != nil {
+		return err
+	}
+	var n int
+	err = db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&n)
+	if errors.Is(err, sqlite3.NOTADB) {
+		err = fmt.Errorf("%w: %w", ErrWrongKey, err)
+	}
+	return errors.Join(err, db.Close())
 }
 
 func (s *Store) setUp(ctx context.Context) error {
@@ -122,10 +149,14 @@ func (s *Store) canary(ctx context.Context, query string) error {
 
 // dsn is the driver's URI for the database at path, through the encrypting
 // VFS when there is a key.
-func dsn(path string, key []byte) string {
-	var q url.Values
+func dsn(path string, key []byte, params ...string) string {
+	q := url.Values{}
 	if key != nil {
-		q = url.Values{"vfs": {"adiantum"}}
+		q.Set("vfs", "adiantum")
+	}
+	for _, p := range params {
+		name, value, _ := strings.Cut(p, "=")
+		q.Set(name, value)
 	}
 	return (&url.URL{Scheme: "file", Path: path, RawQuery: q.Encode()}).String()
 }
@@ -137,18 +168,18 @@ func dsn(path string, key []byte) string {
 // disk, where the VFS would encrypt them with random keys.
 func connect(key []byte) func(*sqlite3.Conn) error {
 	pragmas := []string{
-		"busy_timeout = 5000",
-		"journal_mode = WAL",
-		"foreign_keys = 1",
-		"secure_delete = 1",
-		"temp_store = memory",
+		"PRAGMA busy_timeout = 5000",
+		"PRAGMA journal_mode = WAL",
+		"PRAGMA foreign_keys = 1",
+		"PRAGMA secure_delete = 1",
+		"PRAGMA temp_store = memory",
 	}
 	if key != nil {
-		pragmas = slices.Insert(pragmas, 0, "hexkey = '"+hex.EncodeToString(key)+"'")
+		pragmas = slices.Insert(pragmas, 0, hexkey(key))
 	}
 	return func(c *sqlite3.Conn) error {
 		for _, p := range pragmas {
-			if err := c.Exec("PRAGMA " + p); err != nil {
+			if err := c.Exec(p); err != nil {
 				return err
 			}
 		}
@@ -156,6 +187,8 @@ func connect(key []byte) func(*sqlite3.Conn) error {
 		return fts5.Register(c)
 	}
 }
+
+func hexkey(key []byte) string { return "PRAGMA hexkey = '" + hex.EncodeToString(key) + "'" }
 
 func (s *Store) Close() error { return s.db.Close() }
 

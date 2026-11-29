@@ -9,17 +9,49 @@ by itself. Setup and commands are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Components
 
-| Package               | Job                                                                                                    | Depends on                                                |
-| --------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| `internal/store`      | Items, labels and settings in SQLite; FTS5 search over text and titles; pruning and purging of deletes | `ncruces/go-sqlite3` (pure Go, wasm), `internal/keystore` |
-| `internal/history`    | The watcher loop and capture policy: what is recorded, pause, own-write suppression                    | `internal/store`                                          |
-| `internal/pasteboard` | The macOS general pasteboard: change count, types, text, PNG, the app in front                         | AppKit (cgo, darwin only)                                 |
-| `internal/cursor`     | Where the mouse pointer is, to pick the screen the panel opens on                                      | AppKit (cgo, darwin only)                                 |
-| `internal/paste`      | The app in front when the panel opens; bringing it back and posting Cmd+V into it                      | AppKit, Accessibility (cgo, darwin only)                  |
-| `internal/keystore`   | The database key in the login Keychain; a refused prompt never reads as a missing key                  | Security (cgo, darwin only)                               |
-| `internal/ui`         | The panel window and the services its frontend calls; serves image files to the cards                  | Wails, `internal/store`                                   |
+| Package               | Job                                                                                                 | Depends on                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `internal/store`      | Items, labels and settings in encrypted SQLite; sealed image files; FTS5 search; pruning; set-aside | `ncruces/go-sqlite3` (pure Go, wasm), `internal/keystore` |
+| `internal/history`    | The watcher loop and capture policy: what is recorded, pause, own-write suppression                 | `internal/store`                                          |
+| `internal/pasteboard` | The macOS general pasteboard: change count, types, text, PNG, the app in front                      | AppKit (cgo, darwin only)                                 |
+| `internal/cursor`     | Where the mouse pointer is, to pick the screen the panel opens on                                   | AppKit (cgo, darwin only)                                 |
+| `internal/paste`      | The app in front when the panel opens; bringing it back and posting Cmd+V into it                   | AppKit, Accessibility (cgo, darwin only)                  |
+| `internal/keystore`   | The database key in the login Keychain; a refused prompt never reads as a missing key               | Security (cgo, darwin only)                               |
+| `internal/ui`         | The panel window and the services its frontend calls; serves image files to the cards               | Wails, `internal/store`                                   |
 
 ## Key flows
+
+### Startup
+
+Before the app is built, `store.Prepare` checks whether `wklejam.db` holds
+anything and reads the key from the Keychain, and decides what to do; it changes
+no file. A missing or empty file counts as none, and any other file as existing,
+whatever its bytes: one the key does not decrypt, such as a plaintext history
+from a build before encryption, is found out when it is opened.
+
+| Database file | Key in the Keychain | Action                                           |
+| ------------- | ------------------- | ------------------------------------------------ |
+| none          | found or not found  | store a new key if needed, open a fresh history  |
+| existing      | found               | open; if the key does not decrypt it, set aside  |
+| existing      | not found           | store a new key, set aside, open a fresh history |
+| any           | refused or an error | quit with the error; no file or key is changed   |
+
+A Keychain item that is not 32 bytes is an error too, never replaced. Only
+`errSecItemNotFound` reads as a missing key.
+
+`store.Start` then acts on the decision:
+
+1. **Open.** The key is first checked through an immutable connection, which
+   writes nothing: a read-write connection that cannot decrypt the `-wal`
+   truncates it on close. A key that does not decrypt the file is `ErrWrongKey`.
+2. **Set aside.** `wklejam.db` becomes
+   `wklejam.db.unreadable-<YYYYMMDD-HHMMSS>`, its `-wal`, `-shm` and `-journal`
+   follow under that name with their suffix, and `images/` becomes
+   `images.unreadable-<YYYYMMDD-HHMMSS>`, since the new key reads neither. The
+   database files are hard-linked under the new names before the old names are
+   removed, journals first, so a crash never parts the database from its
+   journal. A fresh history is opened, and the panel shows a notice the first
+   time it opens.
 
 ### Capture
 
@@ -76,15 +108,23 @@ needs no Accessibility permission.
    key status, as it does on a click in another app.
 
 Cards carry a text preview of their first lines, not the whole text, and image
-cards a `/images/<id>.png` URL, served from the store's images folder by an
-asset server middleware.
+cards a `/images/<id>.png` URL, which an asset server middleware answers with
+the PNG the store decrypts from `images/<id>.bin`.
 
 ## Invariants
 
 - **One data directory.** The database `wklejam.db` and the `images/` folder of
-  PNG files it points at live together in the directory `store.Open` is given,
-  meant to be `~/Library/Application Support/wklejam/` for the app. Image
+  sealed image files it points at live together in the directory `store.Open` is
+  given, meant to be `~/Library/Application Support/wklejam/` for the app. Image
   content is never stored in the database.
+- **Nothing is written in plaintext.** The database and its journals go through
+  the encrypting VFS with the key from the Keychain, temporary tables stay in
+  memory, and each image file is AES-256-GCM with its file name as associated
+  data, so a file moved to another item's name does not decrypt. Images are
+  written under a temporary name, synced and renamed.
+- **An unreadable history is kept.** It is set aside byte for byte, never
+  deleted or overwritten; only the set-aside decision and `ErrWrongKey` lead
+  there, never a refused Keychain prompt or an I/O error.
 - **Schema versions are migrations.** `internal/store/migrations/NNN_*.sql` run
   in order, each in a transaction that sets `PRAGMA user_version` to its number.
   A file once released is never edited; a change is a new file. The store

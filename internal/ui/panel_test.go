@@ -25,3 +25,13 @@ func TestBounds(t *testing.T) {
 		}
 	}
 }
+
+func TestNoticeIsShownOnce(t *testing.T) {
+	p := &Panel{notice: "set aside"}
+	if got := p.Notice(); got != "set aside" {
+		t.Errorf("first Notice = %q", got)
+	}
+	if got := p.Notice(); got != "" {
+		t.Errorf("second Notice = %q, want empty", got)
+	}
+}

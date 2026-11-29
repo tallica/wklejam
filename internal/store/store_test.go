@@ -718,6 +718,27 @@ func TestOpenWithWrongKey(t *testing.T) {
 	}
 }
 
+func TestOpenWithWrongKeyKeepsTheWAL(t *testing.T) {
+	dir := t.TempDir()
+	s, _ := openTest(t, dir)
+	addText(t, s, "only in the WAL")
+	// Read while open, so the last write is in the -wal, as after a crash.
+	before := snapshot(t, dir)
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	writeSnapshot(t, before)
+	if len(before[filepath.Join(dir, dbName+"-wal")]) == 0 {
+		t.Fatal("no WAL to keep")
+	}
+	if _, err := Open(t.Context(), dir, bytes.Repeat([]byte{0x24}, KeySize)); !errors.Is(err, ErrWrongKey) {
+		t.Fatalf("Open with another key: %v, want ErrWrongKey", err)
+	}
+	if after := snapshot(t, dir); !maps.Equal(before, after) {
+		t.Error("files changed")
+	}
+}
+
 func TestOpenFailureOtherThanTheKeyIsNotWrongKey(t *testing.T) {
 	dir := t.TempDir()
 	// A directory in place of the database fails to open, for a reason that

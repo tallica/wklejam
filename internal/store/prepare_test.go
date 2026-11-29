@@ -13,7 +13,8 @@ import (
 	"github.com/tallica/wklejam/internal/keystore"
 )
 
-// The database files Prepare tells apart, each written into a new directory.
+// Database files of each kind Prepare may find, each written into a new
+// directory. Only none and empty are no history.
 var dbFiles = map[string]func(t *testing.T, dir string){
 	"none": func(*testing.T, string) {},
 	"empty": func(t *testing.T, dir string) {
@@ -85,13 +86,15 @@ func TestPrepareDecisionTable(t *testing.T) {
 		{"none", false, OpenFresh},
 		{"none", true, OpenFresh},
 		{"empty", false, OpenFresh},
-		{"plaintext", false, Convert},
-		{"plaintext", true, Convert},
+		{"empty", true, OpenFresh},
+		{"plaintext", false, SetAside},
+		{"plaintext", true, OpenExisting},
 		{"encrypted", true, OpenExisting},
+		{"encrypted", false, SetAside},
 		{"encrypted store", true, OpenExisting},
 		{"encrypted store", false, SetAside},
-		{"encrypted", false, SetAside},
 		{"short", true, OpenExisting},
+		{"short", false, SetAside},
 	} {
 		name := tc.file + "/not found"
 		if tc.inChain {
