@@ -9,8 +9,7 @@ export function looksLikeCode(text: string): boolean {
   return lines.filter((l) => codeLine.test(l)).length * 2 >= lines.length;
 }
 
-// webURL is the card's text as a URL when it is one http or https address and
-// nothing else, as the Go side's check for Items.Open is.
+// webURL mirrors the Go check behind Items.Open.
 export function webURL(text: string): string | null {
   const t = text.trim();
   if (t === "" || /\s/.test(t)) return null;
