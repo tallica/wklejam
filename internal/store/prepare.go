@@ -24,7 +24,7 @@ const (
 	OpenFresh Action = iota + 1
 	// OpenExisting: a database and its key.
 	OpenExisting
-	// SetAside: a database whose key is gone; a new key was stored.
+	// SetAside: a history the key cannot open, or images with no database.
 	SetAside
 )
 
@@ -42,6 +42,12 @@ func Prepare(ctx context.Context, dir string, kc keystore.Keychain) (Prepared, e
 	if err != nil {
 		return Prepared{}, err
 	}
+	orphans := false
+	if !found {
+		if orphans, err = hasImages(filepath.Join(dir, imagesDir)); err != nil {
+			return Prepared{}, err
+		}
+	}
 	key, err := kc.Get(ctx)
 	switch {
 	case err == nil:
@@ -53,10 +59,7 @@ func Prepare(ctx context.Context, dir string, kc keystore.Keychain) (Prepared, e
 					"restore the right item, or delete it in Keychain Access to start a new history",
 				keystore.Service, keystore.Account, len(key), KeySize)
 		}
-		if found {
-			return Prepared{Key: key, Action: OpenExisting}, nil
-		}
-		return Prepared{Key: key, Action: OpenFresh}, nil
+		return Prepared{Key: key, Action: decide(found, orphans, false)}, nil
 	case errors.Is(err, keystore.ErrNotFound):
 		key = make([]byte, KeySize)
 		if _, err := rand.Read(key); err != nil {
@@ -65,10 +68,7 @@ func Prepare(ctx context.Context, dir string, kc keystore.Keychain) (Prepared, e
 		if err := kc.Create(ctx, key); err != nil {
 			return Prepared{}, fmt.Errorf("store a new database key: %w", err)
 		}
-		if found {
-			return Prepared{Key: key, Action: SetAside}, nil
-		}
-		return Prepared{Key: key, Action: OpenFresh}, nil
+		return Prepared{Key: key, Action: decide(found, orphans, true)}, nil
 	default:
 		return Prepared{}, fmt.Errorf("read the database key: %w", err)
 	}
@@ -92,4 +92,25 @@ func hasHistory(path string) (bool, error) {
 		return false, fmt.Errorf("read the database: %w", err)
 	}
 	return n > 0, nil
+}
+
+// decide is the startup decision table in docs/ARCHITECTURE.md.
+func decide(found, orphans, newKey bool) Action {
+	switch {
+	case orphans || found && newKey:
+		return SetAside
+	case found:
+		return OpenExisting
+	default:
+		return OpenFresh
+	}
+}
+
+// hasImages is true when dir exists and holds anything.
+func hasImages(dir string) (bool, error) {
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	return len(entries) > 0, err
 }

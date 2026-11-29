@@ -45,10 +45,30 @@ var dbFiles = map[string]func(t *testing.T, dir string){
 		t.Helper()
 		writeDB(t, dir, bytes.Repeat([]byte{0xa5}, 4096))
 	},
+	"empty images": func(t *testing.T, dir string) {
+		t.Helper()
+		if err := os.Mkdir(filepath.Join(dir, imagesDir), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	},
+	"images only": writeOrphanImage,
 	"short": func(t *testing.T, dir string) {
 		t.Helper()
 		writeDB(t, dir, []byte("SQLite"))
 	},
+}
+
+// writeOrphanImage writes images/ with a PNG from a build before encryption,
+// and no database.
+func writeOrphanImage(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.Mkdir(filepath.Join(dir, imagesDir), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	png := filepath.Join(dir, imagesDir, "11111111-1111-4111-8111-111111111111.png")
+	if err := os.WriteFile(png, []byte("old png"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func writeDB(t *testing.T, dir string, data []byte) {
@@ -95,6 +115,10 @@ func TestPrepareDecisionTable(t *testing.T) {
 		{"encrypted store", false, SetAside},
 		{"short", true, OpenExisting},
 		{"short", false, SetAside},
+		{"empty images", true, OpenFresh},
+		{"empty images", false, OpenFresh},
+		{"images only", true, SetAside},
+		{"images only", false, SetAside},
 	} {
 		name := tc.file + "/not found"
 		if tc.inChain {

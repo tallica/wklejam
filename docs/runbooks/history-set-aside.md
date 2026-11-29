@@ -6,7 +6,8 @@ The panel opens with no cards and says "The history could not be decrypted and
 was set aside; a new one has started." The data folder,
 `~/Library/Application Support/wklejam/`, holds
 `wklejam.db.unreadable-<YYYYMMDD-HHMMSS>` (perhaps with `-wal` and `-shm` files
-of the same name) and `images.unreadable-<YYYYMMDD-HHMMSS>/`.
+of the same name) and `images.unreadable-<YYYYMMDD-HHMMSS>/`, or only the
+`images` folder.
 
 A related case: wklejam quits at launch, and run from a terminal
 (`~/Applications/wklejam.app/Contents/MacOS/wklejam`) it prints an error about
@@ -26,6 +27,10 @@ not move to another Mac with a migration or a backup (to verify).
 A history from a build before encryption is set aside the same way: it is not
 encrypted, so no key opens it. Its set-aside files hold the old history in
 plaintext.
+
+An `images` folder that holds files beside no `wklejam.db`, as a partial copy or
+a deleted database leaves, is set aside on its own. Those images cannot be
+brought back without the database that went with them.
 
 wklejam never deletes a history it cannot read;
 [ARCHITECTURE.md](../ARCHITECTURE.md#startup) says when and how it is set aside.

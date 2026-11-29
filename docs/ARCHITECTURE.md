@@ -27,11 +27,14 @@ Before the app is built, `store.Prepare` checks whether `wklejam.db` holds
 anything and reads the key from the Keychain, and decides what to do; it changes
 no file. A missing or empty file counts as none, and any other file as existing,
 whatever its bytes: one the key does not decrypt, such as a plaintext history
-from a build before encryption, is found out when it is opened.
+from a build before encryption, is found out when it is opened. With no
+database, an `images/` folder that holds anything is set aside too, so the new
+history never holds images it did not write.
 
 | Database file | Key in the Keychain | Action                                           |
 | ------------- | ------------------- | ------------------------------------------------ |
 | none          | found or not found  | store a new key if needed, open a fresh history  |
+| none, images  | found or not found  | store a new key if needed, set `images/` aside   |
 | existing      | found               | open; if the key does not decrypt it, set aside  |
 | existing      | not found           | store a new key, set aside, open a fresh history |
 | any           | refused or an error | quit with the error; no file or key is changed   |
@@ -48,10 +51,10 @@ A Keychain item that is not 32 bytes is an error too, never replaced. Only
    `wklejam.db.unreadable-<YYYYMMDD-HHMMSS>`, its `-wal`, `-shm` and `-journal`
    follow under that name with their suffix, and `images/` becomes
    `images.unreadable-<YYYYMMDD-HHMMSS>`, since the new key reads neither. The
-   database files are hard-linked under the new names before the old names are
-   removed, journals first, so a crash never parts the database from its
-   journal. A fresh history is opened, and the panel shows a notice the first
-   time it opens.
+   database files are hard-linked under the new names and the folder synced
+   before the old names are removed, journals first, so neither a crash nor a
+   power loss parts the database from its journal. A fresh history is opened,
+   and the panel shows a notice the first time it opens.
 
 ### Capture
 

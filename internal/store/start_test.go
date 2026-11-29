@@ -278,3 +278,61 @@ func TestSetAsideRefusesATakenName(t *testing.T) {
 		t.Errorf("files changed: before %d, after %d", len(before), len(after))
 	}
 }
+
+func TestStartSetsAsideImagesWithNoDatabase(t *testing.T) {
+	for _, inChain := range []bool{true, false} {
+		name := map[bool]string{true: "key found", false: "key not found"}[inChain]
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeOrphanImage(t, dir)
+			before := snapshot(t, dir)
+			kc := keystore.NewFake(nil)
+			if inChain {
+				kc = keystore.NewFake(testKey)
+			}
+			p, err := Prepare(t.Context(), dir, kc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, aside, err := start(t.Context(), dir, p, fixedNow)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !aside {
+				t.Error("not reported as set aside")
+			}
+			checkSetAside(t, dir, before, s)
+			left, err := os.ReadDir(filepath.Join(dir, imagesDir))
+			if err != nil || len(left) != 0 {
+				t.Errorf("images/ of the fresh history holds %d files, %v", len(left), err)
+			}
+		})
+	}
+}
+
+func TestSetAsideSyncsBeforeUnlinking(t *testing.T) {
+	dir := t.TempDir()
+	encryptedHistory(t, dir, testKey)
+	db := filepath.Join(dir, dbName)
+	var seen [][]bool
+	sync := func(d string) error {
+		var at []bool
+		for _, path := range []string{db, db + asideStamp, filepath.Join(dir, imagesDir+asideStamp)} {
+			ok, err := exists(path)
+			if err != nil {
+				return err
+			}
+			at = append(at, ok)
+		}
+		seen = append(seen, at)
+		return syncDir(d)
+	}
+	if err := moveAside(dir, asideAt, sync); err != nil {
+		t.Fatal(err)
+	}
+	// Database, its set-aside link and the renamed images/, at each sync.
+	want := [][]bool{{true, true, true}, {false, true, true}}
+	if !slices.EqualFunc(seen, want, slices.Equal) {
+		t.Errorf("at each sync %v, want %v", seen, want)
+	}
+}
