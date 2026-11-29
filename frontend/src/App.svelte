@@ -93,6 +93,26 @@
     await load();
   }
 
+  async function choose(index: number, paste: boolean): Promise<void> {
+    notice = "";
+    try {
+      notice = outcomeNotice(await Items.Choose(cards[index].id, paste));
+    } catch (err) {
+      notice = failureNotice(err);
+      throw err;
+    }
+  }
+
+  async function showTab(id: string): Promise<void> {
+    filter = id;
+    await load(true);
+  }
+
+  // A mouse wheel only scrolls vertically; the strip only scrolls sideways.
+  function onWheel(e: WheelEvent): void {
+    if (strip && Math.abs(e.deltaY) > Math.abs(e.deltaX)) strip.scrollLeft += e.deltaY;
+  }
+
   async function onKey(e: KeyboardEvent): Promise<void> {
     if (picking || saving) return; // the picker or the form has the keys
     const action = keyAction(e, selected, cards.length, { focused, query });
@@ -103,13 +123,7 @@
         selected = action.index;
         break;
       case "choose":
-        notice = "";
-        try {
-          notice = outcomeNotice(await Items.Choose(cards[action.index].id, action.paste));
-        } catch (err) {
-          notice = failureNotice(err);
-          throw err;
-        }
+        await choose(action.index, action.paste);
         break;
       case "pin":
         await Items.SetPinned(cards[action.index].id, !cards[action.index].pinned);
@@ -205,12 +219,22 @@
       onblur={() => (focused = false)}
     />
     <nav class="tabs" aria-label="Labels">
-      <span class="tab" class:on={filter === ""}>All</span>
-      <span class="tab" class:on={filter === snippetsTab}>Snippets</span>
+      {#snippet tab(id: string, name: string, color = "")}
+        <!-- Clicks never focus a tab, so Enter and Space stay the panel's keys. -->
+        <button
+          class="tab"
+          class:on={filter === id}
+          tabindex="-1"
+          onmousedown={(e) => e.preventDefault()}
+          onclick={() => showTab(id).catch(report)}
+        >
+          {#if color}<span class="dot" style:background={color}></span>{/if}{name}
+        </button>
+      {/snippet}
+      {@render tab("", "All")}
+      {@render tab(snippetsTab, "Snippets")}
       {#each labels as label (label.id)}
-        <span class="tab" class:on={filter === label.id}>
-          <span class="dot" style:background={label.color}></span>{label.name}
-        </span>
+        {@render tab(label.id, label.name, label.color)}
       {/each}
     </nav>
   </header>
@@ -219,9 +243,18 @@
       {emptyMessage(shownQuery, filter)}
     </p>
   {:else}
-    <div class="strip" role="listbox" aria-label="Clipboard history" bind:this={strip}>
+    <div class="strip" role="listbox" aria-label="Clipboard history" bind:this={strip} onwheel={onWheel}>
       {#each cards as card, i (card.id)}
-        <CardView {card} n={i + 1} selected={i === selected} {now} query={shownQuery} colors={dots(card.labelIds, labels)} />
+        <CardView
+          {card}
+          n={i + 1}
+          selected={i === selected}
+          {now}
+          query={shownQuery}
+          colors={dots(card.labelIds, labels)}
+          onselect={() => (selected = i)}
+          onchoose={(paste) => choose(i, paste).catch(report)}
+        />
       {/each}
     </div>
   {/if}
@@ -344,6 +377,10 @@
   }
   .tab {
     display: flex;
+    border: none;
+    background: none;
+    font-family: inherit;
+    cursor: default;
     align-items: center;
     gap: 5px;
     flex: none;

@@ -95,6 +95,10 @@ Before a release, with `make run`:
     and press Enter: the card shows the title, is pinned and is highlighted, in
     both the light and the dark appearance. It is on the Snippets tab; `p` takes
     it off. An empty title is refused.
+12. Click a card: it is selected, and TextEdit stays the active app.
+    Double-click it: it pastes, and Shift+double-click copies without pasting. A
+    mouse wheel scrolls the strip sideways, a trackpad swipe still does, and
+    clicking a tab shows it without taking Enter away from the cards.
 
 ## Go targets
 

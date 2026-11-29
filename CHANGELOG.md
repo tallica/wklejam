@@ -26,5 +26,7 @@ get an entry.
   and [.
 - Save a card as a snippet with s, giving it a title and a language for syntax
   highlighting.
+- Click a card to select it and double-click to paste it; the scroll wheel moves
+  along the strip and clicking a tab shows it.
 
 [Unreleased]: https://github.com/tallica/wklejam/commits/master

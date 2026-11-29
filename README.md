@@ -51,6 +51,10 @@ card pastes it into the app you were in.
 | Delete        | Delete the selected card                                  |
 | Esc           | Leave and clear the search if it is active, else hide     |
 
+With the mouse, click a card to select it and double-click it to paste it;
+Shift+double-click copies it. The scroll wheel moves along the strip, and
+clicking a tab shows it.
+
 Labels group cards: the tabs above the strip show All or the cards under one
 label. In the picker, Up and Down move, Enter toggles the label under the cursor
 or, when a name is typed, the label of that name or a new one. Cmd+R renames the

@@ -11,6 +11,8 @@
     now,
     query = "",
     colors = [],
+    onselect = () => {},
+    onchoose = () => {},
   }: {
     card: Card;
     n: number;
@@ -18,6 +20,8 @@
     now: number;
     query?: string;
     colors?: string[];
+    onselect?: () => void;
+    onchoose?: (paste: boolean) => void;
   } = $props();
 
   let lines: Token[][] | null = $state(null);
@@ -37,7 +41,17 @@
   });
 </script>
 
-<div class="card" class:selected aria-selected={selected} role="option">
+<!-- The panel's window-wide keys act on the selected card, so no key handler here. -->
+<!-- svelte-ignore a11y_click_events_have_key_events -->
+<div
+  class="card"
+  class:selected
+  aria-selected={selected}
+  role="option"
+  tabindex="-1"
+  onclick={onselect}
+  ondblclick={(e) => onchoose(!e.shiftKey)}
+>
   <header>
     <span class="app"
       >{#if card.title}{#each highlight(card.title, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else}{card.sourceApp || "Unknown app"}{/if}</span
