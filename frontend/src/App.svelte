@@ -182,9 +182,9 @@
       saving = "";
       resetSearch();
       checkPaste().catch(report);
-      load(true)
+      load()
         .then(tick)
-        .then(() => strip?.scrollTo({ left: 0 }))
+        .then(() => strip?.children[selected]?.scrollIntoView({ inline: "nearest" }))
         .catch(report);
     });
     const offChanged = Events.On("history:changed", () => {

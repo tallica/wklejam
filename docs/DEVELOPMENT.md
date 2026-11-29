@@ -87,7 +87,8 @@ Before a release, with `make run`:
    even when it is empty, before the next Esc hides the panel. A copy made while
    the panel is open does not move the selection off its card. The search is
    empty and unfocused the next time the panel opens, the first time after
-   launch included, with the first card selected.
+   launch included. Select the third card, press Esc and open the panel again:
+   the third card is still selected and in view.
 10. Press `l` on a card, type a name and press Enter: the label is added to the
     card and shows as a dot on it and as a tab. Try each label key in
     [README.md](../README.md#usage); the panel opens with the picker closed.
