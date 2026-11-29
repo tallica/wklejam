@@ -22,7 +22,7 @@ run it as `go tool wails3`, at the same version as the Wails module.
 
 ```
 .
-├── build/       Wails dev config and the app bundle's Info.plist
+├── build/       Wails dev config, the app bundle's Info.plist and icon sources
 ├── cmd/wklejam/ main package: wires the Wails app together
 ├── docs/        topic docs, runbooks, templates
 ├── frontend/    Svelte + TypeScript panel, built by Vite and embedded
@@ -45,6 +45,7 @@ first.
 | `make fmt`                      | Format the tree; Prettier wraps Markdown at 80 columns            |
 | `make fmt-check`                | Fails if Prettier would change anything; CI runs it               |
 | `make release-notes TAG=vX.Y.Z` | Print a version's CHANGELOG section                               |
+| `make icons`                    | Render `build/icons/*.svg` into the committed icon files          |
 
 ## Testing
 

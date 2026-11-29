@@ -1,4 +1,4 @@
-.PHONY: check frontend bindings run dev dev-binary build install test race vet lint fmt fmt-check audit notices notices-check release-notes package clean
+.PHONY: check frontend bindings run dev dev-binary build install test race vet lint fmt fmt-check audit notices notices-check release-notes package icons clean
 
 BINARY   := wklejam
 PKG      := github.com/tallica/wklejam
@@ -56,7 +56,7 @@ cp $(1) $(2)/Contents/MacOS/$(BINARY)
 cp build/darwin/Info.plist $(2)/Contents/
 plutil -replace CFBundleShortVersionString -string $(BUNDLE_VERSION) $(2)/Contents/Info.plist
 plutil -replace CFBundleVersion -string $(BUNDLE_VERSION) $(2)/Contents/Info.plist
-cp LICENSE THIRD_PARTY_NOTICES.md $(2)/Contents/Resources/
+cp LICENSE THIRD_PARTY_NOTICES.md build/darwin/icon.icns $(2)/Contents/Resources/
 codesign --force --sign - $(2)
 endef
 
@@ -121,6 +121,10 @@ package: frontend
 	$(call bundle,dist/$(BINARY),dist/$(APP_NAME).app)
 	ditto -c -k --keepParent dist/$(APP_NAME).app dist/$(ZIP)
 	cd dist && shasum -a 256 $(ZIP) > checksums.txt
+
+# Only needed after editing an SVG in build/icons/.
+icons:
+	@scripts/icons.sh
 
 clean:
 	rm -rf bin dist frontend/dist frontend/bindings
