@@ -25,6 +25,7 @@
   let strip: HTMLElement | undefined = $state();
   let pasteAllowed = $state(true);
   let notice = $state("");
+  let startup = $state(""); // apart from notice, which lasts until the next choose
   let query = $state("");
   let shownQuery = $state(""); // the query the cards on show answer
   let field: HTMLInputElement | undefined = $state();
@@ -75,8 +76,7 @@
   }
 
   async function takeNotice(): Promise<void> {
-    const startup = await Panel.Notice();
-    if (startup) notice = startup;
+    startup = await Panel.Notice();
   }
 
   function report(err: unknown): void {
@@ -187,6 +187,7 @@
       picking = "";
       saving = "";
       resetSearch();
+      startup = "";
       checkPaste().catch(report);
       takeNotice().catch(report);
       load()
@@ -216,6 +217,9 @@
 />
 
 <main>
+  {#if startup}
+    <p class="hint">{startup}</p>
+  {/if}
   {#if notice}
     <p class="hint">{notice}</p>
   {/if}

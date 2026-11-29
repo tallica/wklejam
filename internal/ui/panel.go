@@ -23,6 +23,7 @@ type Panel struct {
 
 	mu     sync.Mutex
 	notice string
+	shows  int
 }
 
 // Front is the app in front of the panel, as *paste.Paster tracks it.
@@ -69,6 +70,7 @@ func (p *Panel) Toggle() {
 // screen under the pointer, gives it the keyboard and tells the frontend to
 // start afresh.
 func (p *Panel) Show() {
+	p.shown()
 	p.front.Remember()
 	x, y := cursor.Location()
 	if s := p.app.Screen.ScreenNearestDipPoint(application.Point{X: x, Y: y}); s != nil {
@@ -89,13 +91,20 @@ func (p *Panel) Hide() { p.win.Hide() }
 // for want of the Accessibility grant.
 func (p *Panel) PasteAllowed() bool { return p.front.Trusted() }
 
-// Notice returns the startup notice once, then empty.
+// Notice returns the startup notice until the panel has opened once, then empty.
 func (p *Panel) Notice() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	n := p.notice
-	p.notice = ""
-	return n
+	if p.shows > 1 {
+		return ""
+	}
+	return p.notice
+}
+
+func (p *Panel) shown() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.shows++
 }
 
 // bounds is the panel's frame in a screen's work area: its full width, along

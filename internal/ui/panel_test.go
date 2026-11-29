@@ -26,12 +26,18 @@ func TestBounds(t *testing.T) {
 	}
 }
 
-func TestNoticeIsShownOnce(t *testing.T) {
+func TestNoticeLastsTheFirstOpeningOnly(t *testing.T) {
 	p := &Panel{notice: "set aside"}
+	// Read before the first opening and during it, as the frontend may.
 	if got := p.Notice(); got != "set aside" {
-		t.Errorf("first Notice = %q", got)
+		t.Errorf("Notice before the panel opens = %q", got)
 	}
+	p.shown()
+	if got := p.Notice(); got != "set aside" {
+		t.Errorf("Notice on the first opening = %q", got)
+	}
+	p.shown()
 	if got := p.Notice(); got != "" {
-		t.Errorf("second Notice = %q, want empty", got)
+		t.Errorf("Notice on the second opening = %q, want empty", got)
 	}
 }
