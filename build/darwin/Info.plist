@@ -9,7 +9,7 @@
         <key>CFBundleExecutable</key>
             <string>wklejam</string>
         <key>CFBundleIdentifier</key>
-            <string>com.tallica.wklejam</string>
+            <string>pl.tallica.wklejam</string>
         <key>CFBundleVersion</key>
             <string>0.0.0</string>
         <key>CFBundleShortVersionString</key>
