@@ -239,6 +239,9 @@
   }
   .lang {
     margin-left: auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
   }
   .n {
     padding: 1px 6px;
