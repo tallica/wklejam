@@ -139,6 +139,7 @@ export function keyAction(
     case "l":
       return search.focused ? none : { kind: "labels", index: i };
     case "s":
+    case "e":
       return search.focused ? none : { kind: "snippet", index: i };
     case "o":
       return search.focused ? none : { kind: "open", index: i };

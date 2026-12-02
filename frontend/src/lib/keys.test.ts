@@ -269,6 +269,16 @@ describe("keyAction with snippets", () => {
     });
   });
 
+  it("opens the snippet form on e too, to edit the selected card", () => {
+    expect(keyAction(key("e"), 1, 3)).toEqual({ kind: "snippet", index: 1 });
+    expect(keyAction(key("e"), 0, 3, { focused: true, query: "" })).toEqual({
+      kind: "none",
+    });
+    expect(keyAction(key("e", { ctrlKey: true }), 0, 3)).toEqual({
+      kind: "none",
+    });
+  });
+
   it("opens an empty snippet form on n, even with no cards, but not while typing", () => {
     expect(keyAction(key("n"), 2, 3)).toEqual({ kind: "new-snippet" });
     expect(keyAction(key("n"), 0, 0)).toEqual({ kind: "new-snippet" });
