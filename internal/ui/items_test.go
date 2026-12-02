@@ -73,9 +73,9 @@ func (f *fakeStore) SetPinned(_ context.Context, id string, pinned bool) error {
 	return nil
 }
 
-func (f *fakeStore) SaveSnippet(_ context.Context, id, title, language string) error {
+func (f *fakeStore) SaveSnippet(_ context.Context, id, text, title, language string) error {
 	it := f.items[id]
-	it.Title, it.Language, it.Pinned = title, language, true
+	it.Text, it.Title, it.Language, it.Pinned = text, title, language, true
 	f.items[id] = it
 	return nil
 }
@@ -463,7 +463,7 @@ func TestDeleteAndPin(t *testing.T) {
 func TestSaveSnippet(t *testing.T) {
 	i, s, _, _, _ := newTest(store.Item{ID: "a", Kind: store.KindText, Text: "select 1"})
 
-	if err := i.SaveSnippet(t.Context(), "a", "one", "sql"); err != nil {
+	if err := i.SaveSnippet(t.Context(), "a", " select 2\n", "one", "sql"); err != nil {
 		t.Fatal(err)
 	}
 	cards, err := i.List(t.Context(), "", 0)
@@ -473,19 +473,42 @@ func TestSaveSnippet(t *testing.T) {
 	if c := cards[0]; c.Title != "one" || c.Language != "sql" || !c.Pinned {
 		t.Errorf("card = %+v, want the title, language and pin of a snippet", c)
 	}
+	if got := s.items["a"].Text; got != " select 2\n" {
+		t.Errorf("text = %q, want it kept exactly as given", got)
+	}
 
-	if err := i.SaveSnippet(t.Context(), "a", "  ", "sql"); err == nil {
+	if err := i.SaveSnippet(t.Context(), "a", "select 3", "  ", "sql"); err == nil {
 		t.Error("SaveSnippet with a blank title returned nil, want an error")
 	}
-	if got := s.items["a"].Title; got != "one" {
-		t.Errorf("title = %q after a blank save, want one", got)
+	if err := i.SaveSnippet(t.Context(), "a", " \n\t", "two", "sql"); err == nil {
+		t.Error("SaveSnippet with a blank text returned nil, want an error")
+	}
+	if got := s.items["a"]; got.Title != "one" || got.Text != " select 2\n" {
+		t.Errorf("item = %+v after blank saves, want it as saved first", got)
+	}
+}
+
+func TestText(t *testing.T) {
+	long := strings.Repeat("line\n", previewLines+5)
+	i, _, _, _, _ := newTest(
+		store.Item{ID: "a", Kind: store.KindText, Text: long},
+		store.Item{ID: "i", Kind: store.KindImage},
+	)
+	if got, err := i.Text(t.Context(), "a"); err != nil || got != long {
+		t.Errorf("Text = %d bytes, %v; want all %d", len(got), err, len(long))
+	}
+	if _, err := i.Text(t.Context(), "i"); err == nil {
+		t.Error("Text on an image returned nil, want an error")
+	}
+	if _, err := i.Text(t.Context(), "missing"); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("Text(missing): err = %v, want ErrNotFound", err)
 	}
 }
 
 func TestSaveSnippetRefusesImages(t *testing.T) {
 	i, s, _, _, _ := newTest(store.Item{ID: "i", Kind: store.KindImage})
 
-	if err := i.SaveSnippet(t.Context(), "i", "pic", "go"); err == nil {
+	if err := i.SaveSnippet(t.Context(), "i", "text", "pic", "go"); err == nil {
 		t.Error("SaveSnippet on an image returned nil, want an error")
 	}
 	if s.items["i"].Pinned || s.items["i"].Title != "" {

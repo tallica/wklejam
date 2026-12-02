@@ -211,11 +211,46 @@ func (s *Store) SetPinned(ctx context.Context, id string, pinned bool) error {
 	return s.updateItem(ctx, id, "pinned = ?", pinned)
 }
 
-// SaveSnippet gives an item a title and a language for highlighting, and pins
-// it so pruning keeps it.
-func (s *Store) SaveSnippet(ctx context.Context, id, title, language string) error {
-	return s.updateItem(ctx, id, "title = ?, language = ?, pinned = 1",
-		strings.TrimSpace(title), strings.TrimSpace(language))
+// SaveSnippet gives an item its text, a title and a language for highlighting,
+// and pins it so pruning keeps it. A changed text gets a new hash and drops the
+// RTF and HTML, which no longer match it; a text another item holds is
+// ErrDuplicate.
+func (s *Store) SaveSnippet(ctx context.Context, id, text, title, language string) error {
+	title, language = strings.TrimSpace(title), strings.TrimSpace(language)
+	return s.tx(ctx, func(tx *sql.Tx) error {
+		var kind Kind
+		var old string
+		err := tx.QueryRowContext(ctx,
+			"SELECT kind, text FROM items WHERE id = ? AND deleted_at IS NULL", id).Scan(&kind, &old)
+		if errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("item %s: %w", id, ErrNotFound)
+		}
+		if err != nil {
+			return err
+		}
+		if kind != KindText {
+			return fmt.Errorf("item %s is %s, not text", id, kind)
+		}
+		now := s.nowMilli()
+		if text == old {
+			_, err = tx.ExecContext(ctx, `UPDATE items SET updated_at = ?, title = ?, language = ?,
+				pinned = 1 WHERE id = ?`, now, title, language, id)
+			return err
+		}
+		hash := s.hash(KindText, []byte(text))
+		var other string
+		err = tx.QueryRowContext(ctx, "SELECT id FROM items WHERE hash = ? AND id <> ?", hash, id).Scan(&other)
+		if err == nil {
+			return ErrDuplicate
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE items SET updated_at = ?, text = ?, hash = ?,
+			rtf = NULL, html = NULL, title = ?, language = ?, pinned = 1 WHERE id = ?`,
+			now, text, hash, title, language, id)
+		return err
+	})
 }
 
 // SoftDelete leaves a tombstone of the item: its content, labels and image

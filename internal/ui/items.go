@@ -32,7 +32,7 @@ type Store interface {
 	Touch(ctx context.Context, id string) error
 	SoftDelete(ctx context.Context, id string) error
 	SetPinned(ctx context.Context, id string, pinned bool) error
-	SaveSnippet(ctx context.Context, id, title, language string) error
+	SaveSnippet(ctx context.Context, id, text, title, language string) error
 	ReadRich(ctx context.Context, id string) (rtf, html []byte, err error)
 	ImageReader
 }
@@ -265,18 +265,37 @@ func (i *Items) SetPinned(ctx context.Context, id string, pinned bool) error {
 	return i.store.SetPinned(ctx, id, pinned)
 }
 
-func (i *Items) SaveSnippet(ctx context.Context, id, title, language string) error {
+// Text returns a text item's whole text, which its card cuts to a preview.
+func (i *Items) Text(ctx context.Context, id string) (string, error) {
+	it, err := i.store.Get(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	if it.Kind != store.KindText {
+		return "", errNotText
+	}
+	return it.Text, nil
+}
+
+var errNotText = errors.New("only text can be a snippet")
+
+// SaveSnippet keeps text exactly as given; a text another card holds is
+// store.ErrDuplicate.
+func (i *Items) SaveSnippet(ctx context.Context, id, text, title, language string) error {
 	if strings.TrimSpace(title) == "" {
 		return errors.New("a snippet needs a title")
+	}
+	if strings.TrimSpace(text) == "" {
+		return errors.New("a snippet needs text")
 	}
 	it, err := i.store.Get(ctx, id)
 	if err != nil {
 		return err
 	}
 	if it.Kind != store.KindText {
-		return errors.New("only text can be a snippet")
+		return errNotText
 	}
-	return i.store.SaveSnippet(ctx, id, title, language)
+	return i.store.SaveSnippet(ctx, id, text, title, language)
 }
 
 // FilesSize totals a files card's bytes; -1 when one is a folder or is gone.

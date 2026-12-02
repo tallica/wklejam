@@ -44,8 +44,8 @@
   let filter = $state(""); // the tab on show: empty is All, else pinnedTab, snippetsTab or a label
   let picking = $state(""); // the card whose labels the picker edits
   const pickedCard = $derived(cards.find((c) => c.id === picking));
-  let saving = $state(""); // the card the snippet form edits
-  const savedCard = $derived(cards.find((c) => c.id === saving));
+  // What the snippet form edits: the card's id and its whole text, which the card cuts short.
+  let form: { id: string; text: string; title: string; language: string } | null = $state(null);
 
   // load refreshes the cards; the selection stays on its card unless reset.
   async function load(reset = false): Promise<void> {
@@ -97,7 +97,7 @@
 
   $effect(() => {
     if (picking && !pickedCard) picking = ""; // the card left the list
-    if (saving && !savedCard) saving = "";
+    if (form && !cards.some((c) => c.id === form?.id)) form = null;
   });
 
   async function createLabel(name: string): Promise<void> {
@@ -134,7 +134,7 @@
   }
 
   async function onKey(e: KeyboardEvent): Promise<void> {
-    if (picking || saving) return; // the picker or the form has the keys
+    if (picking || form) return; // the picker or the form has the keys
     const action = keyAction(e, selected, cards.length, { focused, query });
     if (action.kind === "none") return;
     e.preventDefault();
@@ -164,9 +164,13 @@
       case "labels":
         picking = cards[action.index].id;
         break;
-      case "snippet":
-        if (cards[action.index].kind === "text") saving = cards[action.index].id;
+      case "snippet": {
+        const card = cards[action.index];
+        if (card.kind !== "text") break;
+        const text = await Items.Text(card.id);
+        form = { id: card.id, text, title: card.title, language: card.language };
         break;
+      }
       case "label-tab":
         filter = cycle(
           [pinnedTab, snippetsTab, ...labels.map((l) => l.id)],
@@ -206,7 +210,7 @@
     cmd = false; // the Cmd+click that opened a link hid the panel before keyup
     pointer = false;
     picking = "";
-    saving = "";
+    form = null;
     resetSearch();
     startup = "";
     load(!manual)
@@ -338,7 +342,7 @@
       {/each}
     </div>
   {/if}
-  {#if (picking && pickedCard) || (saving && savedCard)}
+  {#if (picking && pickedCard) || form}
     <div class="sheet">
       {#if picking && pickedCard}
         <Picker
@@ -357,16 +361,18 @@
           onclose={() => (picking = "")}
         />
       {/if}
-      {#if saving && savedCard}
+      {#if form}
         <SnippetForm
-          title={savedCard.title}
-          language={savedCard.language}
-          onsave={async (title, language) => {
-            await Items.SaveSnippet(saving, title, language);
-            saving = "";
+          text={form.text}
+          title={form.title}
+          language={form.language}
+          onsave={async (text, title, language) => {
+            if (!form) return;
+            await Items.SaveSnippet(form.id, text, title, language);
+            form = null;
             await load();
           }}
-          onclose={() => (saving = "")}
+          onclose={() => (form = null)}
         />
       {/if}
     </div>

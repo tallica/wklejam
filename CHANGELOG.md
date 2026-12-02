@@ -13,6 +13,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- The snippet form edits the text too, for a snippet or a card being saved as
+  one; Cmd+Enter saves.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

@@ -1,43 +1,52 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { formAction } from "./snippets";
+  import { formAction, savedText } from "./snippets";
   import { languages, resolveLanguage } from "./syntax";
 
   let {
+    text: initialText,
     title: initialTitle,
     language: initialLanguage,
     onsave,
     onclose,
   }: {
+    text: string;
     title: string;
     language: string;
-    onsave: (title: string, language: string) => Promise<void>;
+    onsave: (text: string, title: string, language: string) => Promise<void>;
     onclose: () => void;
   } = $props();
 
   // The form edits a copy of the card's values; App mounts it afresh each time.
+  // svelte-ignore state_referenced_locally
+  let text = $state(initialText);
   // svelte-ignore state_referenced_locally
   let title = $state(initialTitle);
   // svelte-ignore state_referenced_locally
   let language = $state(resolveLanguage(initialLanguage));
   let problem = $state("");
   let field: HTMLInputElement | undefined = $state();
+  let area: HTMLTextAreaElement | undefined = $state();
 
   async function save(): Promise<void> {
     if (title.trim() === "") {
       problem = "A snippet needs a title.";
       return;
     }
+    if (text.trim() === "") {
+      problem = "A snippet needs text.";
+      return;
+    }
     problem = "";
     try {
-      await onsave(title, language);
+      await onsave(savedText(initialText, text), title, language);
     } catch (err) {
       problem = err instanceof Error ? err.message : String(err);
     }
   }
 
   function onKey(e: KeyboardEvent): void {
-    const action = formAction(e);
+    const action = formAction(e, e.target === area);
     if (action.kind === "none") return;
     e.preventDefault(); // also keeps Enter from opening the language list
     if (action.kind === "save") void save();
@@ -49,7 +58,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<section class="form" aria-label="Save as snippet">
+<section class="form" aria-label="Snippet">
   <input
     type="text"
     placeholder="Title"
@@ -67,14 +76,22 @@
     </select>
     <svg viewBox="0 0 8 12" aria-hidden="true"><path d="M1 4.5 4 1.5 7 4.5M1 7.5 4 10.5 7 7.5" /></svg>
   </div>
+  <textarea
+    aria-label="Text"
+    autocomplete="off"
+    spellcheck="false"
+    bind:this={area}
+    bind:value={text}
+  ></textarea>
   {#if problem}<p class="problem">{problem}</p>{/if}
-  <p class="keys">Tab language · Enter save and pin · Esc cancel</p>
+  <p class="keys">Tab next field · Cmd+Enter save and pin · Esc cancel</p>
 </section>
 
 <style>
   .form {
     box-sizing: border-box;
     width: 420px;
+    height: 100%;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -85,7 +102,8 @@
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   }
   input,
-  select {
+  select,
+  textarea {
     box-sizing: border-box;
     width: 100%;
     padding: 7px 11px;
@@ -99,8 +117,15 @@
     -webkit-user-select: text;
   }
   input:focus,
-  select:focus {
+  select:focus,
+  textarea:focus {
     box-shadow: var(--focus-ring);
+  }
+  textarea {
+    flex: 1;
+    min-height: 0;
+    resize: none;
+    font: 12px/1.45 var(--mono);
   }
   /* WebKit draws a native select as a glossy button; this draws it as a field. */
   .select {

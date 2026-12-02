@@ -12,8 +12,6 @@ not work. An idea that needs more than a paragraph gets its own file in
 
 ## Later
 
-- [ ] **Edit a snippet's text** — fix a typo or update a command without copying
-      it again ([design](backlogs/snippet-editing.md))
 - [ ] **iCloud sync** — history and snippets on every Mac; needs signing and
       CloudKit, and the schema already carries the ids and tombstones it needs
       ([architecture](docs/ARCHITECTURE.md))
@@ -38,3 +36,6 @@ not work. An idea that needs more than a paragraph gets its own file in
 
 <!-- Rejected ideas, each with the reason and date, so they aren't
 pitched again: "- **Idea** — why not (YYYY-MM-DD)." -->
+
+- **Edit snippet text in an outside editor** — it would write the text
+  unencrypted to a temporary file outside the database (2026-12-02).

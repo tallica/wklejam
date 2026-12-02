@@ -34,6 +34,7 @@ var (
 	ErrNotFound  = errors.New("not found")
 	ErrEmptyName = errors.New("label name is empty")
 	ErrNameTaken = errors.New("label name is taken")
+	ErrDuplicate = errors.New("a card with this text already exists")
 )
 
 //go:embed migrations/*.sql
