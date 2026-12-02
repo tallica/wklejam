@@ -46,7 +46,7 @@ card pastes it into the app you were in.
 | Key           | Action                                                    |
 | ------------- | --------------------------------------------------------- |
 | Cmd+Shift+V   | Show the panel; again while it shows hides it             |
-| Left / Right  | Previous / next card, wrapping at the ends                |
+| Left / Right  | Previous / next card, stopping at the ends                |
 | Cmd+1 … Cmd+9 | Paste the nth card                                        |
 | `/`           | Search: type to filter the cards by words they start      |
 | Down / Up     | Leave the search field, keeping its results               |

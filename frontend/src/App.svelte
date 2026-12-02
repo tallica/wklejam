@@ -188,7 +188,7 @@
 
   let scrolledTo = 0;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  // A step to the next card glides; a wrap or a jump lands at once.
+  // A step to the next card glides; a jump lands at once.
   $effect(() => {
     const el = strip?.children[selected];
     const step = Math.abs(selected - scrolledTo) === 1 && !reduceMotion.matches;
