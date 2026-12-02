@@ -329,25 +329,27 @@
 
 <style>
   :global(:root) {
-    --panel: rgba(30, 30, 32, 0.97);
+    --panel: rgba(30, 30, 32, 0.55); /* over the window's native blur */
     --panel-solid: rgb(44, 44, 46);
     --card: rgba(255, 255, 255, 0.08);
     --text: #f2f2f2;
     --muted: rgba(242, 242, 242, 0.55);
     --accent: #4c9bff;
     --mark: rgba(76, 155, 255, 0.4);
+    --band-shade: #000; /* mixed into card headers; solid, so the blur does not grey them */
     --sans: -apple-system, BlinkMacSystemFont, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
   @media (prefers-color-scheme: light) {
     :global(:root) {
-      --panel: rgba(246, 246, 248, 0.97);
+      --panel: rgba(246, 246, 248, 0.55);
       --panel-solid: rgb(255, 255, 255);
       --card: rgba(0, 0, 0, 0.05);
       --text: #1d1d1f;
       --muted: rgba(29, 29, 31, 0.55);
       --accent: #0a64d8;
       --mark: rgba(10, 100, 216, 0.25);
+      --band-shade: #fff;
     }
   }
   :global(html),
@@ -373,13 +375,17 @@
     height: 100%;
     padding: 12px;
     background: var(--panel);
-    border-radius: 14px 14px 0 0;
+    border-radius: 14px; /* panelRadius in internal/ui/panel.go */
   }
+  /* Padded, and pulled back by as much, so the selected card's glow is not clipped. */
   .strip {
     display: flex;
     flex: 1;
     min-height: 0;
     gap: 10px;
+    margin: -8px -10px;
+    padding: 8px 10px;
+    scroll-padding-inline: 10px;
     overflow-x: auto;
     scrollbar-width: none;
   }

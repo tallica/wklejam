@@ -33,6 +33,7 @@
   let lines: Token[][] | null = $state(null);
   // Files whose Finder icon did not load, such as one deleted since the copy.
   let noIcon: boolean[] = $state([]);
+  let noAppIcon = $state(false);
 
   // Plain text shows until the grammar has loaded, and stays if it fails.
   $effect(() => {
@@ -62,6 +63,7 @@
   ondblclick={(e) => onchoose(!e.shiftKey)}
 >
   <header style:--app={card.appColor || undefined}>
+    {#if card.appIcon && !noAppIcon}<img class="app-icon" src={card.appIcon} alt="" onerror={() => (noAppIcon = true)} />{/if}
     <span class="app"
       >{#if card.title}{#each highlight(card.title, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else if card.kind === "files"}{card.files > 1 ? `${card.files} files` : "File"}{:else}{card.sourceApp || "Unknown app"}{/if}</span
     >
@@ -122,14 +124,21 @@
     border-radius: 10px;
     background: var(--card);
     border: 2px solid transparent;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     overflow: hidden;
     outline: none; /* a clicked card keeps focus; the selection border marks it */
+    transition:
+      transform 120ms ease-out,
+      box-shadow 120ms ease-out,
+      border-color 120ms ease-out;
   }
   .card.openable {
     cursor: pointer;
   }
   .card.selected {
     border-color: var(--accent);
+    box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent) 70%, transparent);
+    transform: scale(1.02);
   }
   header,
   footer {
@@ -142,9 +151,16 @@
   /* A band across the card, tinted with the copying app's icon colour. */
   header {
     margin: -10px -12px 4px; /* with the card's gap, its 10px padding */
+    align-items: center;
     padding: 8px 12px;
-    background: color-mix(in srgb, var(--app, var(--muted)) 24%, transparent);
+    background: color-mix(in oklch, var(--app, var(--muted)) 62%, var(--band-shade));
     color: var(--text);
+  }
+  .app-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 0;
   }
   .app {
     flex: 1;

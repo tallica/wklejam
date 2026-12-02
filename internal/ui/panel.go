@@ -12,7 +12,10 @@ import (
 // Shortcut opens and closes the panel from any app.
 const Shortcut = "Cmd+Shift+V"
 
-const panelHeight = 280
+const (
+	panelHeight = 280
+	panelRadius = 14
+)
 
 // Panel is the window of cards along the bottom of the screen. It is a
 // non-activating panel, so the app in front stays in front while it shows.
@@ -45,8 +48,9 @@ func NewPanel(app *application.App, front Front, notice string) *Panel {
 		Mac: application.MacWindow{
 			WindowClass:      application.MacWindowClassPanel,
 			PanelPreferences: application.MacPanelPreferences{NonActivating: true, FloatingPanel: true},
-			Backdrop:         application.MacBackdropTransparent,
-			CornerType:       application.MacWindowCornerTypeSquare,
+			Backdrop:         application.MacBackdropTranslucent,
+			CornerType:       application.MacWindowCornerTypeRounded,
+			CornerRadius:     panelRadius, // matches the frontend's, or the blur shows past its corners
 			DisableShadow:    true,
 			CollectionBehavior: application.MacWindowCollectionBehaviorCanJoinAllSpaces |
 				application.MacWindowCollectionBehaviorFullScreenAuxiliary,
