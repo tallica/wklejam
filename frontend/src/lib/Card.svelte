@@ -176,7 +176,7 @@
   }
   /* Grey while typing in the search field, as macOS shows a selection the keyboard is not on. */
   .card.selected.quiet {
-    outline-color: color-mix(in srgb, var(--muted) 80%, transparent);
+    outline-color: color-mix(in srgb, var(--muted) 45%, transparent);
   }
   header,
   footer {

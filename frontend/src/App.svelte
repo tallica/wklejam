@@ -424,6 +424,7 @@
     background: color-mix(in srgb, var(--text) 4%, var(--card));
   }
   .bar {
+    margin-bottom: 6px; /* clears the field's focus ring from the selected card's ring */
     display: flex;
     align-items: center;
     gap: 12px;
@@ -443,7 +444,9 @@
   }
   /* The soft outer ring macOS draws around a focused field, in place of a border. */
   .search.focused {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+    box-shadow:
+      0 0 0 1px var(--accent),
+      0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
   }
   .search svg {
     flex: none;
