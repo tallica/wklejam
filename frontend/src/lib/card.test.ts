@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ago, highlight, linkParts, looksLikeCode, webURL } from "./card";
+import {
+  ago,
+  highlight,
+  linkParts,
+  looksLikeCode,
+  shownText,
+  webURL,
+} from "./card";
 
 describe("looksLikeCode", () => {
   it("spots code", () => {
@@ -120,5 +127,17 @@ describe("linkParts", () => {
 
   it("keeps a malformed escape", () => {
     expect(linkParts("https://example.com/%E0%A4%A").rest).toBe("/%E0%A4%A");
+  });
+});
+
+describe("shownText", () => {
+  it("drops leading blank lines and, for prose, spaces", () => {
+    expect(shownText("\n\n  GROHE 26358000\nmore", false)).toBe(
+      "GROHE 26358000\nmore",
+    );
+  });
+
+  it("keeps the first line's indentation in code", () => {
+    expect(shownText("\n  \n\tif x {\n\t}", true)).toBe("\tif x {\n\t}");
   });
 });

@@ -9,6 +9,11 @@ export function looksLikeCode(text: string): boolean {
   return lines.filter((l) => codeLine.test(l)).length * 2 >= lines.length;
 }
 
+// shownText drops leading blank lines, and for prose leading spaces; pastes keep them.
+export function shownText(text: string, code: boolean): string {
+  return code ? text.replace(/^(?:[ \t]*\r?\n)+/, "") : text.trimStart();
+}
+
 // webURL mirrors the Go check behind Items.Open.
 export function webURL(text: string): string | null {
   const t = text.trim();

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
-  import { ago, highlight, linkParts, looksLikeCode, webURL } from "./card";
+  import { ago, highlight, linkParts, looksLikeCode, shownText, webURL } from "./card";
   import Code from "./Code.svelte";
   import { languageName, markTokens, tokenize, type Token } from "./syntax";
 
@@ -30,6 +30,8 @@
 
   const link = $derived(card.kind === "text" ? webURL(card.text) : null);
   const parts = $derived(link ? linkParts(link) : null);
+  const code = $derived(looksLikeCode(card.text));
+  const text = $derived(shownText(card.text, code));
 
   let lines: Token[][] | null = $state(null);
   // Files whose Finder icon did not load, such as one deleted since the copy.
@@ -110,7 +112,7 @@
         >{/if}
     </div>
   {:else}
-    <pre class:code={looksLikeCode(card.text)}>{#each highlight(card.text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
+    <pre class:code>{#each highlight(text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
   {/if}
   <footer>
     {ago(card.usedAt, now)}
