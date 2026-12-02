@@ -23,6 +23,19 @@ export function webURL(text: string): string | null {
   }
 }
 
+// linkParts splits a webURL into its host, without "www.", and its decoded rest.
+export function linkParts(href: string): { host: string; rest: string } {
+  const u = new URL(href);
+  let rest = u.pathname + u.search + u.hash;
+  if (rest === "/") rest = "";
+  try {
+    rest = decodeURI(rest);
+  } catch {
+    // A malformed escape stays as it was copied.
+  }
+  return { host: u.host.replace(/^www\./, ""), rest };
+}
+
 const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;

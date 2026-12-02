@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, highlight, looksLikeCode, webURL } from "./card";
+import { ago, highlight, linkParts, looksLikeCode, webURL } from "./card";
 
 describe("looksLikeCode", () => {
   it("spots code", () => {
@@ -99,5 +99,26 @@ describe("webURL", () => {
     expect(webURL("https://a.example\nhttps://b.example")).toBeNull();
     expect(webURL("example.com")).toBeNull();
     expect(webURL("")).toBeNull();
+  });
+});
+
+describe("linkParts", () => {
+  it("splits the host from the rest", () => {
+    expect(linkParts("https://www.example.com/a/b?c=d#e")).toEqual({
+      host: "example.com",
+      rest: "/a/b?c=d#e",
+    });
+  });
+
+  it("drops a bare slash and decodes the path", () => {
+    expect(linkParts("https://example.com/")).toEqual({
+      host: "example.com",
+      rest: "",
+    });
+    expect(linkParts("https://example.com/caf%C3%A9").rest).toBe("/café");
+  });
+
+  it("keeps a malformed escape", () => {
+    expect(linkParts("https://example.com/%E0%A4%A").rest).toBe("/%E0%A4%A");
   });
 });

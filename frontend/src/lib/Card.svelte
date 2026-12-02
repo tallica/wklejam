@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
-  import { ago, highlight, looksLikeCode, webURL } from "./card";
+  import { ago, highlight, linkParts, looksLikeCode, webURL } from "./card";
   import Code from "./Code.svelte";
   import { languageName, markTokens, tokenize, type Token } from "./syntax";
 
@@ -29,6 +29,7 @@
   } = $props();
 
   const link = $derived(card.kind === "text" ? webURL(card.text) : null);
+  const parts = $derived(link ? linkParts(link) : null);
 
   let lines: Token[][] | null = $state(null);
   // Files whose Finder icon did not load, such as one deleted since the copy.
@@ -99,8 +100,17 @@
     </ul>
   {:else if lines}
     <Code lines={markTokens(lines, card.text, query)} />
+  {:else if parts}
+    <div class="link" title="⌘-click or o to open">
+      <span class="host"
+        >{#each highlight(parts.host, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
+      >
+      {#if parts.rest}<span class="path"
+          >{#each highlight(parts.rest, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
+        >{/if}
+    </div>
   {:else}
-    <pre class:code={looksLikeCode(card.text)} class:link title={link ? "⌘-click or o to open" : undefined}>{#each highlight(card.text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
+    <pre class:code={looksLikeCode(card.text)}>{#each highlight(card.text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
   {/if}
   <footer>
     {ago(card.usedAt, now)}
@@ -247,10 +257,23 @@
     word-break: break-word;
     font: 13px/1.35 var(--sans);
   }
-  pre.link {
-    color: var(--accent);
-    text-decoration: underline;
+  .link {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow: hidden;
     word-break: break-all;
+  }
+  .host {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .path {
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--muted);
   }
   pre.code {
     white-space: pre;
