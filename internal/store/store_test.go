@@ -101,8 +101,8 @@ func TestMigrateTwiceIsNoop(t *testing.T) {
 		t.Errorf("history.limit = %q, %v; want 5", v, err)
 	}
 	var version int
-	if err := s.db.QueryRowContext(t.Context(), "PRAGMA user_version").Scan(&version); err != nil || version != 4 {
-		t.Errorf("user_version = %d, %v; want 4", version, err)
+	if err := s.db.QueryRowContext(t.Context(), "PRAGMA user_version").Scan(&version); err != nil || version != 5 {
+		t.Errorf("user_version = %d, %v; want 5", version, err)
 	}
 }
 
@@ -147,6 +147,123 @@ func TestMigrateFilesKindKeepsItems(t *testing.T) {
 	}
 	if got := list(t, s, ""); !slices.Equal(got, []string{"/path/to/a.txt", "labelled words"}) {
 		t.Errorf("items = %q", got)
+	}
+}
+
+// TestMigrateRichTextKeepsItems upgrades a schema 4 history: its items have no
+// formatting and can still be read.
+func TestMigrateRichTextKeepsItems(t *testing.T) {
+	dir := t.TempDir()
+	db, err := driver.Open(dsn(filepath.Join(dir, dbName), testKey), connect(testKey))
+	if err != nil {
+		t.Fatal(err)
+	}
+	qs := make([]string, 0, 6)
+	for _, name := range []string{"001_init", "002_files_kind", "003_source_bundle", "004_site_icons"} {
+		q, err := migrations.ReadFile("migrations/" + name + ".sql")
+		if err != nil {
+			t.Fatal(err)
+		}
+		qs = append(qs, string(q))
+	}
+	qs = append(qs, "PRAGMA user_version = 4",
+		`INSERT INTO items (id, kind, text, hash, created_at, used_at, updated_at)
+			VALUES ('i1', 'text', 'old words', 'h1', 1, 1, 1)`)
+	for _, q := range qs {
+		if _, err := db.ExecContext(t.Context(), q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	s, _ := openTest(t, dir)
+	it, err := s.Get(t.Context(), "i1")
+	if err != nil || it.Text != "old words" || it.Formatted {
+		t.Errorf("Get = %+v, %v; want the item, not formatted", it, err)
+	}
+	if rtf, html, err := s.ReadRich(t.Context(), "i1"); err != nil || rtf != nil || html != nil {
+		t.Errorf("ReadRich = %q, %q, %v; want nils", rtf, html, err)
+	}
+}
+
+func TestRichText(t *testing.T) {
+	s, _ := openTest(t, t.TempDir())
+	ctx := t.Context()
+	rtf, html := []byte(`{\rtf1 {\b bold}}`), []byte("<b>bold</b>")
+	for _, tc := range []struct {
+		name      string
+		rtf, html []byte
+	}{
+		{"both", rtf, html},
+		{"rtf only", rtf, nil},
+		{"html only", nil, html},
+		{"none", nil, nil},
+		{"empty", []byte{}, []byte{}},
+	} {
+		it, err := s.UpsertItem(ctx, Clip{Kind: KindText, Text: "bold " + tc.name, RTF: tc.rtf, HTML: tc.html})
+		if err != nil {
+			t.Fatal(err)
+		}
+		gotRTF, gotHTML, err := s.ReadRich(ctx, it.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := len(tc.rtf) > 0 || len(tc.html) > 0
+		if it.Formatted != want || !bytes.Equal(gotRTF, tc.rtf) || !bytes.Equal(gotHTML, tc.html) {
+			t.Errorf("%s: Formatted %v, ReadRich %q, %q", tc.name, it.Formatted, gotRTF, gotHTML)
+		}
+		if len(tc.rtf) == 0 && gotRTF != nil || len(tc.html) == 0 && gotHTML != nil {
+			t.Errorf("%s: an empty representation read back as %q, %q; want nil", tc.name, gotRTF, gotHTML)
+		}
+	}
+
+	it, err := s.UpsertItem(ctx, Clip{Kind: KindText, Text: "again", RTF: rtf})
+	if err != nil {
+		t.Fatal(err)
+	}
+	newer := []byte(`{\rtf1 {\i italic}}`)
+	if again, err := s.UpsertItem(
+		ctx,
+		Clip{Kind: KindText, Text: "again", RTF: newer, HTML: html},
+	); err != nil ||
+		again.ID != it.ID {
+		t.Fatalf("repeat: %+v, %v", again, err)
+	}
+	if gotRTF, gotHTML, _ := s.ReadRich(ctx, it.ID); !bytes.Equal(gotRTF, newer) || !bytes.Equal(gotHTML, html) {
+		t.Errorf("after a formatted repeat: %q, %q; want the newest", gotRTF, gotHTML)
+	}
+	if again, _ := s.UpsertItem(ctx, Clip{Kind: KindText, Text: "again"}); !again.Formatted {
+		t.Error("a plain repeat dropped the formatting")
+	}
+	if gotRTF, gotHTML, _ := s.ReadRich(ctx, it.ID); !bytes.Equal(gotRTF, newer) || !bytes.Equal(gotHTML, html) {
+		t.Errorf("after a plain repeat: %q, %q; want both kept", gotRTF, gotHTML)
+	}
+	if _, err := s.UpsertItem(ctx, Clip{Kind: KindText, Text: "again", HTML: []byte("<i>x</i>")}); err != nil {
+		t.Fatal(err)
+	}
+	if gotRTF, gotHTML, _ := s.ReadRich(ctx, it.ID); gotRTF != nil || string(gotHTML) != "<i>x</i>" {
+		t.Errorf("after an HTML-only repeat: %q, %q; want the old RTF gone", gotRTF, gotHTML)
+	}
+
+	files, err := s.UpsertItem(ctx, Clip{Kind: KindFiles, Text: "/path/to/a.txt", RTF: rtf})
+	if err != nil || files.Formatted {
+		t.Errorf("files item: Formatted %v, %v; want formatting ignored", files.Formatted, err)
+	}
+
+	gone, _ := s.UpsertItem(ctx, Clip{Kind: KindText, Text: "gone", RTF: rtf, HTML: html})
+	if err := s.SoftDelete(ctx, gone.ID); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	err = s.db.QueryRowContext(ctx,
+		"SELECT count(*) FROM items WHERE id = ? AND rtf IS NULL AND html IS NULL", gone.ID).Scan(&n)
+	if err != nil || n != 1 {
+		t.Errorf("tombstone keeps formatting: %d, %v", n, err)
+	}
+	if _, _, err := s.ReadRich(ctx, gone.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("ReadRich after delete: err = %v, want ErrNotFound", err)
 	}
 }
 
