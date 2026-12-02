@@ -258,6 +258,7 @@
     flex: 1;
     margin: 0;
     overflow: hidden;
+    mask-image: linear-gradient(#000 calc(100% - 28px), transparent); /* fades text cut off at the bottom */
     white-space: pre-wrap;
     word-break: break-word;
     font: 13px/1.35 var(--sans);
@@ -270,6 +271,7 @@
     gap: 4px;
     overflow: hidden;
     word-break: break-all;
+    mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
   }
   .host {
     font-size: 15px;
