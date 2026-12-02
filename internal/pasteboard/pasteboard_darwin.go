@@ -116,13 +116,15 @@ static long pbWriteText(const void *text, long textLen, const void *rtf, long rt
 		NSPasteboard *pb = [NSPasteboard generalPasteboard];
 		NSString *s = [[NSString alloc] initWithBytes:text length:textLen encoding:NSUTF8StringEncoding];
 		[pb clearContents];
-		BOOL ok = s != nil && [pb setString:s forType:NSPasteboardTypeString];
+		// Richest first: apps such as Pages take the first type they can read.
+		BOOL ok = s != nil;
 		if (ok && rtfLen > 0) {
 			ok = [pb setData:[NSData dataWithBytes:rtf length:rtfLen] forType:NSPasteboardTypeRTF];
 		}
 		if (ok && htmlLen > 0) {
 			ok = [pb setData:[NSData dataWithBytes:html length:htmlLen] forType:NSPasteboardTypeHTML];
 		}
+		ok = ok && [pb setString:s forType:NSPasteboardTypeString];
 		if (!ok) {
 			[pb clearContents]; // a failed write leaves nothing, not the text alone
 			return -1;
