@@ -27,6 +27,10 @@ not work. An idea that needs more than a paragraph gets its own file in
 - [ ] **Homebrew cask** — in the `homebrew-tap` repo, once releases are signed
 - [ ] **Formatted preview** — show a card's formatting; needs HTML sanitising
       and blocking remote loads in the webview
+- [ ] **Image source link** — keep the `src` of the `<img>` a browser's Copy
+      Image puts on the pasteboard, so an image card opens it with o and search
+      finds its host; it is the image file, not the page, and `data:` or `blob:`
+      sources have none (to verify live)
 
 ## Not planned
 
