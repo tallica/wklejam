@@ -379,7 +379,7 @@
     background: var(--panel);
     border-radius: 14px; /* panelRadius in internal/ui/panel.go */
   }
-  /* Padded, and pulled back by as much, so the selected card's glow is not clipped. */
+  /* Padded, and pulled back by as much, so the selected card's ring is not clipped. */
   .strip {
     display: flex;
     flex: 1;
