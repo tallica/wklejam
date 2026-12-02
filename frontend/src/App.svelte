@@ -32,8 +32,10 @@
   let shownQuery = $state(""); // the query the cards on show answer
   let field: HTMLInputElement | undefined = $state();
   let focused = $state(false);
-  // WebKit keeps :hover on whatever was under a still pointer, so the tint waits for a mouse move.
+  // WebKit fires mousemove as cards scroll under a still pointer; only a real move shows the tint.
   let pointer = $state(false);
+  let lastX = 0;
+  let lastY = 0;
   let cmd = $state(false); // Cmd is held, so a link card shows the hand cursor
   let typing: ReturnType<typeof setTimeout> | undefined;
   let latest = 0;
@@ -232,7 +234,9 @@
   onkeyup={(e) => (cmd = e.metaKey)}
   onmousemove={(e) => {
     cmd = e.metaKey;
-    pointer = true;
+    if (e.screenX !== lastX || e.screenY !== lastY) pointer = true;
+    lastX = e.screenX;
+    lastY = e.screenY;
   }}
   onblur={() => (cmd = false)}
 />
