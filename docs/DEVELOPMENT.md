@@ -99,8 +99,11 @@ Before a release, with `make run`:
 11. Copy some code, press `s` on its card, give it a title, pick its language
     and press Enter: the card shows the title, is pinned and is highlighted, in
     both the light and the dark appearance. It is on the Snippets tab; `p` takes
-    it off. An empty title is refused. Press `s` again, edit the text and press
-    Cmd+Enter: the card shows the new text, and a search finds its new words.
+    it off. An empty title is refused. Press `s` again: the panel grows taller,
+    its bottom edge still above the Dock. Edit the text and press Cmd+Enter: the
+    panel is back to its usual height, the card shows the new text, and a search
+    finds its new words. Press `s` and Esc, then Cmd+Shift+V twice: the panel
+    opens at its usual height.
 12. Click a card: it is selected, and TextEdit stays the active app.
     Double-click it: it pastes, and Shift+double-click copies without pasting. A
     mouse wheel scrolls the strip sideways, a trackpad swipe still does, and

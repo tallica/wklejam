@@ -14,6 +14,7 @@ const Shortcut = "Cmd+Shift+V"
 
 const (
 	panelHeight = 280
+	tallHeight  = 480 // while the snippet form is open
 	panelRadius = 14
 )
 
@@ -27,6 +28,7 @@ type Panel struct {
 	mu     sync.Mutex
 	notice string
 	shows  int
+	work   application.Rect // the showing panel's screen's work area; zero while hidden
 }
 
 // Front is the app in front of the panel, as *paste.Paster tracks it.
@@ -78,11 +80,8 @@ func (p *Panel) Show() {
 	p.front.Remember()
 	x, y := cursor.Location()
 	if s := p.app.Screen.ScreenNearestDipPoint(application.Point{X: x, Y: y}); s != nil {
-		b := bounds(s.WorkArea)
-		// Size first: a resize keeps the bottom edge where it was, and the
-		// position is counted from the top.
-		p.win.SetSize(b.Width, b.Height)
-		p.win.SetPosition(b.X, b.Y)
+		p.setWork(s.WorkArea)
+		p.place(bounds(s.WorkArea, panelHeight))
 	}
 	p.app.Event.Emit("panel:shown")
 	p.win.Show()
@@ -92,8 +91,39 @@ func (p *Panel) Show() {
 // Hide hides the panel, and panel:hidden lets the frontend reset its view
 // before the next open rather than while it shows.
 func (p *Panel) Hide() {
+	p.setWork(application.Rect{})
 	p.win.Hide()
 	p.app.Event.Emit("panel:hidden")
+}
+
+// SetTall makes the showing panel tall, to give the snippet form's text room,
+// or brings it back to its usual height, on the screen it was shown on.
+// Before the first Show and after Hide it does nothing; Show sets the height.
+func (p *Panel) SetTall(tall bool) {
+	p.mu.Lock()
+	work := p.work
+	p.mu.Unlock()
+	if work.Width == 0 {
+		return
+	}
+	h := panelHeight
+	if tall {
+		h = tallHeight
+	}
+	p.place(bounds(work, h))
+}
+
+func (p *Panel) setWork(work application.Rect) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.work = work
+}
+
+func (p *Panel) place(b application.Rect) {
+	// Size first: a resize keeps the bottom edge where it was, and the
+	// position is counted from the top.
+	p.win.SetSize(b.Width, b.Height)
+	p.win.SetPosition(b.X, b.Y)
 }
 
 // PasteAllowed reports whether choosing a card can paste it, or only copy it
@@ -116,9 +146,9 @@ func (p *Panel) shown() {
 	p.shows++
 }
 
-// bounds is the panel's frame in a screen's work area: its full width, along
-// its bottom edge.
-func bounds(work application.Rect) application.Rect {
-	h := min(panelHeight, work.Height)
+// bounds is the panel's frame in a screen's work area: its full width, height
+// high (or the work area's, if shorter), along its bottom edge.
+func bounds(work application.Rect, height int) application.Rect {
+	h := min(height, work.Height)
 	return application.Rect{X: work.X, Y: work.Y + work.Height - h, Width: work.Width, Height: h}
 }

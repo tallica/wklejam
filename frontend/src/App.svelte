@@ -95,6 +95,12 @@
     console.error(err);
   }
 
+  // The panel grows while the form is open, to give the text room.
+  const tall = $derived(form !== null);
+  $effect(() => {
+    Panel.SetTall(tall).catch(report);
+  });
+
   $effect(() => {
     if (picking && !pickedCard) picking = ""; // the card left the list
     if (form && !cards.some((c) => c.id === form?.id)) form = null;
