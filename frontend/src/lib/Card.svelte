@@ -121,7 +121,7 @@
     flex-direction: column;
     gap: 6px;
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--card);
     border: 2px solid transparent;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -152,7 +152,9 @@
   header {
     margin: -10px -12px 4px; /* with the card's gap, its 10px padding */
     align-items: center;
-    padding: 8px 12px;
+    gap: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
     background: var(--band-neutral);
     color: var(--text);
   }
@@ -161,8 +163,8 @@
   }
   .app-icon {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: 22px;
+    height: 22px;
     border-radius: 0;
   }
   .app {
