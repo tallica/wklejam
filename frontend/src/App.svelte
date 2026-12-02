@@ -12,11 +12,11 @@
   import Picker from "./lib/Picker.svelte";
   import SnippetForm from "./lib/SnippetForm.svelte";
   import { webURL } from "./lib/card";
-  import { bookmarkIcon, searchIcon, stackIcon } from "./lib/icons";
+  import { bookmarkIcon, pinIcon, searchIcon, stackIcon } from "./lib/icons";
   import { keyAction, reselect } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
   import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
-  import { isSnippet, snippetsTab } from "./lib/snippets";
+  import { isSnippet, pinnedTab, snippetsTab } from "./lib/snippets";
 
   const searchDelay = 80;
 
@@ -41,7 +41,7 @@
   let typing: ReturnType<typeof setTimeout> | undefined;
   let latest = 0;
   let labels: Label[] = $state([]);
-  let filter = $state(""); // the tab on show: empty is All, else snippetsTab or a label
+  let filter = $state(""); // the tab on show: empty is All, else pinnedTab, snippetsTab or a label
   let picking = $state(""); // the card whose labels the picker edits
   const pickedCard = $derived(cards.find((c) => c.id === picking));
   let saving = $state(""); // the card the snippet form edits
@@ -51,14 +51,18 @@
   async function load(reset = false): Promise<void> {
     const asked = query.trim();
     const call = ++latest;
-    const label = filter === snippetsTab ? "" : filter;
+    const builtIn = filter === pinnedTab || filter === snippetsTab;
+    const label = builtIn ? "" : filter;
     const [found, known] = await Promise.all([
       asked === "" ? Items.List(label, 0) : Items.Search(asked, label),
       Labels.List(),
     ]);
     if (call !== latest) return; // a newer query is on its way
     const was = cards[selected]?.id;
-    cards = filter === snippetsTab ? found.filter(isSnippet) : found;
+    cards =
+      filter === pinnedTab ? found.filter((c) => c.pinned && !isSnippet(c))
+      : filter === snippetsTab ? found.filter(isSnippet)
+      : found;
     labels = known;
     shownQuery = asked;
     selected = reset ? 0 : reselect(cards.map((c) => c.id), was, selected);
@@ -165,7 +169,7 @@
         break;
       case "label-tab":
         filter = cycle(
-          [snippetsTab, ...labels.map((l) => l.id)],
+          [pinnedTab, snippetsTab, ...labels.map((l) => l.id)],
           filter,
           action.step,
         );
@@ -299,6 +303,7 @@
         </button>
       {/snippet}
       {@render tab("", "All", "", stackIcon)}
+      {@render tab(pinnedTab, "Pinned", "", pinIcon)}
       {@render tab(snippetsTab, "Snippets", "", bookmarkIcon)}
       {#if labels.length > 0}<span class="sep" aria-hidden="true"></span>{/if}
       {#each labels as label (label.id)}

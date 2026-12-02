@@ -59,7 +59,7 @@ card pastes it into the app you were in.
 | `l`                         | Open the label picker for the selected card                           |
 | `s`                         | Save the selected card as a snippet                                   |
 | `o`                         | Open the selected card in the browser if it is a URL                  |
-| Tab                         | Next tab (All, Snippets, then each label); Shift+Tab back             |
+| Tab                         | Next tab (All, Pinned, Snippets, then each label); Shift+Tab back     |
 | `]` / `[`                   | Next / previous tab, like Tab and Shift+Tab                           |
 | Delete                      | Delete the selected card                                              |
 | Esc                         | Clear the search, else select the first card, else hide               |
@@ -71,10 +71,11 @@ that is a single http or https URL in the default browser. The scroll wheel
 moves along the strip, and clicking a tab shows it.
 
 Labels group cards: the tabs above the strip show All or the cards under one
-label. In the picker, Up and Down move, Enter toggles the label under the cursor
-or, when a name is typed, the label of that name or a new one. Cmd+R renames the
-label under the cursor to the name typed next, and Cmd+Backspace deletes it from
-every card. Esc closes the picker. Cards under a label are never pruned.
+label, and Pinned shows the pinned cards that are not snippets. In the picker,
+Up and Down move, Enter toggles the label under the cursor or, when a name is
+typed, the label of that name or a new one. Cmd+R renames the label under the
+cursor to the name typed next, and Cmd+Backspace deletes it from every card. Esc
+closes the picker. Cards under a label are never pruned.
 
 A snippet is a card with a title and, optionally, a language. `s` opens a form
 for both: Enter saves and pins the card, Tab moves to the language list, and Esc

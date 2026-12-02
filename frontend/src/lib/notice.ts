@@ -1,4 +1,4 @@
-import { snippetsTab } from "./snippets";
+import { pinnedTab, snippetsTab } from "./snippets";
 import { Outcome } from "../../bindings/github.com/tallica/wklejam/internal/ui/models";
 
 // The panel's notices about the last card chosen. A paste hides the panel
@@ -30,6 +30,8 @@ export function failureNotice(err: unknown): string {
 
 export function emptyMessage(query: string, filter: string): string {
   if (query !== "") return "No card matches.";
+  if (filter === pinnedTab)
+    return "No pinned cards. Press p on a card to pin it.";
   if (filter === snippetsTab)
     return "No snippets yet. Press s on a text card to save one.";
   if (filter !== "") return "No cards under this label.";

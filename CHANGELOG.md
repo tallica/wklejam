@@ -29,8 +29,8 @@ get an entry.
 - Files copied in Finder are recorded too, their cards listing each file's icon,
   name and folder; choosing one copies or pastes the files themselves.
 - Press / in the panel to search history.
-- Group cards under labels with l and switch between them with Tab, or with ]
-  and [.
+- Group cards under labels with l and switch tabs with Tab, or ] and [; Pinned
+  lists pinned cards that are not snippets.
 - Save a card as a snippet with s, giving it a title and a language for syntax
   highlighting.
 - Click a card to select it and double-click to paste it; the scroll wheel moves

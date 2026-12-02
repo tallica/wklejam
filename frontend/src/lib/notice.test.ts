@@ -32,8 +32,9 @@ describe("failureNotice", () => {
 });
 
 describe("emptyMessage", () => {
-  it("tells a search, the Snippets tab, a label and an empty history apart", () => {
+  it("tells a search, the Pinned and Snippets tabs, a label and an empty history apart", () => {
     expect(emptyMessage("abc", "snippets")).toBe("No card matches.");
+    expect(emptyMessage("", "pinned")).toContain("No pinned cards");
     expect(emptyMessage("", "snippets")).toContain("No snippets yet");
     expect(emptyMessage("", "some-label")).toBe("No cards under this label.");
     expect(emptyMessage("", "")).toContain("Nothing copied yet");

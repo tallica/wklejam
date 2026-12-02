@@ -10,6 +10,7 @@ export function formAction(k: Key): FormAction {
   return { kind: "none" };
 }
 
+export const pinnedTab = "pinned";
 export const snippetsTab = "snippets";
 
 export function isSnippet(c: { pinned: boolean; title: string }): boolean {
