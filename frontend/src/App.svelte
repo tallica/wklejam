@@ -182,9 +182,14 @@
     }
   }
 
+  let scrolledTo = 0;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  // A step to the next card glides; a wrap or a jump lands at once.
   $effect(() => {
     const el = strip?.children[selected];
-    if (el) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const step = Math.abs(selected - scrolledTo) === 1 && !reduceMotion.matches;
+    scrolledTo = selected;
+    if (el) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: step ? "smooth" : "instant" });
   });
 
   onMount(() => {

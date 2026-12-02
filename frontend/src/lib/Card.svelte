@@ -147,9 +147,7 @@
     overflow: hidden;
     outline: 3px solid transparent; /* a clicked card keeps focus; the selection ring marks it */
     outline-offset: 2px;
-    transition:
-      outline-color 120ms ease-out,
-      background-color 100ms ease-out;
+    transition: background-color 100ms ease-out; /* not the ring: a fading ring flickers as the strip scrolls */
   }
   .card:hover {
     background: color-mix(in srgb, var(--text) 4%, var(--card));
