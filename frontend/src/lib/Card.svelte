@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
-  import { ago, highlight, linkParts, looksLikeCode, shownText, webURL } from "./card";
+  import { ago, highlight, linkParts, looksLikeCode, shownText, textSize, webURL } from "./card";
   import Code from "./Code.svelte";
   import { languageName, markTokens, tokenize, type Token } from "./syntax";
 
@@ -112,7 +112,7 @@
         >{/if}
     </div>
   {:else}
-    <pre class:code>{#each highlight(text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
+    <pre class:code style:font-size={code ? undefined : `${textSize(text)}px`}>{#each highlight(text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
   {/if}
   <footer>
     {ago(card.usedAt, now)}

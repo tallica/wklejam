@@ -5,6 +5,7 @@ import {
   linkParts,
   looksLikeCode,
   shownText,
+  textSize,
   webURL,
 } from "./card";
 
@@ -139,5 +140,14 @@ describe("shownText", () => {
 
   it("keeps the first line's indentation in code", () => {
     expect(shownText("\n  \n\tif x {\n\t}", true)).toBe("\tif x {\n\t}");
+  });
+});
+
+describe("textSize", () => {
+  it("steps down as the text grows", () => {
+    expect(textSize("purist")).toBe(22);
+    expect(textSize("two\nlines")).toBe(16);
+    expect(textSize("czy maść clotrimazolum można stosować")).toBe(16);
+    expect(textSize("x".repeat(81))).toBe(13);
   });
 });

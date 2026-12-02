@@ -14,6 +14,14 @@ export function shownText(text: string, code: boolean): string {
   return code ? text.replace(/^(?:[ \t]*\r?\n)+/, "") : text.trimStart();
 }
 
+// textSize is a prose card's font size in px, larger the shorter its text.
+export function textSize(text: string): number {
+  const n = text.trimEnd().length;
+  if (n <= 24 && !text.trimEnd().includes("\n")) return 22;
+  if (n <= 80) return 16;
+  return 13;
+}
+
 // webURL mirrors the Go check behind Items.Open.
 export function webURL(text: string): string | null {
   const t = text.trim();

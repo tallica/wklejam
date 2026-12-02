@@ -36,6 +36,7 @@ get an entry.
 - Each card's header shows the icon of the app it was copied from, on a band in
   that icon's colour.
 - The panel has a frosted-glass background.
+- Short text shows in a larger type on its card.
 - The selected card is ringed in the accent colour and lifts slightly.
 - The app and its menu bar item have their own icon, a stack of cards.
 
