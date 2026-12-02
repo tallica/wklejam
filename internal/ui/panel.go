@@ -89,7 +89,12 @@ func (p *Panel) Show() {
 	p.win.Focus()
 }
 
-func (p *Panel) Hide() { p.win.Hide() }
+// Hide hides the panel, and panel:hidden lets the frontend reset its view
+// before the next open rather than while it shows.
+func (p *Panel) Hide() {
+	p.win.Hide()
+	p.app.Event.Emit("panel:hidden")
+}
 
 // PasteAllowed reports whether choosing a card can paste it, or only copy it
 // for want of the Accessibility grant.
