@@ -10,6 +10,7 @@
     card,
     n,
     selected,
+    quiet = false,
     cmd = false,
     now,
     query = "",
@@ -21,6 +22,7 @@
     card: Card;
     n: number;
     selected: boolean;
+    quiet?: boolean;
     cmd?: boolean;
     now: number;
     query?: string;
@@ -61,6 +63,7 @@
 <div
   class="card"
   class:selected
+  class:quiet
   class:openable={cmd && link}
   aria-selected={selected}
   role="option"
@@ -157,6 +160,10 @@
   }
   .card.selected {
     outline-color: var(--accent);
+  }
+  /* Grey while typing in the search field, as macOS shows a selection the keyboard is not on. */
+  .card.selected.quiet {
+    outline-color: color-mix(in srgb, var(--muted) 80%, transparent);
   }
   header,
   footer {

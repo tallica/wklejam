@@ -12,7 +12,7 @@
   import Picker from "./lib/Picker.svelte";
   import SnippetForm from "./lib/SnippetForm.svelte";
   import { webURL } from "./lib/card";
-  import { bookmarkIcon, stackIcon } from "./lib/icons";
+  import { bookmarkIcon, searchIcon, stackIcon } from "./lib/icons";
   import { keyAction, reselect } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
   import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
@@ -243,20 +243,23 @@
     </p>
   {/if}
   <header class="bar">
-    <!-- Out of the tab order, so WebKit doesn't focus it when the window becomes key. -->
-    <input
-      class="search"
-      tabindex="-1"
-      type="text"
-      placeholder="Press / to search"
-      autocomplete="off"
-      spellcheck="false"
-      bind:this={field}
-      bind:value={query}
-      oninput={onInput}
-      onfocus={() => (focused = true)}
-      onblur={() => (focused = false)}
-    />
+    <label class="search" class:focused>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d={searchIcon} /></svg>
+      <!-- Out of the tab order, so WebKit doesn't focus it when the window becomes key. -->
+      <input
+        tabindex="-1"
+        type="text"
+        aria-label="Search"
+        placeholder={focused ? "Search" : "Press / to search"}
+        autocomplete="off"
+        spellcheck="false"
+        bind:this={field}
+        bind:value={query}
+        oninput={onInput}
+        onfocus={() => (focused = true)}
+        onblur={() => (focused = false)}
+      />
+    </label>
     <nav class="tabs" aria-label="Labels">
       {#snippet tab(id: string, name: string, color = "", icon = "")}
         <!-- Clicks never focus a tab, so Enter and Space stay the panel's keys. -->
@@ -290,6 +293,7 @@
           {card}
           n={i + 1}
           selected={i === selected}
+          quiet={focused}
           {cmd}
           {now}
           query={shownQuery}
@@ -413,19 +417,40 @@
   .search {
     box-sizing: border-box;
     flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
     width: 220px;
-    padding: 3px 10px;
-    border: 1px solid transparent;
+    padding: 4px 10px;
     border-radius: 8px;
-    outline: none;
     background: var(--card);
+    color: var(--muted);
+    transition: box-shadow 100ms ease-out;
+  }
+  /* The soft outer ring macOS draws around a focused field, in place of a border. */
+  .search.focused {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .search svg {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: none;
     color: var(--text);
     font: 12px var(--sans);
     user-select: text;
     -webkit-user-select: text;
-  }
-  .search:focus {
-    border-color: var(--accent);
   }
   .tabs {
     display: flex;
