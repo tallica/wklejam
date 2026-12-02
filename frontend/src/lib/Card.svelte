@@ -139,7 +139,12 @@
     overflow: hidden;
     outline: 3px solid transparent; /* a clicked card keeps focus; the selection ring marks it */
     outline-offset: 2px;
-    transition: outline-color 120ms ease-out;
+    transition:
+      outline-color 120ms ease-out,
+      background-color 100ms ease-out;
+  }
+  .card:hover {
+    background: color-mix(in srgb, var(--text) 4%, var(--card));
   }
   .card.openable {
     cursor: pointer;

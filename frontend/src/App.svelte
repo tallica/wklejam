@@ -440,6 +440,13 @@
     border-radius: 999px;
     font-size: 12px;
     color: var(--muted);
+    transition:
+      background-color 100ms ease-out,
+      color 100ms ease-out;
+  }
+  .tab:hover {
+    background: color-mix(in srgb, var(--card) 60%, transparent);
+    color: var(--text);
   }
   .tab.on {
     background: var(--card);
