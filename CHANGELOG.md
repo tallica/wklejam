@@ -33,6 +33,8 @@ get an entry.
   along the strip and clicking a tab shows it.
 - A card holding only a web address shows its site in bold above the path; o or
   Cmd+click opens it in the browser.
+- Link cards show their site's icon, fetched from the site; Show site icons in
+  the menu bar item turns this off.
 - Each card's header shows the icon of the app it was copied from, on a band in
   that icon's colour.
 - The panel has a frosted-glass background.

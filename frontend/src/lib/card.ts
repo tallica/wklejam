@@ -36,8 +36,12 @@ export function webURL(text: string): string | null {
   }
 }
 
-// linkParts splits a webURL into its host, without "www.", and its decoded rest.
-export function linkParts(href: string): { host: string; rest: string } {
+// linkParts splits a webURL into its shown host, without "www.", its hostname and decoded rest.
+export function linkParts(href: string): {
+  host: string;
+  hostname: string;
+  rest: string;
+} {
   const u = new URL(href);
   let rest = u.pathname + u.search + u.hash;
   if (rest === "/") rest = "";
@@ -46,7 +50,7 @@ export function linkParts(href: string): { host: string; rest: string } {
   } catch {
     // A malformed escape stays as it was copied.
   }
-  return { host: u.host.replace(/^www\./, ""), rest };
+  return { host: u.host.replace(/^www\./, ""), hostname: u.hostname, rest };
 }
 
 const minute = 60_000;

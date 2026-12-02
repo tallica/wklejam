@@ -129,7 +129,10 @@ band of its colour: the average of the most common hue among the coloured,
 opaque pixels of the icon, drawn by the panel at one lightness for every app so
 the bands read evenly. Both are worked out once per bundle id while the app
 runs; an app with a grey icon gets no colour, and one no longer installed gets
-neither.
+neither. A link card's site icon comes from `/favicons/<host>`, which fetches
+the site's `/favicon.ico` once per host while the app runs and only while the
+`links.siteIcons` setting is on; what the fetch may reach is in
+[SECURITY.md](../SECURITY.md#exposure).
 
 ## Invariants
 

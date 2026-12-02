@@ -39,6 +39,7 @@
   // Files whose Finder icon did not load, such as one deleted since the copy.
   let noIcon: boolean[] = $state([]);
   let noAppIcon = $state(false);
+  let noSiteIcon = $state(false);
 
   // Plain text shows until the grammar has loaded, and stays if it fails.
   $effect(() => {
@@ -108,9 +109,12 @@
     <Code lines={markTokens(lines, card.text, query)} />
   {:else if parts}
     <div class="link" title="⌘-click or o to open">
-      <span class="host"
-        >{#each highlight(parts.host, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
-      >
+      <span class="site">
+        {#if !noSiteIcon}<img class="site-icon" src="/favicons/{parts.hostname}" alt="" onerror={() => (noSiteIcon = true)} />{/if}
+        <span class="host"
+          >{#each highlight(parts.host, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
+        >
+      </span>
       {#if parts.rest}<span class="path"
           >{#each highlight(parts.rest, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
         >{/if}
@@ -286,6 +290,17 @@
     overflow: hidden;
     word-break: break-all;
     mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  }
+  .site {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .site-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
   }
   .host {
     font-size: 15px;

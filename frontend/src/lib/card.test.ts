@@ -114,6 +114,7 @@ describe("linkParts", () => {
   it("splits the host from the rest", () => {
     expect(linkParts("https://www.example.com/a/b?c=d#e")).toEqual({
       host: "example.com",
+      hostname: "www.example.com",
       rest: "/a/b?c=d#e",
     });
   });
@@ -121,6 +122,7 @@ describe("linkParts", () => {
   it("drops a bare slash and decodes the path", () => {
     expect(linkParts("https://example.com/")).toEqual({
       host: "example.com",
+      hostname: "example.com",
       rest: "",
     });
     expect(linkParts("https://example.com/caf%C3%A9").rest).toBe("/café");
