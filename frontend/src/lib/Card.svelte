@@ -18,6 +18,7 @@
     onselect = () => {},
     onchoose = () => {},
     onopen = () => {},
+    onunpin = () => {},
   }: {
     card: Card;
     n: number;
@@ -30,6 +31,7 @@
     onselect?: () => void;
     onchoose?: (paste: boolean, plain: boolean) => void;
     onopen?: () => void;
+    onunpin?: () => void;
   } = $props();
 
   const link = $derived(card.kind === "text" ? webURL(card.text) : null);
@@ -95,8 +97,18 @@
       >{#if card.title}{#each highlight(card.title, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else if card.kind === "files"}{card.files > 1 ? `${card.files} files` : "File"}{:else}{card.sourceApp || "Unknown app"}{/if}</span
     >
     {#each colors as color}<span class="dot" style:background={color}></span>{/each}
-    {#if card.pinned}<svg class="pin" viewBox="0 0 16 16" aria-label={isSnippet(card) ? "Snippet" : "Pinned"}
-        ><title>{isSnippet(card) ? "Snippet" : "Pinned"}</title><path d={isSnippet(card) ? bookmarkIcon : pinIcon} /></svg
+    {#if card.pinned}<button
+        class="pin"
+        tabindex="-1"
+        title={isSnippet(card) ? "Snippet: click to unpin" : "Pinned: click to unpin"}
+        aria-label={isSnippet(card) ? "Unpin snippet" : "Unpin"}
+        onmousedown={(e) => e.preventDefault()}
+        onclick={(e) => {
+          e.stopPropagation();
+          onunpin();
+        }}
+        ondblclick={(e) => e.stopPropagation()}
+        ><svg viewBox="0 0 16 16" aria-hidden="true"><path d={isSnippet(card) ? bookmarkIcon : pinIcon} /></svg></button
       >{/if}
     {#if n <= 9}<span class="n">⌘{n}</span>{/if}
   </header>
@@ -303,6 +315,19 @@
   /* An icon, not a dot, so a dot in the header always means a label. */
   .pin {
     flex: none;
+    display: grid;
+    margin: -3px;
+    padding: 3px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: inherit;
+    cursor: default;
+  }
+  .pin:hover {
+    background: var(--keycap);
+  }
+  .pin svg {
     width: 14px;
     height: 14px;
     fill: none;

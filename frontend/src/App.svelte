@@ -333,6 +333,7 @@
           }}
           onchoose={(paste, plain) => choose(i, paste, plain).catch(report)}
           onopen={() => Items.Open(card.id).catch(report)}
+          onunpin={() => Items.SetPinned(card.id, false).then(() => load()).catch(report)}
         />
       {/each}
     </div>

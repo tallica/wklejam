@@ -33,6 +33,7 @@ get an entry.
   lists pinned cards that are not snippets.
 - Save a card as a snippet with s, giving it a title and a language for syntax
   highlighting.
+- Click the pin or snippet mark on a card to unpin it.
 - Click a card to select it and double-click to paste it; the scroll wheel moves
   along the strip and clicking a tab shows it.
 - A card holding only a web address shows its site in bold above the path; o or

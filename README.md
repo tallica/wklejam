@@ -82,7 +82,8 @@ for both: Enter saves and pins the card, Tab moves to the language list, and Esc
 cancels. A card with a language is shown with syntax highlighting in the
 system's light or dark appearance and names the language in its bottom right
 corner. The Snippets tab shows the pinned cards that have a title. Unpinning a
-snippet takes it off that tab.
+snippet takes it off that tab. Clicking a card's pin or snippet mark unpins it,
+like `p`.
 
 ## Documentation
 
