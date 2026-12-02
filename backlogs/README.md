@@ -9,6 +9,5 @@ When an idea is done, delete its file and its BACKLOG line; the commit and
 CHANGELOG are the history. When it is rejected, delete the file and record it
 under "Not planned" in [BACKLOG.md](../BACKLOG.md) with the reason.
 
-| Idea                                     | Summary                                   |
-| ---------------------------------------- | ----------------------------------------- |
-| [snippet-editing.md](snippet-editing.md) | Edit a snippet's text in the snippet form |
+| Idea | Summary |
+| ---- | ------- |

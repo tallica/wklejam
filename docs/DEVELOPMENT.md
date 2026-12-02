@@ -99,21 +99,31 @@ Before a release, with `make run`:
 11. Copy some code, press `s` on its card, give it a title, pick its language
     and press Enter: the card shows the title, is pinned and is highlighted, in
     both the light and the dark appearance. It is on the Snippets tab; `p` takes
-    it off. An empty title is refused.
-12. Click a card: it is selected, and TextEdit stays the active app.
+    it off. An empty title is refused. Press `s` again: the panel grows taller,
+    its bottom edge still above the Dock. Edit the text and press Cmd+Enter: the
+    panel is back to its usual height, the card shows the new text, and a search
+    finds its new words. Press `s` and Esc, then Cmd+Shift+V twice: the panel
+    opens at its usual height.
+12. Press `n` on an empty Snippets tab, type a title and some text, and press
+    Cmd+Enter: the panel shows the Snippets tab with the new snippet selected,
+    and Enter pastes it. With a search typed, the + button after the tabs opens
+    the same form, and saving clears the search. Copy a text in TextEdit, then
+    press `n` and save that same text: its card becomes the snippet rather than
+    a second card appearing. Saving the text of a snippet again is refused.
+13. Click a card: it is selected, and TextEdit stays the active app.
     Double-click it: it pastes, and Shift+double-click copies without pasting. A
     mouse wheel scrolls the strip sideways, a trackpad swipe still does, and
     clicking a tab shows it without taking Enter away from the cards.
-13. Back up `~/Library/Application Support/wklejam/` first. Launched over a
+14. Back up `~/Library/Application Support/wklejam/` first. Launched over a
     history from a build before encryption, wklejam sets it aside byte for byte,
     as [runbooks/history-set-aside.md](runbooks/history-set-aside.md) describes,
     and starts an empty one: once something is copied,
     `strings wklejam.db | grep <a copied word>` finds nothing and `images/`
     holds only `.bin` files.
-14. After `make build`, the first launch asks once for Keychain access; Always
+15. After `make build`, the first launch asks once for Keychain access; Always
     Allow, and the next launch of the same build does not ask. Deny instead:
     wklejam quits and the data folder is unchanged.
-15. Delete the `Wklejam` item in Keychain Access and launch: the history is set
+16. Delete the `Wklejam` item in Keychain Access and launch: the history is set
     aside as [runbooks/history-set-aside.md](runbooks/history-set-aside.md)
     describes, the panel shows its notice the first time it opens and not after,
     and new copies are recorded.

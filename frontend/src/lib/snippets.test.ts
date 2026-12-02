@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Key } from "./keys";
-import { formAction, isSnippet } from "./snippets";
+import { formAction, isSnippet, savedText } from "./snippets";
 
 function key(k: string, mods: Partial<Key> = {}): Key {
   return {
@@ -14,17 +14,48 @@ function key(k: string, mods: Partial<Key> = {}): Key {
 }
 
 describe("formAction", () => {
-  it("saves on Enter and closes on Esc", () => {
-    expect(formAction(key("Enter"))).toEqual({ kind: "save" });
-    expect(formAction(key("Escape"))).toEqual({ kind: "close" });
+  it("saves on Enter outside the text and closes on Esc", () => {
+    expect(formAction(key("Enter"), false)).toEqual({ kind: "save" });
+    expect(formAction(key("Escape"), false)).toEqual({ kind: "close" });
+    expect(formAction(key("Escape"), true)).toEqual({ kind: "close" });
   });
 
-  it("leaves Tab, typing and shortcuts to the fields", () => {
-    expect(formAction(key("Tab"))).toEqual({ kind: "none" });
-    expect(formAction(key("a"))).toEqual({ kind: "none" });
-    expect(formAction(key("Enter", { metaKey: true }))).toEqual({
+  it("leaves Enter in the text to make a new line", () => {
+    expect(formAction(key("Enter"), true)).toEqual({ kind: "none" });
+  });
+
+  it("saves on Cmd+Enter from any field", () => {
+    expect(formAction(key("Enter", { metaKey: true }), false)).toEqual({
+      kind: "save",
+    });
+    expect(formAction(key("Enter", { metaKey: true }), true)).toEqual({
+      kind: "save",
+    });
+  });
+
+  it("leaves Tab, typing and other shortcuts to the fields", () => {
+    expect(formAction(key("Tab"), false)).toEqual({ kind: "none" });
+    expect(formAction(key("a"), true)).toEqual({ kind: "none" });
+    expect(
+      formAction(key("Enter", { metaKey: true, shiftKey: true }), true),
+    ).toEqual({ kind: "none" });
+    expect(formAction(key("Enter", { altKey: true }), false)).toEqual({
       kind: "none",
     });
+    expect(formAction(key("Enter", { ctrlKey: true }), false)).toEqual({
+      kind: "none",
+    });
+  });
+});
+
+describe("savedText", () => {
+  it("keeps the original line endings when the text was not edited", () => {
+    expect(savedText("a\r\nb\rc", "a\nb\nc")).toBe("a\r\nb\rc");
+  });
+
+  it("takes the edited text as typed", () => {
+    expect(savedText("a\r\nb", "a\nb2")).toBe("a\nb2");
+    expect(savedText("a\nb", " a\nb")).toBe(" a\nb");
   });
 });
 

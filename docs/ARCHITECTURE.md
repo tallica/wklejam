@@ -104,12 +104,14 @@ needs no Accessibility permission.
 1. **Open.** The app in front is remembered as the one to paste into, unless it
    is wklejam itself. The panel is sized to the full width of the work area of
    the screen under the pointer, 280 pt high along its bottom edge (above the
-   Dock), shown and made key. The frontend has already set up the view the panel
-   opens on, at the last hide and on each copy since (`panel:hidden`,
-   `history:changed`), so the panel shows without a jump; `panel:shown` only
-   reloads it again. A selection the user moved stays on its card; otherwise, or
-   after Esc took it back to the first card or a card was chosen, the first card
-   is selected.
+   Dock), shown and made key. While the snippet form is open, `Panel.SetTall`
+   grows it to 480 pt on the same screen, capped at the work area's height, and
+   it returns to 280 pt when the form closes. The frontend has already set up
+   the view the panel opens on, at the last hide and on each copy since
+   (`panel:hidden`, `history:changed`), so the panel shows without a jump;
+   `panel:shown` only reloads it again. A selection the user moved stays on its
+   card; otherwise, or after Esc took it back to the first card or a card was
+   chosen, the first card is selected.
 2. **Choose.** `Items.Choose` writes the item to the pasteboard through
    `Watcher.OwnWrite` (a `files` item as file URLs, as Finder's copy does;
    formatted text with the RTF and HTML read from the store for it, unless the

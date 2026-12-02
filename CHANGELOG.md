@@ -13,6 +13,15 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- The snippet form edits the text too, for a snippet or a card being saved as
+  one; Cmd+Enter saves.
+- The panel grows taller while the snippet form is open, giving the text room.
+- Create a snippet from scratch with n or the + button after the tabs; text
+  already in history becomes that snippet.
+- e opens the snippet form too, to edit the selected card.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

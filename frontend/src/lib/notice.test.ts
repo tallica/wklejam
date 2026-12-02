@@ -36,6 +36,7 @@ describe("emptyMessage", () => {
     expect(emptyMessage("abc", "snippets")).toBe("No card matches.");
     expect(emptyMessage("", "pinned")).toContain("No pinned cards");
     expect(emptyMessage("", "snippets")).toContain("No snippets yet");
+    expect(emptyMessage("", "snippets")).toContain("Press n");
     expect(emptyMessage("", "some-label")).toBe("No cards under this label.");
     expect(emptyMessage("", "")).toContain("Nothing copied yet");
   });

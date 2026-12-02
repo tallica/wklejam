@@ -424,7 +424,7 @@ func TestDeletedContentComesBackAsNewItem(t *testing.T) {
 func TestPinAndSnippet(t *testing.T) {
 	s, _ := openTest(t, t.TempDir())
 	it := addText(t, s, "SELECT 1")
-	if err := s.SaveSnippet(t.Context(), it.ID, " one ", " sql "); err != nil {
+	if err := s.SaveSnippet(t.Context(), it.ID, "SELECT 1", " one ", " sql "); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.Get(t.Context(), it.ID)
@@ -439,6 +439,178 @@ func TestPinAndSnippet(t *testing.T) {
 	}
 	if err := s.SetPinned(t.Context(), "missing", true); !errors.Is(err, ErrNotFound) {
 		t.Errorf("SetPinned(missing): err = %v, want ErrNotFound", err)
+	}
+}
+
+func hashOf(t *testing.T, s *Store, id string) *string {
+	t.Helper()
+	var h *string
+	if err := s.db.QueryRowContext(t.Context(), "SELECT hash FROM items WHERE id = ?", id).Scan(&h); err != nil {
+		t.Fatal(err)
+	}
+	return h
+}
+
+func TestSaveSnippetText(t *testing.T) {
+	s, c := openTest(t, t.TempDir())
+	ctx := t.Context()
+	rtf, html := []byte(`{\rtf1 {\b walrus}}`), []byte("<b>walrus</b>")
+	it, err := s.UpsertItem(ctx, Clip{Kind: KindText, Text: "walrus tusk", RTF: rtf, HTML: html})
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := hashOf(t, s, it.ID)
+
+	if err := s.SaveSnippet(ctx, it.ID, "walrus tusk", "same", ""); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Get(ctx, it.ID); !got.Formatted || *hashOf(t, s, it.ID) != *before {
+		t.Errorf("same text: Formatted %v, hash changed %v; want both kept", got.Formatted,
+			*hashOf(t, s, it.ID) != *before)
+	}
+
+	if err := s.SaveSnippet(ctx, it.ID, "  heron beak\n", "edited", "sh"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Get(ctx, it.ID)
+	if err != nil || got.Text != "  heron beak\n" || got.Title != "edited" || !got.Pinned || got.Formatted {
+		t.Errorf("after an edit: %+v, %v; want the new text, pinned, unformatted", got, err)
+	}
+	if r, h, _ := s.ReadRich(ctx, it.ID); r != nil || h != nil {
+		t.Errorf("after an edit ReadRich = %q, %q; want both nil", r, h)
+	}
+	if *hashOf(t, s, it.ID) == *before {
+		t.Error("an edited text kept its old hash")
+	}
+	if found := search(t, s, "heron", ""); !slices.Equal(found, []string{"  heron beak\n"}) {
+		t.Errorf("search for the new words = %q", found)
+	}
+	if found := search(t, s, "walrus", ""); len(found) != 0 {
+		t.Errorf("search for the old words = %q, want none", found)
+	}
+
+	c.advance(time.Second)
+	if old := addText(t, s, "walrus tusk"); old.ID == it.ID {
+		t.Error("a copy of the old text bumped the snippet, want a new item")
+	}
+	c.advance(time.Second)
+	if again := addText(t, s, "  heron beak\n"); again.ID != it.ID {
+		t.Error("a copy of the new text made a new item, want the snippet bumped")
+	}
+	if first := list(t, s, ""); first[0] != "  heron beak\n" {
+		t.Errorf("list = %q, want the snippet first", first)
+	}
+}
+
+func TestSaveSnippetRefusesDuplicate(t *testing.T) {
+	s, _ := openTest(t, t.TempDir())
+	ctx := t.Context()
+	it := addText(t, s, "one")
+	other := addText(t, s, "two")
+	if err := s.SaveSnippet(ctx, it.ID, "two", "dup", ""); !errors.Is(err, ErrDuplicate) {
+		t.Errorf("text of another item: err = %v, want ErrDuplicate", err)
+	}
+	if got, _ := s.Get(ctx, it.ID); got.Text != "one" || got.Pinned || got.Title != "" {
+		t.Errorf("after a refused save: %+v, want it untouched", got)
+	}
+
+	if err := s.SoftDelete(ctx, other.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveSnippet(ctx, it.ID, "two", "taken back", ""); err != nil {
+		t.Errorf("text of a deleted item: %v, want it accepted", err)
+	}
+	if err := s.SaveSnippet(ctx, "missing", "x", "t", ""); !errors.Is(err, ErrNotFound) {
+		t.Errorf("SaveSnippet(missing): err = %v, want ErrNotFound", err)
+	}
+
+	files, err := s.UpsertItem(ctx, Clip{Kind: KindFiles, Text: "/path/to/a.txt"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveSnippet(ctx, files.ID, "/path/to/b.txt", "files", ""); err == nil {
+		t.Error("SaveSnippet on a files item returned nil, want an error")
+	}
+	if got, _ := s.Get(ctx, files.ID); got.Text != "/path/to/a.txt" || got.Pinned {
+		t.Errorf("files item after a refused save: %+v, want it untouched", got)
+	}
+}
+
+func TestCreateSnippet(t *testing.T) {
+	s, c := openTest(t, t.TempDir())
+	ctx := t.Context()
+	addText(t, s, "older card")
+	c.advance(time.Second)
+
+	it, err := s.CreateSnippet(ctx, "  make lint\n", " lint ", " sh ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if it.Kind != KindText || it.Text != "  make lint\n" || it.Title != "lint" || it.Language != "sh" ||
+		!it.Pinned || it.SourceApp != "" || it.Formatted {
+		t.Errorf("created = %+v, want a pinned text item with its title and language, no source", it)
+	}
+	if hashOf(t, s, it.ID) == nil {
+		t.Error("created snippet has no hash")
+	}
+	if first := list(t, s, ""); first[0] != "  make lint\n" {
+		t.Errorf("list = %q, want the new snippet first", first)
+	}
+
+	c.advance(time.Second)
+	addText(t, s, "newer card")
+	c.advance(time.Second)
+	if again := addText(t, s, "  make lint\n"); again.ID != it.ID {
+		t.Error("a copy of the snippet's text made a new item, want the snippet bumped")
+	}
+	if got := list(t, s, ""); len(got) != 3 || got[0] != "  make lint\n" {
+		t.Errorf("list = %q, want three items with the snippet first", got)
+	}
+}
+
+func TestCreateSnippetAdoptsCard(t *testing.T) {
+	s, c := openTest(t, t.TempDir())
+	ctx := t.Context()
+	rtf, html := []byte(`{\rtf1 {\b otter}}`), []byte("<b>otter</b>")
+	card, err := s.UpsertItem(ctx, Clip{Kind: KindText, Text: "otter", RTF: rtf, HTML: html, SourceApp: "TextEdit"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.advance(time.Second)
+	addText(t, s, "newer card")
+	c.advance(time.Second)
+
+	it, err := s.CreateSnippet(ctx, "otter", "animal", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if it.ID != card.ID || !it.Pinned || it.Title != "animal" || !it.Formatted || it.SourceApp != "TextEdit" {
+		t.Errorf("adopted = %+v, want the card itself, pinned and titled, formatting and source kept", it)
+	}
+	if r, h, err := s.ReadRich(ctx, it.ID); err != nil || !bytes.Equal(r, rtf) || !bytes.Equal(h, html) {
+		t.Errorf("adopted ReadRich = %q, %q, %v; want both kept", r, h, err)
+	}
+	if !it.UsedAt.After(card.UsedAt) {
+		t.Errorf("used_at = %v, want it bumped past %v", it.UsedAt, card.UsedAt)
+	}
+	if got := list(t, s, ""); len(got) != 2 || got[0] != "otter" {
+		t.Errorf("list = %q, want two items with the adopted card first", got)
+	}
+
+	if _, err := s.CreateSnippet(ctx, "otter", "again", ""); !errors.Is(err, ErrDuplicate) {
+		t.Errorf("text of a snippet: err = %v, want ErrDuplicate", err)
+	}
+	if got, _ := s.Get(ctx, card.ID); got.Title != "animal" {
+		t.Errorf("snippet after a refused create: %+v, want its title kept", got)
+	}
+
+	pinned := addText(t, s, "pinned only")
+	if err := s.SetPinned(ctx, pinned.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.CreateSnippet(ctx, "pinned only", "titled", ""); err != nil || got.ID != pinned.ID ||
+		got.Title != "titled" {
+		t.Errorf("text of a pinned card without a title: %+v, %v; want that card titled", got, err)
 	}
 }
 
@@ -458,7 +630,7 @@ func TestSearch(t *testing.T) {
 	addText(t, s, "golang generics")
 	c.advance(time.Second)
 	snippet := addText(t, s, "make release")
-	if err := s.SaveSnippet(t.Context(), snippet.ID, "deploy script", "sh"); err != nil {
+	if err := s.SaveSnippet(t.Context(), snippet.ID, "make release", "deploy script", "sh"); err != nil {
 		t.Fatal(err)
 	}
 	c.advance(time.Second)
@@ -828,7 +1000,7 @@ func TestNoItemTextInEncryptedFiles(t *testing.T) {
 			dir := t.TempDir()
 			s, _ := tc.open(t, dir)
 			it := addText(t, s, text)
-			if err := s.SaveSnippet(t.Context(), it.ID, title, ""); err != nil {
+			if err := s.SaveSnippet(t.Context(), it.ID, text, title, ""); err != nil {
 				t.Fatal(err)
 			}
 			b := dbBytes(t, s, dir)
