@@ -1,0 +1,3 @@
+// SVG path data for line icons on a 16 by 16 grid, drawn with a stroke.
+export const stackIcon = "M4.5 2.5h7M3.5 4.75h9M2.5 7h11v6.5h-11z";
+export const bookmarkIcon = "M4.5 2.5h7v11L8 11l-3.5 2.5z";

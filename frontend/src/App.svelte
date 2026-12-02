@@ -12,6 +12,7 @@
   import Picker from "./lib/Picker.svelte";
   import SnippetForm from "./lib/SnippetForm.svelte";
   import { webURL } from "./lib/card";
+  import { bookmarkIcon, stackIcon } from "./lib/icons";
   import { keyAction, reselect } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
   import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
@@ -252,7 +253,7 @@
       onblur={() => (focused = false)}
     />
     <nav class="tabs" aria-label="Labels">
-      {#snippet tab(id: string, name: string, color = "")}
+      {#snippet tab(id: string, name: string, color = "", icon = "")}
         <!-- Clicks never focus a tab, so Enter and Space stay the panel's keys. -->
         <button
           class="tab"
@@ -261,11 +262,13 @@
           onmousedown={(e) => e.preventDefault()}
           onclick={() => showTab(id).catch(report)}
         >
+          {#if icon}<svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d={icon} /></svg>{/if}
           {#if color}<span class="dot" style:background={color}></span>{/if}{name}
         </button>
       {/snippet}
-      {@render tab("", "All")}
-      {@render tab(snippetsTab, "Snippets")}
+      {@render tab("", "All", "", stackIcon)}
+      {@render tab(snippetsTab, "Snippets", "", bookmarkIcon)}
+      {#if labels.length > 0}<span class="sep" aria-hidden="true"></span>{/if}
       {#each labels as label (label.id)}
         {@render tab(label.id, label.name, label.color)}
       {/each}
@@ -451,6 +454,25 @@
   .tab.on {
     background: var(--card);
     color: var(--text);
+  }
+  .tab-icon {
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.3;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  /* Parts the built-in tabs from the user's labels. */
+  .sep {
+    flex: none;
+    align-self: center;
+    width: 1px;
+    height: 14px;
+    margin: 0 4px;
+    background: var(--muted);
+    opacity: 0.5;
   }
   .dot {
     width: 8px;
