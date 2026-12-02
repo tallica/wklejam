@@ -19,6 +19,7 @@ by itself. Setup and commands are in [DEVELOPMENT.md](DEVELOPMENT.md).
 | `internal/paste`      | The app in front when the panel opens; bringing it back and posting Cmd+V into it                   | AppKit, Accessibility (cgo, darwin only)                  |
 | `internal/keystore`   | The database key in the login Keychain; a refused prompt never reads as a missing key               | Security (cgo, darwin only)                               |
 | `internal/ui`         | The panel window and the services its frontend calls; serves image files to the cards               | Wails, `internal/store`                                   |
+| `internal/version`    | The version, commit and build date, set at link time                                                |                                                           |
 
 ## Key flows
 
@@ -80,8 +81,7 @@ secret, is not recorded.
      [nspasteboard.org](http://nspasteboard.org) convention password managers
      follow) is skipped;
    - copied files (`public.file-url`) are kept as a `files` item holding their
-     paths, one per line, never their name or icon; one whose path cannot be
-     read is skipped;
+     paths, one per line, never their name or icon; one with no path is skipped;
    - non-blank text up to 1 MB with RTF or HTML is a text item that keeps each
      of them up to 2 MB, so a copy from an app that adds a picture of the
      selection, such as Excel (to verify), is text; one over the cap is kept

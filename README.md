@@ -32,8 +32,8 @@ network.
 
 The history is encrypted with a key wklejam keeps in the login Keychain
 ([SECURITY.md](SECURITY.md#exposure)). When macOS asks whether wklejam may use
-it, as it may after each update, choose Always Allow. A history from a build
-before encryption is set aside and a new one starts
+it, choose Always Allow. A history from a build before encryption is set aside
+and a new one starts
 ([runbooks/history-set-aside.md](docs/runbooks/history-set-aside.md)).
 
 ## Usage
@@ -61,7 +61,7 @@ card pastes it into the app you were in.
 | `o`                         | Open the selected card in the browser if it is a URL                  |
 | Tab                         | Next tab (All, Pinned, Snippets, then each label); Shift+Tab back     |
 | `]` / `[`                   | Next / previous tab, like Tab and Shift+Tab                           |
-| Delete                      | Delete the selected card                                              |
+| Delete / Backspace          | Delete the selected card                                              |
 | Esc                         | Clear the search, else select the first card, else hide               |
 
 With the mouse, click a card to select it and double-click it to paste it;
@@ -75,7 +75,7 @@ label, and Pinned shows the pinned cards that are not snippets. In the picker,
 Up and Down move, Enter toggles the label under the cursor or, when a name is
 typed, the label of that name or a new one. Cmd+R renames the label under the
 cursor to the name typed next, and Cmd+Backspace deletes it from every card. Esc
-closes the picker. Cards under a label are never pruned.
+cancels a rename, else closes the picker. Cards under a label are never pruned.
 
 A snippet is a card with a title and, optionally, a language. `s` opens a form
 for both: Enter saves and pins the card, Tab moves to the language list, and Esc

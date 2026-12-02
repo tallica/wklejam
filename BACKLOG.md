@@ -19,7 +19,7 @@ not work. An idea that needs more than a paragraph gets its own file in
       login without `sqlite3`
 - [ ] **Configurable global shortcut** — the hot key wins over apps that bind
       Cmd+Shift+V themselves, so a browser's paste without formatting is out of
-      reach while wklejam runs
+      reach while wklejam runs (to verify)
 - [ ] **Paste on keyboard layouts that move V** — the posted Cmd+V may press the
       wrong key on Dvorak and similar, to verify
 - [ ] **Signing and notarization** — drops the first-launch quarantine step

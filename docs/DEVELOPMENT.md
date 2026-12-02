@@ -130,9 +130,12 @@ what checks Go formatting.
 | `make build`         | Ad-hoc signed `bin/Wklejam.app`                 |
 | `make run`           | Build, then run the app with logs in the shell  |
 | `make dev`           | Rebuild on Go changes; Vite hot-reloads the UI  |
+| `make dev-binary`    | The unbundled binary `make dev` runs            |
 | `make install`       | Copy the app bundle to `~/Applications`         |
 | `make race`          | Tests with the race detector                    |
+| `make vet`           | `go vet` over every package                     |
 | `make audit`         | govulncheck: vulnerabilities the code can reach |
 | `make notices`       | THIRD_PARTY_NOTICES.md from what the app ships  |
 | `make notices-check` | Fails if THIRD_PARTY_NOTICES.md is stale        |
 | `make package`       | The release zip and its checksum, in `dist/`    |
+| `make clean`         | Remove build output and generated bindings      |
