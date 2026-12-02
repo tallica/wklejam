@@ -118,21 +118,23 @@ needs no Accessibility permission.
    [README.md](../README.md#usage)), after a choose, and when the panel loses
    key status, as it does on a click in another app.
 
-Cards carry a text preview of their first lines, not the whole text, and image
-cards a `/images/<id>.png` URL, which an asset server middleware answers with
-the PNG the store decrypts from `images/<id>.bin`. Files cards carry their count
-and the name, shortened folder and `/file-icons/<id>/<n>.png` URL of their first
-four files; that middleware draws the Finder icon of the item's `n`th path, so a
-URL never names a path, and answers 404 for a file that is gone. Each card's
-header shows the copying app's icon, from `/app-icons/<bundle id>.png`, on a
-band of its colour: the average of the most common hue among the coloured,
-opaque pixels of the icon, drawn by the panel at one lightness for every app so
-the bands read evenly. Both are worked out once per bundle id while the app
-runs; an app with a grey icon gets no colour, and one no longer installed gets
-neither. A link card's site icon comes from `/favicons/<host>`, which fetches
-the site's `/favicon.ico` once per host while the app runs and only while the
-`links.siteIcons` setting is on; what the fetch may reach is in
-[SECURITY.md](../SECURITY.md#exposure).
+Cards carry a text preview of their first lines, not the whole text, with the
+whole text's character count, and image cards a `/images/<id>.png` URL, which an
+asset server middleware answers with the PNG the store decrypts from
+`images/<id>.bin`. Files cards carry their count and the name, shortened folder
+and `/file-icons/<id>/<n>.png` URL of their first four files; that middleware
+draws the Finder icon of the item's `n`th path, so a URL never names a path, and
+answers 404 for a file that is gone. A files card's total size comes from
+`Items.FilesSize` once the card shows, not with the list, since a stat can stall
+on a slow volume. Each card's header shows the copying app's icon, from
+`/app-icons/<bundle id>.png`, on a band of its colour: the average of the most
+common hue among the coloured, opaque pixels of the icon, drawn by the panel at
+one lightness for every app so the bands read evenly. Both are worked out once
+per bundle id while the app runs; an app with a grey icon gets no colour, and
+one no longer installed gets neither. A link card's site icon comes from
+`/favicons/<host>`, which fetches the site's `/favicon.ico` once per host while
+the app runs and only while the `links.siteIcons` setting is on; what the fetch
+may reach is in [SECURITY.md](../SECURITY.md#exposure).
 
 ## Invariants
 

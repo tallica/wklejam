@@ -53,6 +53,26 @@ export function linkParts(href: string): {
   return { host: u.host.replace(/^www\./, ""), hostname: u.hostname, rest };
 }
 
+// chars is a text card's length for its footer, in thousands past 999.
+export function chars(n: number): string {
+  if (n === 1) return "1 char";
+  if (n < 1000) return `${n} chars`;
+  return `${n < 10_000 ? (n / 1000).toFixed(1) : Math.round(n / 1000)}k chars`;
+}
+
+// fileSize is a size in Finder's units, which count 1,000 bytes to the kB.
+export function fileSize(bytes: number): string {
+  if (bytes < 1000) return bytes === 1 ? "1 byte" : `${bytes} bytes`;
+  const units = ["kB", "MB", "GB", "TB"];
+  let n = bytes / 1000;
+  let u = 0;
+  while (n >= 999.5 && u < units.length - 1) {
+    n /= 1000;
+    u++;
+  }
+  return `${n < 9.95 ? n.toFixed(1) : Math.round(n)} ${units[u]}`;
+}
+
 const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;

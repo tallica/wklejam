@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   ago,
+  chars,
+  fileSize,
   highlight,
   linkParts,
   looksLikeCode,
@@ -151,5 +153,26 @@ describe("textSize", () => {
     expect(textSize("two\nlines")).toBe(16);
     expect(textSize("czy maść clotrimazolum można stosować")).toBe(16);
     expect(textSize("x".repeat(81))).toBe(13);
+  });
+});
+
+describe("chars", () => {
+  it("counts, then rounds to thousands", () => {
+    expect(chars(1)).toBe("1 char");
+    expect(chars(42)).toBe("42 chars");
+    expect(chars(1234)).toBe("1.2k chars");
+    expect(chars(23_456)).toBe("23k chars");
+  });
+});
+
+describe("fileSize", () => {
+  it("uses Finder's decimal units", () => {
+    expect(fileSize(1)).toBe("1 byte");
+    expect(fileSize(830)).toBe("830 bytes");
+    expect(fileSize(1400)).toBe("1.4 kB");
+    expect(fileSize(830_000)).toBe("830 kB");
+    expect(fileSize(999_900)).toBe("1.0 MB");
+    expect(fileSize(12_300_000)).toBe("12 MB");
+    expect(fileSize(2_500_000_000)).toBe("2.5 GB");
   });
 });

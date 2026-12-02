@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -337,6 +339,9 @@ func TestListCards(t *testing.T) {
 	if want := strings.TrimSuffix(strings.Repeat("line\n", previewLines), "\n"); text.Text != want {
 		t.Errorf("text preview = %q, want the first %d lines", text.Text, previewLines)
 	}
+	if text.Chars != len(long) || byID["i"].Chars != 0 {
+		t.Errorf("chars: text %d, image %d; want %d and 0", text.Chars, byID["i"].Chars, len(long))
+	}
 	if text.Kind != "text" || text.SourceApp != "Notes" || !text.Pinned || text.UsedAt != used.UnixMilli() {
 		t.Errorf("text card = %+v", text)
 	}
@@ -467,5 +472,30 @@ func TestOpenRefusesOtherText(t *testing.T) {
 		if len(web.opened) != 0 || p.hidden != 0 {
 			t.Errorf("Open(%q) opened %v, hid %d times; want nothing", it.Text, web.opened, p.hidden)
 		}
+	}
+}
+
+func TestFilesSize(t *testing.T) {
+	dir := t.TempDir()
+	a, b := filepath.Join(dir, "a"), filepath.Join(dir, "b")
+	if err := os.WriteFile(a, []byte("abc"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(b, []byte("hello"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	i, _, _, _, _ := newTest(
+		store.Item{ID: "files", Kind: store.KindFiles, Text: a + "\n" + b},
+		store.Item{ID: "folder", Kind: store.KindFiles, Text: a + "\n" + dir},
+		store.Item{ID: "gone", Kind: store.KindFiles, Text: filepath.Join(dir, "gone")},
+		store.Item{ID: "text", Kind: store.KindText, Text: "hi"},
+	)
+	for id, want := range map[string]int64{"files": 8, "folder": -1, "gone": -1} {
+		if got, err := i.FilesSize(t.Context(), id); err != nil || got != want {
+			t.Errorf("FilesSize(%s) = %d, %v; want %d", id, got, err, want)
+		}
+	}
+	if _, err := i.FilesSize(t.Context(), "text"); err == nil {
+		t.Error("FilesSize of a text card succeeded")
 	}
 }

@@ -39,6 +39,8 @@ get an entry.
   that icon's colour.
 - The panel has a frosted-glass background.
 - Short text shows in a larger type on its card.
+- Text cards show how many characters they hold, and files cards the files'
+  total size.
 - Text too long for its card fades out at the bottom instead of being cut off.
 - The selected card is ringed in the accent colour.
 - The app and its menu bar item have their own icon, a stack of cards.

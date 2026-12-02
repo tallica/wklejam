@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 	"unicode"
@@ -69,6 +70,7 @@ type Card struct {
 	ID        string   `json:"id"`
 	Kind      string   `json:"kind"`
 	Text      string   `json:"text"`  // the first lines only
+	Chars     int      `json:"chars"` // characters in the whole text; 0 for other kinds
 	Image     string   `json:"image"` // URL of the PNG; empty for text
 	Width     int      `json:"width"`
 	Height    int      `json:"height"`
@@ -268,12 +270,47 @@ func (i *Items) SaveSnippet(ctx context.Context, id, title, language string) err
 	return i.store.SaveSnippet(ctx, id, title, language)
 }
 
+// FilesSize totals a files card's bytes; -1 when one is a folder or is gone.
+// It is apart from List because a stat can stall on a slow volume.
+func (i *Items) FilesSize(ctx context.Context, id string) (int64, error) {
+	it, err := i.store.Get(ctx, id)
+	if err != nil {
+		return 0, err
+	}
+	if it.Kind != store.KindFiles {
+		return 0, errors.New("only a files card has a size")
+	}
+	var total int64
+	for _, p := range paths(it) {
+		if err := ctx.Err(); err != nil {
+			return 0, err
+		}
+		n, ok := regularSize(p)
+		if !ok {
+			return -1, nil
+		}
+		total += n
+	}
+	return total, nil
+}
+
+func regularSize(path string) (int64, bool) {
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return 0, false
+	}
+	return info.Size(), true
+}
+
 func card(it store.Item) Card {
 	c := Card{
 		ID: it.ID, Kind: string(it.Kind), Text: preview(it.Text),
 		Width: it.Width, Height: it.Height, SourceApp: it.SourceApp,
 		Title: it.Title, Language: it.Language, Pinned: it.Pinned,
 		LabelIDs: append([]string{}, it.LabelIDs...), UsedAt: it.UsedAt.UnixMilli(),
+	}
+	if it.Kind == store.KindText {
+		c.Chars = utf8.RuneCountInString(it.Text)
 	}
 	if it.ImageName != "" {
 		c.Image = imageURLPath(it.ImageName)

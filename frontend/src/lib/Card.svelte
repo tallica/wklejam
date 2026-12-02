@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
-  import { ago, highlight, linkParts, looksLikeCode, shownText, textSize, webURL } from "./card";
+  import { Items, type Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
+  import { ago, chars, fileSize, highlight, linkParts, looksLikeCode, shownText, textSize, webURL } from "./card";
   import Code from "./Code.svelte";
   import { bookmarkIcon, pinIcon } from "./icons";
   import { isSnippet } from "./snippets";
@@ -42,6 +42,20 @@
   let noIcon: boolean[] = $state([]);
   let noAppIcon = $state(false);
   let noSiteIcon = $state(false);
+  let size = $state(-1); // a files card's total bytes; -1 until known, or for a folder
+
+  $effect(() => {
+    const { id, kind } = card;
+    size = -1;
+    if (kind !== "files") return;
+    let current = true;
+    Items.FilesSize(id)
+      .then((n) => {
+        if (current) size = n;
+      })
+      .catch((err) => console.error(err));
+    return () => (current = false);
+  });
 
   // Plain text shows until the grammar has loaded, and stays if it fails.
   $effect(() => {
@@ -128,6 +142,8 @@
   <footer>
     {ago(card.usedAt, now)}
     {#if card.kind === "image"}· {card.width} × {card.height}{/if}
+    {#if card.kind === "text" && !link}· {chars(card.chars)}{/if}
+    {#if size >= 0}· {fileSize(size)}{/if}
     {#if link}<span class="lang">Link</span>{/if}
     {#if card.kind === "text" && languageName(card.language)}
       <span class="lang">{languageName(card.language)}</span>
