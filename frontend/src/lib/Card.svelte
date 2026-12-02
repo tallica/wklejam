@@ -274,7 +274,7 @@
   .n {
     padding: 1px 6px;
     border-radius: 5px;
-    background: color-mix(in srgb, currentColor 18%, transparent);
+    background: var(--keycap);
     font-size: 11px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;

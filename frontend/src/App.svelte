@@ -361,6 +361,7 @@
     --card: rgba(255, 255, 255, 0.08);
     --tile: var(--card); /* a history card's face */
     --tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --keycap: rgba(255, 255, 255, 0.18); /* over a card's header band */
     --text: #f2f2f2;
     --muted: rgba(242, 242, 242, 0.55);
     --accent: #4c9bff;
@@ -378,6 +379,7 @@
       --card: rgba(0, 0, 0, 0.05);
       --tile: rgba(255, 255, 255, 0.8);
       --tile-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.08);
+      --keycap: rgba(255, 255, 255, 0.55);
       --text: #1d1d1f;
       --muted: rgba(29, 29, 31, 0.55);
       --accent: #0a64d8;
