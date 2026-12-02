@@ -84,8 +84,8 @@ secret, is not recorded.
      paths, one per line, never their name or icon; one with no path is skipped;
    - non-blank text up to 1 MB with RTF or HTML is a text item that keeps each
      of them up to 2 MB, so a copy from an app that adds a picture of the
-     selection, such as Excel (to verify), is text; one over the cap is kept
-     plain;
+     selection, such as Numbers (Excel to verify), is text; one over the cap is
+     kept plain;
    - otherwise an image is preferred over text; one over 10 MB falls back to the
      text;
    - text over 1 MB, and blank text, are skipped.
