@@ -105,13 +105,9 @@
 
 <style>
   .picker {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    z-index: 1;
     box-sizing: border-box;
-    width: 300px;
-    max-height: calc(100% - 24px);
+    width: 420px;
+    max-height: 100%;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -119,7 +115,7 @@
     border-radius: 10px;
     background: var(--panel-solid);
     border: 1px solid var(--card);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   }
   input {
     box-sizing: border-box;

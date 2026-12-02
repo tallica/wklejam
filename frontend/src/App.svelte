@@ -296,34 +296,38 @@
       {/each}
     </div>
   {/if}
-  {#if picking && pickedCard}
-    <Picker
-      {labels}
-      assigned={pickedCard.labelIds}
-      onassign={async (ids) => {
-        await Labels.Assign(picking, ids);
-        await load();
-      }}
-      oncreate={createLabel}
-      onrename={async (id, name) => {
-        await Labels.Rename(id, name);
-        await load();
-      }}
-      ondelete={deleteLabel}
-      onclose={() => (picking = "")}
-    />
-  {/if}
-  {#if saving && savedCard}
-    <SnippetForm
-      title={savedCard.title}
-      language={savedCard.language}
-      onsave={async (title, language) => {
-        await Items.SaveSnippet(saving, title, language);
-        saving = "";
-        await load();
-      }}
-      onclose={() => (saving = "")}
-    />
+  {#if (picking && pickedCard) || (saving && savedCard)}
+    <div class="sheet">
+      {#if picking && pickedCard}
+        <Picker
+          {labels}
+          assigned={pickedCard.labelIds}
+          onassign={async (ids) => {
+            await Labels.Assign(picking, ids);
+            await load();
+          }}
+          oncreate={createLabel}
+          onrename={async (id, name) => {
+            await Labels.Rename(id, name);
+            await load();
+          }}
+          ondelete={deleteLabel}
+          onclose={() => (picking = "")}
+        />
+      {/if}
+      {#if saving && savedCard}
+        <SnippetForm
+          title={savedCard.title}
+          language={savedCard.language}
+          onsave={async (title, language) => {
+            await Items.SaveSnippet(saving, title, language);
+            saving = "";
+            await load();
+          }}
+          onclose={() => (saving = "")}
+        />
+      {/if}
+    </div>
   {/if}
 </main>
 
@@ -338,6 +342,7 @@
     --mark: rgba(76, 155, 255, 0.4);
     --band-l: 0.56; /* card headers' lightness, even across hues */
     --band-neutral: rgb(72, 72, 76);
+    --scrim: rgba(0, 0, 0, 0.4);
     --sans: -apple-system, BlinkMacSystemFont, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
@@ -352,6 +357,7 @@
       --mark: rgba(10, 100, 216, 0.25);
       --band-l: 0.8;
       --band-neutral: rgb(222, 222, 226);
+      --scrim: rgba(0, 0, 0, 0.15);
     }
   }
   :global(html),
@@ -448,6 +454,18 @@
     margin: 0;
     font-size: 12px;
     color: var(--muted);
+  }
+  /* Dims the panel behind the label picker or snippet form, centred over it like a sheet. */
+  .sheet {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    padding: 12px;
+    border-radius: inherit;
+    background: var(--scrim);
   }
   .empty {
     margin: 0;
