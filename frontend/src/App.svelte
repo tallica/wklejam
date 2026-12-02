@@ -366,6 +366,10 @@
     --muted: rgba(242, 242, 242, 0.55);
     --accent: #4c9bff;
     --mark: rgba(76, 155, 255, 0.4);
+    /* The ring macOS draws around a focused field, in place of a border. */
+    --focus-ring:
+      0 0 0 1px var(--accent),
+      0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
     --band-l: 0.56; /* card headers' lightness, even across hues */
     --band-neutral: rgb(72, 72, 76);
     --scrim: rgba(0, 0, 0, 0.4);
@@ -448,11 +452,8 @@
     color: var(--muted);
     transition: box-shadow 100ms ease-out;
   }
-  /* The soft outer ring macOS draws around a focused field, in place of a border. */
   .search.focused {
-    box-shadow:
-      0 0 0 1px var(--accent),
-      0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+    box-shadow: var(--focus-ring);
   }
   .search svg {
     flex: none;

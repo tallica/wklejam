@@ -120,8 +120,8 @@
   input {
     box-sizing: border-box;
     width: 100%;
-    padding: 6px 10px;
-    border: 1px solid var(--accent);
+    padding: 7px 11px;
+    border: none;
     border-radius: 8px;
     outline: none;
     background: var(--card);
@@ -129,6 +129,10 @@
     font: 13px var(--sans);
     user-select: text;
     -webkit-user-select: text;
+    transition: box-shadow 100ms ease-out;
+  }
+  input:focus {
+    box-shadow: var(--focus-ring);
   }
   ul {
     margin: 0;

@@ -88,8 +88,8 @@
   select {
     box-sizing: border-box;
     width: 100%;
-    padding: 6px 10px;
-    border: 1px solid var(--card);
+    padding: 7px 11px;
+    border: none;
     border-radius: 8px;
     outline: none;
     background: var(--card);
@@ -100,7 +100,7 @@
   }
   input:focus,
   select:focus {
-    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
   }
   /* WebKit draws a native select as a glossy button; this draws it as a field. */
   .select {
