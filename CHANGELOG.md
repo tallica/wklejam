@@ -15,13 +15,14 @@ get an entry.
 
 ### Added
 
-- Records text and images copied in any app, keeping the last 1,000;
-  password-manager items are skipped. Text copied with its formatting from an
-  app that also adds a picture of the selection is recorded as text, not an
-  image.
+- Records text and images copied in any app, keeping the last 1,000 unpinned,
+  unlabelled cards; password-manager items are skipped.
+- Text copied with its formatting from an app that also adds a picture of the
+  selection is recorded as text, not an image.
 - Cmd+Shift+V opens a panel of clipboard history cards along the bottom of the
-  screen; arrow keys move between cards, and it reopens on a card you selected,
-  else on the newest. Esc goes back to the first card before it hides the panel.
+  screen; arrow keys move between cards.
+- The panel reopens on the card you selected, else on the newest; Esc goes back
+  to the first card before it hides the panel.
 - Enter pastes the chosen card into the app you were in; Shift+Enter or Cmd+C
   only copies. Pasting needs Accessibility permission.
 - Text copied with formatting pastes with it and shows Formatted on its card;
