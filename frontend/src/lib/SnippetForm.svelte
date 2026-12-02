@@ -58,12 +58,15 @@
     bind:this={field}
     bind:value={title}
   />
-  <select bind:value={language} aria-label="Language">
-    <option value="">Plain text</option>
-    {#each languages as l (l.id)}
-      <option value={l.id}>{l.name}</option>
-    {/each}
-  </select>
+  <div class="select">
+    <select bind:value={language} aria-label="Language">
+      <option value="">Plain text</option>
+      {#each languages as l (l.id)}
+        <option value={l.id}>{l.name}</option>
+      {/each}
+    </select>
+    <svg viewBox="0 0 8 12" aria-hidden="true"><path d="M1 4.5 4 1.5 7 4.5M1 7.5 4 10.5 7 7.5" /></svg>
+  </div>
   {#if problem}<p class="problem">{problem}</p>{/if}
   <p class="keys">Tab language · Enter save and pin · Esc cancel</p>
 </section>
@@ -102,6 +105,28 @@
   input:focus,
   select:focus {
     border-color: var(--accent);
+  }
+  /* WebKit draws a native select as a glossy button; this draws it as a field. */
+  .select {
+    position: relative;
+  }
+  select {
+    appearance: none;
+    padding-right: 28px;
+  }
+  .select svg {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    width: 8px;
+    height: 12px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .problem,
   .keys {
