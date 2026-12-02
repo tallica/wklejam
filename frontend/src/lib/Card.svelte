@@ -168,9 +168,6 @@
     outline-offset: 2px;
     transition: background-color 100ms ease-out; /* not the ring: a fading ring flickers as the strip scrolls */
   }
-  .card:hover {
-    background: color-mix(in srgb, var(--text) 4%, var(--card));
-  }
   .card.openable {
     cursor: pointer;
   }

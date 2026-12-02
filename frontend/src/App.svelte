@@ -32,6 +32,8 @@
   let shownQuery = $state(""); // the query the cards on show answer
   let field: HTMLInputElement | undefined = $state();
   let focused = $state(false);
+  // WebKit keeps :hover on whatever was under a still pointer, so the tint waits for a mouse move.
+  let pointer = $state(false);
   let cmd = $state(false); // Cmd is held, so a link card shows the hand cursor
   let typing: ReturnType<typeof setTimeout> | undefined;
   let latest = 0;
@@ -198,6 +200,7 @@
     takeNotice().catch(report);
     const offShown = Events.On("panel:shown", () => {
       cmd = false; // the Cmd+click that opened a link hid the panel before keyup
+      pointer = false;
       picking = "";
       saving = "";
       resetSearch();
@@ -223,10 +226,14 @@
 <svelte:window
   onkeydown={(e) => {
     cmd = e.metaKey;
+    if (!["Meta", "Shift", "Alt", "Control"].includes(e.key)) pointer = false;
     onKey(e).catch(report);
   }}
   onkeyup={(e) => (cmd = e.metaKey)}
-  onmousemove={(e) => (cmd = e.metaKey)}
+  onmousemove={(e) => {
+    cmd = e.metaKey;
+    pointer = true;
+  }}
   onblur={() => (cmd = false)}
 />
 
@@ -287,7 +294,7 @@
       {emptyMessage(shownQuery, filter)}
     </p>
   {:else}
-    <div class="strip" role="listbox" aria-label="Clipboard history" bind:this={strip} onwheel={onWheel}>
+    <div class="strip" class:pointer role="listbox" aria-label="Clipboard history" bind:this={strip} onwheel={onWheel}>
       {#each cards as card, i (card.id)}
         <CardView
           {card}
@@ -408,6 +415,9 @@
     scroll-padding-inline: 10px;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+  .strip.pointer :global(.card:hover) {
+    background: color-mix(in srgb, var(--text) 4%, var(--card));
   }
   .bar {
     display: flex;
