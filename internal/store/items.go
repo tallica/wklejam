@@ -253,6 +253,45 @@ func (s *Store) SaveSnippet(ctx context.Context, id, text, title, language strin
 	})
 }
 
+// CreateSnippet makes a pinned text item with a title and a language. A text
+// already in history makes that card the snippet, moved to the top with its
+// formatting kept, since two items cannot share a hash; a text a snippet
+// already holds is ErrDuplicate.
+func (s *Store) CreateSnippet(ctx context.Context, text, title, language string) (Item, error) {
+	if text == "" {
+		return Item{}, errors.New("empty text item")
+	}
+	title, language = strings.TrimSpace(title), strings.TrimSpace(language)
+	hash := s.hash(KindText, []byte(text))
+	now := s.nowMilli()
+	var id string
+	err := s.tx(ctx, func(tx *sql.Tx) error {
+		var snippet bool
+		err := tx.QueryRowContext(ctx, "SELECT id, pinned = 1 AND title <> '' FROM items WHERE hash = ?",
+			hash).Scan(&id, &snippet)
+		switch {
+		case err == nil && snippet:
+			return ErrDuplicate
+		case err == nil:
+			_, err = tx.ExecContext(ctx, `UPDATE items SET title = ?, language = ?, pinned = 1,
+				used_at = ?, updated_at = ? WHERE id = ?`, title, language, now, now, id)
+			return err
+		case !errors.Is(err, sql.ErrNoRows):
+			return err
+		}
+		id = uuid.NewV4().String()
+		_, err = tx.ExecContext(ctx, `INSERT INTO items
+			(id, kind, text, hash, title, language, pinned, created_at, used_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+			id, KindText, text, hash, title, language, now, now, now)
+		return err
+	})
+	if err != nil {
+		return Item{}, err
+	}
+	return s.Get(ctx, id)
+}
+
 // SoftDelete leaves a tombstone of the item: its content, labels and image
 // file are removed. The file goes first, so a failed removal leaves the item
 // whole and the delete can be retried.

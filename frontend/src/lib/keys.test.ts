@@ -268,6 +268,25 @@ describe("keyAction with snippets", () => {
       kind: "none",
     });
   });
+
+  it("opens an empty snippet form on n, even with no cards, but not while typing", () => {
+    expect(keyAction(key("n"), 2, 3)).toEqual({ kind: "new-snippet" });
+    expect(keyAction(key("n"), 0, 0)).toEqual({ kind: "new-snippet" });
+    expect(keyAction(key("n"), 0, 3, { focused: false, query: "ab" })).toEqual({
+      kind: "new-snippet",
+    });
+    expect(keyAction(key("n"), 0, 0, { focused: true, query: "" })).toEqual({
+      kind: "none",
+    });
+    expect(keyAction(key("n"), 0, 3, { focused: true, query: "" })).toEqual({
+      kind: "none",
+    });
+    for (const mod of ["metaKey", "ctrlKey", "altKey"] as const) {
+      expect(keyAction(key("n", { [mod]: true }), 0, 3)).toEqual({
+        kind: "none",
+      });
+    }
+  });
 });
 
 describe("keyAction opening a URL", () => {

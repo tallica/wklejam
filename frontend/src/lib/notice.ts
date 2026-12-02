@@ -33,7 +33,7 @@ export function emptyMessage(query: string, filter: string): string {
   if (filter === pinnedTab)
     return "No pinned cards. Press p on a card to pin it.";
   if (filter === snippetsTab)
-    return "No snippets yet. Press s on a text card to save one.";
+    return "No snippets yet. Press n to write one, or s on a text card to save it.";
   if (filter !== "") return "No cards under this label.";
   return "Nothing copied yet. Copy something in any app and it shows up here.";
 }

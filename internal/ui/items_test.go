@@ -80,6 +80,14 @@ func (f *fakeStore) SaveSnippet(_ context.Context, id, text, title, language str
 	return nil
 }
 
+func (f *fakeStore) CreateSnippet(_ context.Context, text, title, language string) (store.Item, error) {
+	it := store.Item{
+		ID: "new", Kind: store.KindText, Text: text, Title: title, Language: language, Pinned: true,
+	}
+	f.items[it.ID] = it
+	return it, nil
+}
+
 type fakeBoard struct {
 	text  string
 	rtf   []byte
@@ -502,6 +510,32 @@ func TestText(t *testing.T) {
 	}
 	if _, err := i.Text(t.Context(), "missing"); !errors.Is(err, store.ErrNotFound) {
 		t.Errorf("Text(missing): err = %v, want ErrNotFound", err)
+	}
+}
+
+func TestCreateSnippet(t *testing.T) {
+	i, s, _, _, _ := newTest()
+
+	c, err := i.CreateSnippet(t.Context(), " make lint\n", "lint", "sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.ID != "new" || c.Text != " make lint" || c.Title != "lint" || c.Language != "sh" || !c.Pinned {
+		t.Errorf("card = %+v, want the created snippet with its id", c)
+	}
+	if got := s.items["new"].Text; got != " make lint\n" {
+		t.Errorf("text = %q, want it kept exactly as given", got)
+	}
+
+	delete(s.items, "new")
+	if _, err := i.CreateSnippet(t.Context(), "make test", " ", "sh"); err == nil {
+		t.Error("CreateSnippet with a blank title returned nil, want an error")
+	}
+	if _, err := i.CreateSnippet(t.Context(), " \n\t", "test", "sh"); err == nil {
+		t.Error("CreateSnippet with a blank text returned nil, want an error")
+	}
+	if len(s.items) != 0 {
+		t.Errorf("items = %+v after blank creates, want none", s.items)
 	}
 }
 

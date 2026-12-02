@@ -12,7 +12,7 @@
   import Picker from "./lib/Picker.svelte";
   import SnippetForm from "./lib/SnippetForm.svelte";
   import { webURL } from "./lib/card";
-  import { bookmarkIcon, pinIcon, searchIcon, stackIcon } from "./lib/icons";
+  import { bookmarkIcon, pinIcon, plusIcon, searchIcon, stackIcon } from "./lib/icons";
   import { keyAction, reselect } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
   import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
@@ -44,7 +44,8 @@
   let filter = $state(""); // the tab on show: empty is All, else pinnedTab, snippetsTab or a label
   let picking = $state(""); // the card whose labels the picker edits
   const pickedCard = $derived(cards.find((c) => c.id === picking));
-  // What the snippet form edits: the card's id and its whole text, which the card cuts short.
+  // What the snippet form edits: the card's id, empty for a new snippet, and its whole text,
+  // which the card cuts short.
   let form: { id: string; text: string; title: string; language: string } | null = $state(null);
 
   // load refreshes the cards; the selection stays on its card unless reset.
@@ -103,7 +104,7 @@
 
   $effect(() => {
     if (picking && !pickedCard) picking = ""; // the card left the list
-    if (form && !cards.some((c) => c.id === form?.id)) form = null;
+    if (form?.id && !cards.some((c) => c.id === form?.id)) form = null;
   });
 
   async function createLabel(name: string): Promise<void> {
@@ -127,6 +128,27 @@
       notice = failureNotice(err);
       throw err;
     }
+  }
+
+  function newSnippet(): void {
+    form = { id: "", text: "", title: "", language: "" };
+  }
+
+  // A new snippet is shown where it lives, so the search that could hide it is cleared.
+  async function saveSnippet(text: string, title: string, language: string): Promise<void> {
+    if (!form) return;
+    if (form.id) {
+      await Items.SaveSnippet(form.id, text, title, language);
+      form = null;
+      await load();
+      return;
+    }
+    const made = await Items.CreateSnippet(text, title, language);
+    form = null;
+    resetSearch();
+    filter = snippetsTab;
+    await load(true);
+    selected = reselect(cards.map((c) => c.id), made.id, 0);
   }
 
   async function showTab(id: string): Promise<void> {
@@ -177,6 +199,9 @@
         form = { id: card.id, text, title: card.title, language: card.language };
         break;
       }
+      case "new-snippet":
+        newSnippet();
+        break;
       case "label-tab":
         filter = cycle(
           [pinnedTab, snippetsTab, ...labels.map((l) => l.id)],
@@ -319,6 +344,15 @@
       {#each labels as label (label.id)}
         {@render tab(label.id, label.name, label.color)}
       {/each}
+      <button
+        class="tab"
+        tabindex="-1"
+        aria-label="New snippet"
+        onmousedown={(e) => e.preventDefault()}
+        onclick={newSnippet}
+      >
+        <svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d={plusIcon} /></svg>
+      </button>
     </nav>
   </header>
   {#if cards.length === 0}
@@ -372,12 +406,7 @@
           text={form.text}
           title={form.title}
           language={form.language}
-          onsave={async (text, title, language) => {
-            if (!form) return;
-            await Items.SaveSnippet(form.id, text, title, language);
-            form = null;
-            await load();
-          }}
+          onsave={saveSnippet}
           onclose={() => (form = null)}
         />
       {/if}

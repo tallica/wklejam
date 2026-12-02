@@ -33,6 +33,7 @@ type Store interface {
 	SoftDelete(ctx context.Context, id string) error
 	SetPinned(ctx context.Context, id string, pinned bool) error
 	SaveSnippet(ctx context.Context, id, text, title, language string) error
+	CreateSnippet(ctx context.Context, text, title, language string) (store.Item, error)
 	ReadRich(ctx context.Context, id string) (rtf, html []byte, err error)
 	ImageReader
 }
@@ -282,11 +283,8 @@ var errNotText = errors.New("only text can be a snippet")
 // SaveSnippet keeps text exactly as given; a text another card holds is
 // store.ErrDuplicate.
 func (i *Items) SaveSnippet(ctx context.Context, id, text, title, language string) error {
-	if strings.TrimSpace(title) == "" {
-		return errors.New("a snippet needs a title")
-	}
-	if strings.TrimSpace(text) == "" {
-		return errors.New("a snippet needs text")
+	if err := checkSnippet(text, title); err != nil {
+		return err
 	}
 	it, err := i.store.Get(ctx, id)
 	if err != nil {
@@ -296,6 +294,29 @@ func (i *Items) SaveSnippet(ctx context.Context, id, text, title, language strin
 		return errNotText
 	}
 	return i.store.SaveSnippet(ctx, id, text, title, language)
+}
+
+// CreateSnippet keeps text exactly as given; a text a snippet holds is
+// store.ErrDuplicate.
+func (i *Items) CreateSnippet(ctx context.Context, text, title, language string) (Card, error) {
+	if err := checkSnippet(text, title); err != nil {
+		return Card{}, err
+	}
+	it, err := i.store.CreateSnippet(ctx, text, title, language)
+	if err != nil {
+		return Card{}, err
+	}
+	return i.cards(ctx, []store.Item{it})[0], nil
+}
+
+func checkSnippet(text, title string) error {
+	if strings.TrimSpace(title) == "" {
+		return errors.New("a snippet needs a title")
+	}
+	if strings.TrimSpace(text) == "" {
+		return errors.New("a snippet needs text")
+	}
+	return nil
 }
 
 // FilesSize totals a files card's bytes; -1 when one is a folder or is gone.

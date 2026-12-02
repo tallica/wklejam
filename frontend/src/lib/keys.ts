@@ -17,6 +17,7 @@ export type Action =
   | { kind: "pin"; index: number }
   | { kind: "labels"; index: number }
   | { kind: "snippet"; index: number }
+  | { kind: "new-snippet" }
   | { kind: "open"; index: number }
   | { kind: "label-tab"; step: 1 | -1 }
   | { kind: "delete"; index: number }
@@ -77,6 +78,15 @@ export function keyAction(
     !k.altKey
   ) {
     return { kind: "search" };
+  }
+  if (
+    k.key === "n" &&
+    !search.focused &&
+    !k.metaKey &&
+    !k.ctrlKey &&
+    !k.altKey
+  ) {
+    return { kind: "new-snippet" };
   }
   if (search.focused && (k.key === "ArrowDown" || k.key === "ArrowUp")) {
     return { kind: "leave-search" };

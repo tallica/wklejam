@@ -536,6 +536,84 @@ func TestSaveSnippetRefusesDuplicate(t *testing.T) {
 	}
 }
 
+func TestCreateSnippet(t *testing.T) {
+	s, c := openTest(t, t.TempDir())
+	ctx := t.Context()
+	addText(t, s, "older card")
+	c.advance(time.Second)
+
+	it, err := s.CreateSnippet(ctx, "  make lint\n", " lint ", " sh ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if it.Kind != KindText || it.Text != "  make lint\n" || it.Title != "lint" || it.Language != "sh" ||
+		!it.Pinned || it.SourceApp != "" || it.Formatted {
+		t.Errorf("created = %+v, want a pinned text item with its title and language, no source", it)
+	}
+	if hashOf(t, s, it.ID) == nil {
+		t.Error("created snippet has no hash")
+	}
+	if first := list(t, s, ""); first[0] != "  make lint\n" {
+		t.Errorf("list = %q, want the new snippet first", first)
+	}
+
+	c.advance(time.Second)
+	addText(t, s, "newer card")
+	c.advance(time.Second)
+	if again := addText(t, s, "  make lint\n"); again.ID != it.ID {
+		t.Error("a copy of the snippet's text made a new item, want the snippet bumped")
+	}
+	if got := list(t, s, ""); len(got) != 3 || got[0] != "  make lint\n" {
+		t.Errorf("list = %q, want three items with the snippet first", got)
+	}
+}
+
+func TestCreateSnippetAdoptsCard(t *testing.T) {
+	s, c := openTest(t, t.TempDir())
+	ctx := t.Context()
+	rtf, html := []byte(`{\rtf1 {\b otter}}`), []byte("<b>otter</b>")
+	card, err := s.UpsertItem(ctx, Clip{Kind: KindText, Text: "otter", RTF: rtf, HTML: html, SourceApp: "TextEdit"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.advance(time.Second)
+	addText(t, s, "newer card")
+	c.advance(time.Second)
+
+	it, err := s.CreateSnippet(ctx, "otter", "animal", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if it.ID != card.ID || !it.Pinned || it.Title != "animal" || !it.Formatted || it.SourceApp != "TextEdit" {
+		t.Errorf("adopted = %+v, want the card itself, pinned and titled, formatting and source kept", it)
+	}
+	if r, h, err := s.ReadRich(ctx, it.ID); err != nil || !bytes.Equal(r, rtf) || !bytes.Equal(h, html) {
+		t.Errorf("adopted ReadRich = %q, %q, %v; want both kept", r, h, err)
+	}
+	if !it.UsedAt.After(card.UsedAt) {
+		t.Errorf("used_at = %v, want it bumped past %v", it.UsedAt, card.UsedAt)
+	}
+	if got := list(t, s, ""); len(got) != 2 || got[0] != "otter" {
+		t.Errorf("list = %q, want two items with the adopted card first", got)
+	}
+
+	if _, err := s.CreateSnippet(ctx, "otter", "again", ""); !errors.Is(err, ErrDuplicate) {
+		t.Errorf("text of a snippet: err = %v, want ErrDuplicate", err)
+	}
+	if got, _ := s.Get(ctx, card.ID); got.Title != "animal" {
+		t.Errorf("snippet after a refused create: %+v, want its title kept", got)
+	}
+
+	pinned := addText(t, s, "pinned only")
+	if err := s.SetPinned(ctx, pinned.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.CreateSnippet(ctx, "pinned only", "titled", ""); err != nil || got.ID != pinned.ID ||
+		got.Title != "titled" {
+		t.Errorf("text of a pinned card without a title: %+v, %v; want that card titled", got, err)
+	}
+}
+
 func search(t *testing.T, s *Store, query, labelID string) []string {
 	t.Helper()
 	items, err := s.Search(t.Context(), query, labelID, 0)
