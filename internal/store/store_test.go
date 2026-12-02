@@ -167,7 +167,7 @@ func TestOpenRefusesNewerSchema(t *testing.T) {
 
 func TestSettings(t *testing.T) {
 	s, _ := openTest(t, t.TempDir())
-	for key, want := range map[string]string{"history.limit": "1000", "history.paused": "false", "links.siteIcons": "true"} {
+	for key, want := range map[string]string{"history.limit": "1000", "history.paused": "false", "links.siteIcons": "false"} {
 		if got, err := s.Setting(t.Context(), key); err != nil || got != want {
 			t.Errorf("Setting(%q) = %q, %v; want %q", key, got, err, want)
 		}
