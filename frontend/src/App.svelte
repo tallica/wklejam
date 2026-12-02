@@ -359,6 +359,8 @@
     --panel: rgba(30, 30, 32, 0.55); /* over the window's native blur */
     --panel-solid: rgb(44, 44, 46);
     --card: rgba(255, 255, 255, 0.08);
+    --tile: var(--card); /* a history card's face */
+    --tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --text: #f2f2f2;
     --muted: rgba(242, 242, 242, 0.55);
     --accent: #4c9bff;
@@ -374,6 +376,8 @@
       --panel: rgba(246, 246, 248, 0.55);
       --panel-solid: rgb(255, 255, 255);
       --card: rgba(0, 0, 0, 0.05);
+      --tile: rgba(255, 255, 255, 0.8);
+      --tile-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.08);
       --text: #1d1d1f;
       --muted: rgba(29, 29, 31, 0.55);
       --accent: #0a64d8;
@@ -421,7 +425,7 @@
     scrollbar-width: none;
   }
   .strip.pointer :global(.card:hover) {
-    background: color-mix(in srgb, var(--text) 4%, var(--card));
+    background: color-mix(in srgb, var(--text) 4%, var(--tile));
   }
   .bar {
     margin-bottom: 6px; /* clears the field's focus ring from the selected card's ring */

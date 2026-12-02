@@ -161,8 +161,8 @@
     gap: 6px;
     padding: 10px 12px;
     border-radius: 12px;
-    background: var(--card);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    background: var(--tile);
+    box-shadow: var(--tile-shadow);
     overflow: hidden;
     outline: 3px solid transparent; /* a clicked card keeps focus; the selection ring marks it */
     outline-offset: 2px;
