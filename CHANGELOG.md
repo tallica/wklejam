@@ -38,7 +38,7 @@ get an entry.
 - The panel has a frosted-glass background.
 - Short text shows in a larger type on its card.
 - Text too long for its card fades out at the bottom instead of being cut off.
-- The selected card is ringed in the accent colour and lifts slightly.
+- The selected card is ringed in the accent colour.
 - The app and its menu bar item have their own icon, a stack of cards.
 
 ### Security

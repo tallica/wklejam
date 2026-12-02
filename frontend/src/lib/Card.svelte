@@ -139,16 +139,13 @@
     overflow: hidden;
     outline: 3px solid transparent; /* a clicked card keeps focus; the selection ring marks it */
     outline-offset: 2px;
-    transition:
-      transform 120ms ease-out,
-      outline-color 120ms ease-out;
+    transition: outline-color 120ms ease-out;
   }
   .card.openable {
     cursor: pointer;
   }
   .card.selected {
     outline-color: var(--accent);
-    transform: scale(1.02);
   }
   header,
   footer {
