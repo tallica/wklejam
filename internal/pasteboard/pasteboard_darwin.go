@@ -39,6 +39,14 @@ static void *pbText(long *len) {
 	}
 }
 
+// The data for a pasteboard type given by its UTI, NULL when it has none.
+static void *pbData(const char *type, long *len) {
+	@autoreleasepool {
+		NSString *t = [NSString stringWithUTF8String:type];
+		return pbCopy([[NSPasteboard generalPasteboard] dataForType:t], len);
+	}
+}
+
 // The paths of the file URLs on the pasteboard, one per line.
 static void *pbFiles(long *len) {
 	@autoreleasepool {
@@ -129,6 +137,11 @@ import (
 	"github.com/tallica/wklejam/internal/history"
 )
 
+const (
+	rtfType  = "public.rtf"
+	htmlType = "public.html"
+)
+
 // Board is the general pasteboard, as a history.Source.
 type Board struct {
 	Log *slog.Logger // for what Read drops; slog.Default() when nil
@@ -137,8 +150,8 @@ type Board struct {
 func (Board) ChangeCount() int { return int(C.pbChangeCount()) }
 
 // Read returns the pasteboard's types, the paths of the files it references,
-// its text and its image as PNG, and the name and bundle id of the app in
-// front, which is taken as the one that copied.
+// its text with any RTF and HTML, its image as PNG, and the name and bundle id
+// of the app in front, which is taken as the one that copied.
 func (b Board) Read(ctx context.Context) (history.Clip, error) {
 	if err := ctx.Err(); err != nil {
 		return history.Clip{}, err
@@ -154,7 +167,12 @@ func (b Board) Read(ctx context.Context) (history.Clip, error) {
 	if files := string(take(func(n *C.long) unsafe.Pointer { return C.pbFiles(n) })); files != "" {
 		c.Files = strings.Split(files, "\n")
 	} else {
-		c.PNG = take(func(n *C.long) unsafe.Pointer { return C.pbImage(n) })
+		c.RTF = data(rtfType)
+		c.HTML = data(htmlType)
+		// Formatted text wins over the picture some apps add, so skip converting it.
+		if !history.Formatted(c) {
+			c.PNG = take(func(n *C.long) unsafe.Pointer { return C.pbImage(n) })
+		}
 	}
 	log := b.Log
 	if log == nil {
@@ -193,6 +211,12 @@ func write(data []byte, isText bool) (int, error) {
 		return 0, errors.New("pasteboard write failed")
 	}
 	return n, nil
+}
+
+func data(uti string) []byte {
+	t := C.CString(uti)
+	defer C.free(unsafe.Pointer(t))
+	return take(func(n *C.long) unsafe.Pointer { return C.pbData(t, n) })
 }
 
 func take(read func(*C.long) unsafe.Pointer) []byte {
