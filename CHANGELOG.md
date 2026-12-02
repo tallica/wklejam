@@ -13,6 +13,8 @@ get an entry.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
 ### Added
 
 - The snippet form edits the text too, for a snippet or a card being saved as
@@ -69,5 +71,6 @@ get an entry.
 - Clipboard history, its search index and images are encrypted on disk with a
   key kept in the login Keychain.
 
-[Unreleased]: https://github.com/tallica/wklejam/compare/v0.1.0...master
+[Unreleased]: https://github.com/tallica/wklejam/compare/v0.2.0...master
+[0.2.0]: https://github.com/tallica/wklejam/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/tallica/wklejam/releases/tag/v0.1.0
