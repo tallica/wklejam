@@ -2,6 +2,8 @@
   import type { Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
   import { ago, highlight, linkParts, looksLikeCode, shownText, textSize, webURL } from "./card";
   import Code from "./Code.svelte";
+  import { bookmarkIcon, pinIcon } from "./icons";
+  import { isSnippet } from "./snippets";
   import { languageName, markTokens, tokenize, type Token } from "./syntax";
 
   let {
@@ -71,7 +73,9 @@
       >{#if card.title}{#each highlight(card.title, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else if card.kind === "files"}{card.files > 1 ? `${card.files} files` : "File"}{:else}{card.sourceApp || "Unknown app"}{/if}</span
     >
     {#each colors as color}<span class="dot" style:background={color}></span>{/each}
-    {#if card.pinned}<span class="pin" title="Pinned">●</span>{/if}
+    {#if card.pinned}<svg class="pin" viewBox="0 0 16 16" aria-label={isSnippet(card) ? "Snippet" : "Pinned"}
+        ><title>{isSnippet(card) ? "Snippet" : "Pinned"}</title><path d={isSnippet(card) ? bookmarkIcon : pinIcon} /></svg
+      >{/if}
     {#if n <= 9}<span class="n">⌘{n}</span>{/if}
   </header>
   {#if card.kind === "image"}
@@ -253,8 +257,16 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
+  /* An icon, not a dot, so a dot in the header always means a label. */
   .pin {
-    color: var(--accent);
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+    stroke-linecap: round;
   }
   pre {
     flex: 1;
