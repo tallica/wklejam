@@ -33,12 +33,13 @@ type Store interface {
 	SoftDelete(ctx context.Context, id string) error
 	SetPinned(ctx context.Context, id string, pinned bool) error
 	SaveSnippet(ctx context.Context, id, title, language string) error
+	ReadRich(ctx context.Context, id string) (rtf, html []byte, err error)
 	ImageReader
 }
 
 // Board writes the pasteboard; each write returns the change count after it.
 type Board interface {
-	WriteText(text string) (int, error)
+	WriteText(text string, rtf, html []byte) (int, error)
 	WritePNG(data []byte) (int, error)
 	WriteFiles(paths []string) (int, error)
 }
@@ -80,7 +81,8 @@ type Card struct {
 	AppColor  string   `json:"appColor"` // a CSS colour from the app's icon; empty when none
 	AppIcon   string   `json:"appIcon"`  // URL of the app's icon; empty when none
 	Title     string   `json:"title"`
-	Language  string   `json:"language"` // a Shiki language id; empty is plain text
+	Language  string   `json:"language"`  // a Shiki language id; empty is plain text
+	Formatted bool     `json:"formatted"` // the text has RTF or HTML, which is never shown
 	Pinned    bool     `json:"pinned"`
 	LabelIDs  []string `json:"labelIds"`
 	UsedAt    int64    `json:"usedAt"` // Unix milliseconds
@@ -162,9 +164,10 @@ const (
 
 // Choose puts an item on the pasteboard, moves it to the top of the history
 // and hides the panel. When paste is true it also pastes the item into the app
-// the panel opened over, if it can. An error means nothing was copied; once
-// the item is copied, failures are logged and told apart by the outcome.
-func (i *Items) Choose(ctx context.Context, id string, paste bool) (Outcome, error) {
+// the panel opened over, if it can. Formatted text goes with its RTF and HTML
+// unless plain is true. An error means nothing was copied; once the item is
+// copied, failures are logged and told apart by the outcome.
+func (i *Items) Choose(ctx context.Context, id string, paste, plain bool) (Outcome, error) {
 	it, err := i.store.Get(ctx, id)
 	if err != nil {
 		return "", err
@@ -172,7 +175,13 @@ func (i *Items) Choose(ctx context.Context, id string, paste bool) (Outcome, err
 	var write func() (int, error)
 	switch it.Kind {
 	case store.KindText:
-		write = func() (int, error) { return i.board.WriteText(it.Text) }
+		var rtf, html []byte
+		if !plain && it.Formatted {
+			if rtf, html, err = i.store.ReadRich(ctx, id); err != nil {
+				return "", err
+			}
+		}
+		write = func() (int, error) { return i.board.WriteText(it.Text, rtf, html) }
 	case store.KindImage:
 		data, err := i.store.ReadImage(ctx, it.ImageName)
 		if err != nil {
@@ -306,7 +315,7 @@ func card(it store.Item) Card {
 	c := Card{
 		ID: it.ID, Kind: string(it.Kind), Text: preview(it.Text),
 		Width: it.Width, Height: it.Height, SourceApp: it.SourceApp,
-		Title: it.Title, Language: it.Language, Pinned: it.Pinned,
+		Title: it.Title, Language: it.Language, Pinned: it.Pinned, Formatted: it.Formatted,
 		LabelIDs: append([]string{}, it.LabelIDs...), UsedAt: it.UsedAt.UnixMilli(),
 	}
 	if it.Kind == store.KindText {

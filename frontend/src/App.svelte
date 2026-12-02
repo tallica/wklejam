@@ -107,11 +107,11 @@
     await load();
   }
 
-  async function choose(index: number, paste: boolean): Promise<void> {
+  async function choose(index: number, paste: boolean, plain: boolean): Promise<void> {
     notice = "";
     manual = false;
     try {
-      notice = outcomeNotice(await Items.Choose(cards[index].id, paste));
+      notice = outcomeNotice(await Items.Choose(cards[index].id, paste, plain));
     } catch (err) {
       notice = failureNotice(err);
       throw err;
@@ -143,7 +143,7 @@
         manual = false;
         break;
       case "choose":
-        await choose(action.index, action.paste);
+        await choose(action.index, action.paste, action.plain);
         break;
       case "open":
         if (webURL(cards[action.index].text)) await Items.Open(cards[action.index].id);
@@ -313,7 +313,7 @@
             selected = i;
             manual = true;
           }}
-          onchoose={(paste) => choose(i, paste).catch(report)}
+          onchoose={(paste, plain) => choose(i, paste, plain).catch(report)}
           onopen={() => Items.Open(card.id).catch(report)}
         />
       {/each}

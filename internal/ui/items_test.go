@@ -22,6 +22,17 @@ type fakeStore struct {
 	touchErr error
 	searched []string // query and label of each Search
 	found    []store.Item
+	rich     map[string][2][]byte // RTF and HTML by item id
+	richRead []string
+}
+
+func (f *fakeStore) ReadRich(_ context.Context, id string) (rtf, html []byte, err error) {
+	f.richRead = append(f.richRead, id)
+	r, ok := f.rich[id]
+	if !ok {
+		return nil, nil, store.ErrNotFound
+	}
+	return r[0], r[1], nil
 }
 
 func (f *fakeStore) Search(_ context.Context, query, labelID string, _ int) ([]store.Item, error) {
@@ -71,17 +82,19 @@ func (f *fakeStore) SaveSnippet(_ context.Context, id, title, language string) e
 
 type fakeBoard struct {
 	text  string
+	rtf   []byte
+	html  []byte
 	png   []byte
 	files []string
 	count int
 	err   error
 }
 
-func (f *fakeBoard) WriteText(text string) (int, error) {
+func (f *fakeBoard) WriteText(text string, rtf, html []byte) (int, error) {
 	if f.err != nil {
 		return 0, f.err
 	}
-	f.text = text
+	f.text, f.rtf, f.html = text, rtf, html
 	f.count++
 	return f.count, nil
 }
@@ -175,7 +188,7 @@ func newPasteTest(items ...store.Item) (*Items, *fakeStore, *fakeBoard, *fakeWat
 func TestChooseText(t *testing.T) {
 	i, s, b, w, p := newTest(store.Item{ID: "a", Kind: store.KindText, Text: "hello"})
 
-	out, err := i.Choose(t.Context(), "a", true)
+	out, err := i.Choose(t.Context(), "a", true, false)
 	if err != nil || out != NoGrant {
 		t.Fatalf("Choose = %q, %v; want %q, nil", out, err, NoGrant)
 	}
@@ -197,7 +210,7 @@ func TestChoosePastes(t *testing.T) {
 	i, s, b, _, _, ps := newPasteTest(store.Item{ID: "a", Kind: store.KindText, Text: "hello"})
 	ps.trusted, ps.back = true, true
 
-	out, err := i.Choose(t.Context(), "a", true)
+	out, err := i.Choose(t.Context(), "a", true, false)
 	if err != nil || out != Pasted {
 		t.Fatalf("Choose = %q, %v; want %q, nil", out, err, Pasted)
 	}
@@ -228,7 +241,7 @@ func TestChooseCopiesOnly(t *testing.T) {
 			i, s, b, _, _, ps := newPasteTest(store.Item{ID: "a", Kind: store.KindText, Text: "hello"})
 			ps.trusted, ps.back, ps.err = tt.trusted, tt.back, tt.postErr
 
-			out, err := i.Choose(t.Context(), "a", tt.paste)
+			out, err := i.Choose(t.Context(), "a", tt.paste, false)
 			if err != nil || out != tt.want {
 				t.Fatalf("Choose = %q, %v; want %q, nil", out, err, tt.want)
 			}
@@ -249,7 +262,7 @@ func TestChooseTouchFailureAfterPaste(t *testing.T) {
 	var log bytes.Buffer
 	i.log = slog.New(slog.NewTextHandler(&log, nil))
 
-	out, err := i.Choose(t.Context(), "a", true)
+	out, err := i.Choose(t.Context(), "a", true, false)
 	if err != nil || out != Pasted {
 		t.Fatalf("Choose = %q, %v; want %q, nil", out, err, Pasted)
 	}
@@ -265,7 +278,7 @@ func TestChooseCancelledBeforePaste(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	out, err := i.Choose(ctx, "a", true)
+	out, err := i.Choose(ctx, "a", true, false)
 	if err != nil || out != PasteFailed {
 		t.Errorf("Choose = %q, %v; want %q, nil", out, err, PasteFailed)
 	}
@@ -279,7 +292,7 @@ func TestChooseImage(t *testing.T) {
 	i, s, b, _, _ := newTest(store.Item{ID: "a", Kind: store.KindImage, ImageName: "a.bin"})
 	s.fakeImages["a.bin"] = data
 
-	if _, err := i.Choose(t.Context(), "a", false); err != nil {
+	if _, err := i.Choose(t.Context(), "a", false, false); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(b.png, data) || b.text != "" {
@@ -293,7 +306,7 @@ func TestChooseImage(t *testing.T) {
 func TestChooseFiles(t *testing.T) {
 	i, _, b, _, _ := newTest(store.Item{ID: "a", Kind: store.KindFiles, Text: "/path/to/a.txt\n/path/to/b dir"})
 
-	if _, err := i.Choose(t.Context(), "a", false); err != nil {
+	if _, err := i.Choose(t.Context(), "a", false, false); err != nil {
 		t.Fatal(err)
 	}
 	if want := []string{"/path/to/a.txt", "/path/to/b dir"}; !slices.Equal(b.files, want) || b.text != "" {
@@ -309,12 +322,53 @@ func TestChooseFailureLeavesPanelAndHistory(t *testing.T) {
 	b.err = errors.New("pasteboard busy")
 
 	for _, id := range []string{"text", "image", "missing"} {
-		if _, err := i.Choose(t.Context(), id, false); err == nil {
+		if _, err := i.Choose(t.Context(), id, false, false); err == nil {
 			t.Errorf("Choose(%s): err = nil, want a failure", id)
 		}
 	}
 	if len(s.touched) != 0 || p.hidden != 0 {
 		t.Errorf("touched %v, hidden %d times; want neither after failed writes", s.touched, p.hidden)
+	}
+}
+
+func TestChooseFormatted(t *testing.T) {
+	tests := []struct {
+		name      string
+		formatted bool
+		plain     bool
+		rtf, html string
+		readsRich bool
+	}{
+		{"formatted", true, false, "{\\rtf1 hi}", "<b>hi</b>", true},
+		{"formatted, asked plain", true, true, "", "", false},
+		{"not formatted", false, false, "", "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			i, s, b, _, _ := newTest(store.Item{ID: "a", Kind: store.KindText, Text: "hi", Formatted: tt.formatted})
+			s.rich = map[string][2][]byte{"a": {[]byte("{\\rtf1 hi}"), []byte("<b>hi</b>")}}
+
+			if _, err := i.Choose(t.Context(), "a", false, tt.plain); err != nil {
+				t.Fatal(err)
+			}
+			if b.text != "hi" || string(b.rtf) != tt.rtf || string(b.html) != tt.html {
+				t.Errorf("pasteboard %q, rtf %q, html %q; want hi, %q, %q", b.text, b.rtf, b.html, tt.rtf, tt.html)
+			}
+			if (len(s.richRead) > 0) != tt.readsRich {
+				t.Errorf("ReadRich calls %v, want reads %v", s.richRead, tt.readsRich)
+			}
+		})
+	}
+}
+
+func TestChooseFormattedReadFailure(t *testing.T) {
+	i, s, b, _, p := newTest(store.Item{ID: "a", Kind: store.KindText, Text: "hi", Formatted: true})
+
+	if _, err := i.Choose(t.Context(), "a", false, false); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("Choose: err = %v, want ErrNotFound", err)
+	}
+	if b.count != 0 || len(s.touched) != 0 || p.hidden != 0 {
+		t.Errorf("writes %d, touched %v, hidden %d; want none", b.count, s.touched, p.hidden)
 	}
 }
 
@@ -325,10 +379,11 @@ func TestListCards(t *testing.T) {
 		store.Item{ID: "t", Kind: store.KindText, Text: long, SourceApp: "Notes", Pinned: true, UsedAt: used},
 		store.Item{ID: "i", Kind: store.KindImage, ImageName: "i.bin", Width: 3, Height: 2},
 		store.Item{ID: "f", Kind: store.KindFiles, Text: strings.TrimSuffix(strings.Repeat("/path/to/f\n", 12), "\n")},
+		store.Item{ID: "r", Kind: store.KindText, Text: "bold", Formatted: true},
 	)
 
 	cards, err := i.List(t.Context(), "", 0)
-	if err != nil || len(cards) != 3 {
+	if err != nil || len(cards) != 4 {
 		t.Fatalf("List = %v, %v", cards, err)
 	}
 	byID := map[string]Card{}
@@ -350,6 +405,9 @@ func TestListCards(t *testing.T) {
 	}
 	if f := byID["f"]; f.Files != 12 || byID["t"].Files != 0 {
 		t.Errorf("files card counts %d files, text card %d; want 12 and 0", f.Files, byID["t"].Files)
+	}
+	if !byID["r"].Formatted || text.Formatted {
+		t.Errorf("formatted: rich card %v, plain card %v; want true and false", byID["r"].Formatted, text.Formatted)
 	}
 }
 

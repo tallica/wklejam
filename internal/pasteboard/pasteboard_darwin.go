@@ -108,19 +108,35 @@ static long pbWriteFiles(const char *joined) {
 	}
 }
 
+// Writes UTF-8 text, with RTF and HTML when their length is not 0.
 // Returns the change count after the write, or -1 when it failed.
-static long pbWrite(const void *bytes, long len, int isText) {
+static long pbWriteText(const void *text, long textLen, const void *rtf, long rtfLen,
+		const void *html, long htmlLen) {
 	@autoreleasepool {
 		NSPasteboard *pb = [NSPasteboard generalPasteboard];
-		NSData *data = [NSData dataWithBytes:bytes length:len];
+		NSString *s = [[NSString alloc] initWithBytes:text length:textLen encoding:NSUTF8StringEncoding];
 		[pb clearContents];
-		BOOL ok;
-		if (isText) {
-			NSString *s = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-			ok = s != nil && [pb setString:s forType:NSPasteboardTypeString];
-		} else {
-			ok = [pb setData:data forType:NSPasteboardTypePNG];
+		BOOL ok = s != nil && [pb setString:s forType:NSPasteboardTypeString];
+		if (ok && rtfLen > 0) {
+			ok = [pb setData:[NSData dataWithBytes:rtf length:rtfLen] forType:NSPasteboardTypeRTF];
 		}
+		if (ok && htmlLen > 0) {
+			ok = [pb setData:[NSData dataWithBytes:html length:htmlLen] forType:NSPasteboardTypeHTML];
+		}
+		if (!ok) {
+			[pb clearContents]; // a failed write leaves nothing, not the text alone
+			return -1;
+		}
+		return [pb changeCount];
+	}
+}
+
+// Returns the change count after the write, or -1 when it failed.
+static long pbWritePNG(const void *bytes, long len) {
+	@autoreleasepool {
+		NSPasteboard *pb = [NSPasteboard generalPasteboard];
+		[pb clearContents];
+		BOOL ok = [pb setData:[NSData dataWithBytes:bytes length:len] forType:NSPasteboardTypePNG];
 		return ok ? [pb changeCount] : -1;
 	}
 }
@@ -181,36 +197,35 @@ func (b Board) Read(ctx context.Context) (history.Clip, error) {
 	return withImageSize(c, log), nil
 }
 
-// WriteText puts text on the pasteboard and returns the change count after.
-func (Board) WriteText(text string) (int, error) { return write([]byte(text), true) }
+// WriteText puts text, with any RTF and HTML, on the pasteboard and returns the change count after.
+func (Board) WriteText(text string, rtf, html []byte) (int, error) {
+	t, r, h := C.CBytes([]byte(text)), C.CBytes(rtf), C.CBytes(html)
+	defer C.free(t)
+	defer C.free(r)
+	defer C.free(h)
+	return written(C.pbWriteText(t, C.long(len(text)), r, C.long(len(rtf)), h, C.long(len(html))))
+}
 
 // WritePNG is WriteText for a PNG image.
-func (Board) WritePNG(data []byte) (int, error) { return write(data, false) }
+func (Board) WritePNG(data []byte) (int, error) {
+	buf := C.CBytes(data)
+	defer C.free(buf)
+	return written(C.pbWritePNG(buf, C.long(len(data))))
+}
 
 // WriteFiles puts references to the files at paths on the pasteboard, so that
 // pasting them in Finder copies the files.
 func (Board) WriteFiles(paths []string) (int, error) {
 	joined := C.CString(strings.Join(paths, "\n"))
 	defer C.free(unsafe.Pointer(joined))
-	n := int(C.pbWriteFiles(joined))
-	if n < 0 {
-		return 0, errors.New("pasteboard write failed")
-	}
-	return n, nil
+	return written(C.pbWriteFiles(joined))
 }
 
-func write(data []byte, isText bool) (int, error) {
-	text := C.int(0)
-	if isText {
-		text = 1
-	}
-	buf := C.CBytes(data)
-	defer C.free(buf)
-	n := int(C.pbWrite(buf, C.long(len(data)), text))
-	if n < 0 {
+func written(count C.long) (int, error) {
+	if count < 0 {
 		return 0, errors.New("pasteboard write failed")
 	}
-	return n, nil
+	return int(count), nil
 }
 
 func data(uti string) []byte {

@@ -43,29 +43,32 @@ bottom of the screen under the pointer, newest first, one per item copied. It
 hides again when you choose a card, press Esc or click outside it. Choosing a
 card pastes it into the app you were in.
 
-| Key           | Action                                                    |
-| ------------- | --------------------------------------------------------- |
-| Cmd+Shift+V   | Show the panel; again while it shows hides it             |
-| Left / Right  | Previous / next card, stopping at the ends                |
-| Cmd+1 … Cmd+9 | Paste the nth card                                        |
-| `/`           | Search: type to filter the cards by words they start      |
-| Down / Up     | Leave the search field, keeping its results               |
-| Enter         | Paste the selected card                                   |
-| Shift+Enter   | Copy the selected card without pasting it                 |
-| Cmd+C         | Copy the selected card and hide the panel                 |
-| `p`           | Pin or unpin the selected card; pinned cards are kept     |
-| `l`           | Open the label picker for the selected card               |
-| `s`           | Save the selected card as a snippet                       |
-| `o`           | Open the selected card in the browser if it is a URL      |
-| Tab           | Next tab (All, Snippets, then each label); Shift+Tab back |
-| `]` / `[`     | Next / previous tab, like Tab and Shift+Tab               |
-| Delete        | Delete the selected card                                  |
-| Esc           | Clear the search, else select the first card, else hide   |
+| Key                         | Action                                                                |
+| --------------------------- | --------------------------------------------------------------------- |
+| Cmd+Shift+V                 | Show the panel; again while it shows hides it                         |
+| Left / Right                | Previous / next card, stopping at the ends                            |
+| Cmd+1 … Cmd+9               | Paste the nth card                                                    |
+| Option+Cmd+1 … Option+Cmd+9 | Paste the nth card as plain text                                      |
+| `/`                         | Search: type to filter the cards by words they start                  |
+| Down / Up                   | Leave the search field, keeping its results                           |
+| Enter                       | Paste the selected card                                               |
+| Option+Enter                | Paste the selected card as plain text                                 |
+| Shift+Enter                 | Copy the selected card without pasting it; with Option, as plain text |
+| Cmd+C                       | Copy the selected card and hide the panel                             |
+| `p`                         | Pin or unpin the selected card; pinned cards are kept                 |
+| `l`                         | Open the label picker for the selected card                           |
+| `s`                         | Save the selected card as a snippet                                   |
+| `o`                         | Open the selected card in the browser if it is a URL                  |
+| Tab                         | Next tab (All, Snippets, then each label); Shift+Tab back             |
+| `]` / `[`                   | Next / previous tab, like Tab and Shift+Tab                           |
+| Delete                      | Delete the selected card                                              |
+| Esc                         | Clear the search, else select the first card, else hide               |
 
 With the mouse, click a card to select it and double-click it to paste it;
-Shift+double-click copies it, and Cmd+click opens a card that is a single http
-or https URL in the default browser. The scroll wheel moves along the strip, and
-clicking a tab shows it.
+Shift+double-click copies it, Option+double-click pastes it as plain text,
+Shift+Option+double-click copies it as plain text, and Cmd+click opens a card
+that is a single http or https URL in the default browser. The scroll wheel
+moves along the strip, and clicking a tab shows it.
 
 Labels group cards: the tabs above the strip show All or the cards under one
 label. In the picker, Up and Down move, Enter toggles the label under the cursor

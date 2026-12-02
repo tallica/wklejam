@@ -3,6 +3,7 @@
 
 export interface Key {
   key: string;
+  code?: string; // the key's position, such as Digit3
   metaKey: boolean;
   shiftKey: boolean;
   ctrlKey: boolean;
@@ -12,7 +13,7 @@ export interface Key {
 export type Action =
   | { kind: "select"; index: number }
   | { kind: "first" }
-  | { kind: "choose"; index: number; paste: boolean }
+  | { kind: "choose"; index: number; paste: boolean; plain: boolean }
   | { kind: "pin"; index: number }
   | { kind: "labels"; index: number }
   | { kind: "snippet"; index: number }
@@ -41,6 +42,13 @@ export function reselect(
 ): number {
   const at = id === undefined ? -1 : ids.indexOf(id);
   return at >= 0 ? at : clamp(selected, ids.length);
+}
+
+// cmdDigit reads the digit from the key's position under Option, which can
+// make it a symbol (Option+3 is £ on a US layout; to verify in the webview).
+function cmdDigit(k: Key): string | undefined {
+  if (/^[1-9]$/.test(k.key)) return k.key;
+  return k.altKey ? /^Digit([1-9])$/.exec(k.code ?? "")?.[1] : undefined;
 }
 
 // Search is where the typing goes: focused, and the text in it.
@@ -87,9 +95,13 @@ export function keyAction(
   }
   if (count === 0) return none;
   const i = clamp(selected, count);
-  if (k.metaKey && !k.ctrlKey && !k.altKey && /^[1-9]$/.test(k.key)) {
-    const n = Number(k.key) - 1;
-    return n < count ? { kind: "choose", index: n, paste: true } : none;
+  // Option makes Cmd+1…9 and Enter paste formatted text as plain text.
+  const digit = cmdDigit(k);
+  if (k.metaKey && !k.ctrlKey && digit) {
+    const n = Number(digit) - 1;
+    return n < count
+      ? { kind: "choose", index: n, paste: true, plain: k.altKey }
+      : none;
   }
   // In the search field Cmd+C copies its text, as anywhere else.
   if (
@@ -100,7 +112,10 @@ export function keyAction(
     k.key.toLowerCase() === "c" &&
     !search.focused
   ) {
-    return { kind: "choose", index: i, paste: false };
+    return { kind: "choose", index: i, paste: false, plain: false };
+  }
+  if (k.key === "Enter" && !k.metaKey && !k.ctrlKey) {
+    return { kind: "choose", index: i, paste: !k.shiftKey, plain: k.altKey };
   }
   if (k.metaKey || k.ctrlKey || k.altKey) return none;
   // In the search field the other keys are typing; Left and Right still move.
@@ -109,8 +124,6 @@ export function keyAction(
       return { kind: "select", index: Math.max(i - 1, 0) };
     case "ArrowRight":
       return { kind: "select", index: Math.min(i + 1, count - 1) };
-    case "Enter":
-      return { kind: "choose", index: i, paste: !k.shiftKey };
     case "p":
       return search.focused ? none : { kind: "pin", index: i };
     case "l":

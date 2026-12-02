@@ -109,28 +109,31 @@ needs no Accessibility permission.
    took it back to the first card or a card was chosen, the first card is
    selected.
 2. **Choose.** `Items.Choose` writes the item to the pasteboard through
-   `Watcher.OwnWrite` (a `files` item as file URLs, as Finder's copy does) and
-   hides the panel. To paste, it brings the remembered app back to the front,
-   waits briefly (`pasteDelay`, to verify) for it to take the keyboard, and
-   posts Cmd+V; the panel is hidden first so the key event cannot reach it.
-   Posting needs Accessibility permission, which `Panel.PasteAllowed` reports
-   for the panel's hint; without it, or when the remembered app has quit, the
-   item is only copied. Once the item is copied, `Choose` returns an outcome
-   (pasted, copied, or why it only copied) rather than an error, and the
-   frontend turns a copy meant to paste into a notice that stays until the next
-   choose; an error means nothing was copied. Last, it bumps the item's
-   `used_at`, logging a failure rather than reporting it, since the watcher
-   passes over the app's own write and so cannot move the card up.
+   `Watcher.OwnWrite` (a `files` item as file URLs, as Finder's copy does;
+   formatted text with the RTF and HTML read from the store for it, unless the
+   frontend asks for plain text) and hides the panel. To paste, it brings the
+   remembered app back to the front, waits briefly (`pasteDelay`, to verify) for
+   it to take the keyboard, and posts Cmd+V; the panel is hidden first so the
+   key event cannot reach it. Posting needs Accessibility permission, which
+   `Panel.PasteAllowed` reports for the panel's hint; without it, or when the
+   remembered app has quit, the item is only copied. Once the item is copied,
+   `Choose` returns an outcome (pasted, copied, or why it only copied) rather
+   than an error, and the frontend turns a copy meant to paste into a notice
+   that stays until the next choose; an error means nothing was copied. Last, it
+   bumps the item's `used_at`, logging a failure rather than reporting it, since
+   the watcher passes over the app's own write and so cannot move the card up.
 3. **Hide.** When the frontend asks (the keys are in
    [README.md](../README.md#usage)), after a choose, and when the panel loses
    key status, as it does on a click in another app.
 
 Cards carry a text preview of their first lines, not the whole text, with the
-whole text's character count, and image cards a `/images/<id>.png` URL, which an
-asset server middleware answers with the PNG the store decrypts from
-`images/<id>.bin`. Files cards carry their count and the name, shortened folder
-and `/file-icons/<id>/<n>.png` URL of their first four files; that middleware
-draws the Finder icon of the item's `n`th path, so a URL never names a path, and
+whole text's character count and a `formatted` flag for text kept with RTF or
+HTML; nothing copied is rendered as HTML, so the panel shows only the plain
+text. Image cards carry a `/images/<id>.png` URL, which an asset server
+middleware answers with the PNG the store decrypts from `images/<id>.bin`. Files
+cards carry their count and the name, shortened folder and
+`/file-icons/<id>/<n>.png` URL of their first four files; that middleware draws
+the Finder icon of the item's `n`th path, so a URL never names a path, and
 answers 404 for a file that is gone. A files card's total size comes from
 `Items.FilesSize` once the card shows, not with the list, since a stat can stall
 on a slow volume. Each card's header shows the copying app's icon, from

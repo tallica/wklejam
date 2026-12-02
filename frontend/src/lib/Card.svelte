@@ -28,7 +28,7 @@
     query?: string;
     colors?: string[];
     onselect?: () => void;
-    onchoose?: (paste: boolean) => void;
+    onchoose?: (paste: boolean, plain: boolean) => void;
     onopen?: () => void;
   } = $props();
 
@@ -83,7 +83,7 @@
   role="option"
   tabindex="-1"
   onclick={(e) => (link && e.metaKey ? onopen() : onselect())}
-  ondblclick={(e) => onchoose(!e.shiftKey)}
+  ondblclick={(e) => onchoose(!e.shiftKey, e.altKey)}
 >
   <header class:tinted={card.appColor} style:--app={card.appColor || undefined}>
     {#if card.appIcon && !noAppIcon}<img class="app-icon" src={card.appIcon} alt="" onerror={() => (noAppIcon = true)} />{/if}
@@ -143,6 +143,7 @@
     {ago(card.usedAt, now)}
     {#if card.kind === "image"}· {card.width} × {card.height}{/if}
     {#if card.kind === "text" && !link}· {chars(card.chars)}{/if}
+    {#if card.formatted}· Formatted{/if}
     {#if size >= 0}· {fileSize(size)}{/if}
     {#if link}<span class="lang">Link</span>{/if}
     {#if card.kind === "text" && languageName(card.language)}
