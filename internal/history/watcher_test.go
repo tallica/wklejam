@@ -197,6 +197,68 @@ func TestOversizeImageFallsBackToText(t *testing.T) {
 	}
 }
 
+func TestFormattedTextBeatsImage(t *testing.T) {
+	w, src, sink, _ := newTest(t)
+	src.copy(Clip{Text: "cells", RTF: []byte("{\\rtf1}"), PNG: []byte("png")})
+	w.poll(t.Context())
+	want := store.Clip{Kind: store.KindText, Text: "cells", RTF: []byte("{\\rtf1}")}
+	if len(sink.items) != 1 || !equalClip(sink.items[0], want) {
+		t.Fatalf("recorded %+v, want %+v", sink.items, want)
+	}
+}
+
+func TestOversizeTextWithRTFFallsToImage(t *testing.T) {
+	w, src, sink, _ := newTest(t)
+	src.copy(Clip{Text: strings.Repeat("a", maxText+1), RTF: []byte("{\\rtf1}"), PNG: []byte("png")})
+	w.poll(t.Context())
+	if len(sink.items) != 1 || sink.items[0].Kind != store.KindImage {
+		t.Fatalf("recorded %+v", sink.items)
+	}
+}
+
+func TestImageWithHTMLButNoTextStaysImage(t *testing.T) {
+	w, src, sink, _ := newTest(t)
+	src.copy(Clip{HTML: []byte("<img src=x>"), PNG: []byte("png"), Width: 1, Height: 1})
+	w.poll(t.Context())
+	if len(sink.items) != 1 || sink.items[0].Kind != store.KindImage || sink.items[0].HTML != nil {
+		t.Fatalf("recorded %+v", sink.items)
+	}
+}
+
+func TestBlankTextWithRTFFallsToImage(t *testing.T) {
+	w, src, sink, _ := newTest(t)
+	src.copy(Clip{Text: " ", RTF: []byte("{\\rtf1}"), PNG: []byte("png")})
+	w.poll(t.Context())
+	if len(sink.items) != 1 || sink.items[0].Kind != store.KindImage {
+		t.Fatalf("recorded %+v", sink.items)
+	}
+}
+
+func TestOversizeRichIsDroppedPerFormat(t *testing.T) {
+	w, src, sink, _ := newTest(t)
+	src.copy(Clip{Text: "page", RTF: make([]byte, maxRich+1), HTML: []byte("<b>page</b>")})
+	w.poll(t.Context())
+	want := store.Clip{Kind: store.KindText, Text: "page", HTML: []byte("<b>page</b>")}
+	if len(sink.items) != 1 || !equalClip(sink.items[0], want) {
+		t.Fatalf("recorded %+v, want %+v", sink.items, want)
+	}
+	src.copy(Clip{Text: "both", RTF: make([]byte, maxRich+1), HTML: make([]byte, maxRich+1)})
+	w.poll(t.Context())
+	want = store.Clip{Kind: store.KindText, Text: "both"}
+	if len(sink.items) != 2 || !equalClip(sink.items[1], want) {
+		t.Fatalf("recorded %+v, want %+v", sink.items[1], want)
+	}
+}
+
+func TestSkipsMarkedFormattedText(t *testing.T) {
+	w, src, sink, _ := newTest(t)
+	src.copy(Clip{Types: []string{"org.nspasteboard.ConcealedType"}, Text: "secret", RTF: []byte("{\\rtf1}")})
+	w.poll(t.Context())
+	if len(sink.items) != 0 {
+		t.Fatalf("recorded %+v", sink.items)
+	}
+}
+
 func TestOwnWriteNotRecaptured(t *testing.T) {
 	w, src, sink, _ := newTest(t)
 	err := w.OwnWrite(func() (int, error) {
@@ -326,5 +388,6 @@ func TestRunSkipsPreLaunchClipAndPollsOnTicks(t *testing.T) {
 
 func equalClip(a, b store.Clip) bool {
 	return a.Kind == b.Kind && a.Text == b.Text && bytes.Equal(a.PNG, b.PNG) &&
+		bytes.Equal(a.RTF, b.RTF) && bytes.Equal(a.HTML, b.HTML) &&
 		a.Width == b.Width && a.Height == b.Height && a.SourceApp == b.SourceApp
 }

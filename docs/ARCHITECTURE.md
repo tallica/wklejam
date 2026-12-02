@@ -13,7 +13,7 @@ by itself. Setup and commands are in [DEVELOPMENT.md](DEVELOPMENT.md).
 | --------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | `internal/store`      | Items, labels and settings in encrypted SQLite; sealed image files; FTS5 search; pruning; set-aside | `ncruces/go-sqlite3` (pure Go, wasm), `internal/keystore` |
 | `internal/history`    | The watcher loop and capture policy: what is recorded, pause, own-write suppression                 | `internal/store`                                          |
-| `internal/pasteboard` | The macOS general pasteboard: change count, types, text, PNG, the app in front                      | AppKit (cgo, darwin only)                                 |
+| `internal/pasteboard` | The macOS general pasteboard: change count, types, text, RTF, HTML, PNG, the app in front           | AppKit (cgo, darwin only)                                 |
 | `internal/fileicon`   | The Finder icon of a file or an app, as PNG, for the cards                                          | AppKit (cgo, darwin only)                                 |
 | `internal/cursor`     | Where the mouse pointer is, to pick the screen the panel opens on                                   | AppKit (cgo, darwin only)                                 |
 | `internal/paste`      | The app in front when the panel opens; bringing it back and posting Cmd+V into it                   | AppKit, Accessibility (cgo, darwin only)                  |
@@ -67,11 +67,13 @@ secret, is not recorded.
 1. An unchanged count ends the poll; nothing is read.
 2. While `history.paused` is set, or when it cannot be read, the change is
    passed over and stays unrecorded after recording resumes.
-3. The pasteboard's types, the paths of the files it references, text and image
-   are read; the image is not read when there are files. TIFF is converted to
-   PNG, and an image that does not decode is logged and dropped, so its text can
-   still be kept. The app in front at that moment is taken as the one that
-   copied, and its name and bundle id are kept with the item.
+3. The pasteboard's types, the paths of the files it references, text, RTF, HTML
+   and image are read; RTF, HTML and the image are not read when there are
+   files, and the image is not read when the text is formatted text as step 4
+   defines it. TIFF is converted to PNG, and an image that does not decode is
+   logged and dropped, so its text can still be kept. The app in front at that
+   moment is taken as the one that copied, and its name and bundle id are kept
+   with the item.
 4. The capture policy decides what is kept:
    - an item carrying `org.nspasteboard.ConcealedType` or
      `org.nspasteboard.TransientType` (the
@@ -80,7 +82,12 @@ secret, is not recorded.
    - copied files (`public.file-url`) are kept as a `files` item holding their
      paths, one per line, never their name or icon; one whose path cannot be
      read is skipped;
-   - an image is preferred over text; one over 10 MB falls back to the text;
+   - non-blank text up to 1 MB with RTF or HTML is a text item that keeps each
+     of them up to 2 MB, so a copy from an app that adds a picture of the
+     selection, such as Excel (to verify), is text; one over the cap is kept
+     plain;
+   - otherwise an image is preferred over text; one over 10 MB falls back to the
+     text;
    - text over 1 MB, and blank text, are skipped.
 5. The item is upserted (a repeat moves the existing card to the top), history
    is pruned to `history.limit`, and `history:changed` is sent to the frontend.
@@ -97,33 +104,38 @@ needs no Accessibility permission.
 1. **Open.** The app in front is remembered as the one to paste into, unless it
    is wklejam itself. The panel is sized to the full width of the work area of
    the screen under the pointer, 280 pt high along its bottom edge (above the
-   Dock), shown, made key, and `panel:shown` tells the frontend to reload the
-   cards. A selection the user moved stays on its card; otherwise, or after Esc
-   took it back to the first card or a card was chosen, the first card is
-   selected.
+   Dock), shown and made key. The frontend has already set up the view the panel
+   opens on, at the last hide and on each copy since (`panel:hidden`,
+   `history:changed`), so the panel shows without a jump; `panel:shown` only
+   reloads it again. A selection the user moved stays on its card; otherwise, or
+   after Esc took it back to the first card or a card was chosen, the first card
+   is selected.
 2. **Choose.** `Items.Choose` writes the item to the pasteboard through
-   `Watcher.OwnWrite` (a `files` item as file URLs, as Finder's copy does) and
-   hides the panel. To paste, it brings the remembered app back to the front,
-   waits briefly (`pasteDelay`, to verify) for it to take the keyboard, and
-   posts Cmd+V; the panel is hidden first so the key event cannot reach it.
-   Posting needs Accessibility permission, which `Panel.PasteAllowed` reports
-   for the panel's hint; without it, or when the remembered app has quit, the
-   item is only copied. Once the item is copied, `Choose` returns an outcome
-   (pasted, copied, or why it only copied) rather than an error, and the
-   frontend turns a copy meant to paste into a notice that stays until the next
-   choose; an error means nothing was copied. Last, it bumps the item's
-   `used_at`, logging a failure rather than reporting it, since the watcher
-   passes over the app's own write and so cannot move the card up.
+   `Watcher.OwnWrite` (a `files` item as file URLs, as Finder's copy does;
+   formatted text with the RTF and HTML read from the store for it, unless the
+   frontend asks for plain text) and hides the panel. To paste, it brings the
+   remembered app back to the front, waits briefly (`pasteDelay`, to verify) for
+   it to take the keyboard, and posts Cmd+V; the panel is hidden first so the
+   key event cannot reach it. Posting needs Accessibility permission, which
+   `Panel.PasteAllowed` reports for the panel's hint; without it, or when the
+   remembered app has quit, the item is only copied. Once the item is copied,
+   `Choose` returns an outcome (pasted, copied, or why it only copied) rather
+   than an error, and the frontend turns a copy meant to paste into a notice
+   that stays until the next choose; an error means nothing was copied. Last, it
+   bumps the item's `used_at`, logging a failure rather than reporting it, since
+   the watcher passes over the app's own write and so cannot move the card up.
 3. **Hide.** When the frontend asks (the keys are in
    [README.md](../README.md#usage)), after a choose, and when the panel loses
    key status, as it does on a click in another app.
 
 Cards carry a text preview of their first lines, not the whole text, with the
-whole text's character count, and image cards a `/images/<id>.png` URL, which an
-asset server middleware answers with the PNG the store decrypts from
-`images/<id>.bin`. Files cards carry their count and the name, shortened folder
-and `/file-icons/<id>/<n>.png` URL of their first four files; that middleware
-draws the Finder icon of the item's `n`th path, so a URL never names a path, and
+whole text's character count and a `formatted` flag for text kept with RTF or
+HTML; nothing copied is rendered as HTML, so the panel shows only the plain
+text. Image cards carry a `/images/<id>.png` URL, which an asset server
+middleware answers with the PNG the store decrypts from `images/<id>.bin`. Files
+cards carry their count and the name, shortened folder and
+`/file-icons/<id>/<n>.png` URL of their first four files; that middleware draws
+the Finder icon of the item's `n`th path, so a URL never names a path, and
 answers 404 for a file that is gone. A files card's total size comes from
 `Items.FilesSize` once the card shows, not with the list, since a stat can stall
 on a slow volume. Each card's header shows the copying app's icon, from

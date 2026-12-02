@@ -40,11 +40,13 @@ describe("keyAction", () => {
       kind: "choose",
       index: 2,
       paste: true,
+      plain: false,
     });
     expect(keyAction(key("1", { metaKey: true }), 4, 5)).toEqual({
       kind: "choose",
       index: 0,
       paste: true,
+      plain: false,
     });
     expect(keyAction(key("6", { metaKey: true }), 0, 5)).toEqual({
       kind: "none",
@@ -59,11 +61,41 @@ describe("keyAction", () => {
       kind: "choose",
       index: 1,
       paste: true,
+      plain: false,
     });
     expect(keyAction(key("Enter", { shiftKey: true }), 1, 3)).toEqual({
       kind: "choose",
       index: 1,
       paste: false,
+      plain: false,
+    });
+  });
+
+  it("pastes as plain text with Option+Enter and Option+Cmd+n", () => {
+    expect(keyAction(key("Enter", { altKey: true }), 1, 3)).toEqual({
+      kind: "choose",
+      index: 1,
+      paste: true,
+      plain: true,
+    });
+    expect(keyAction(key("3", { altKey: true, metaKey: true }), 0, 5)).toEqual({
+      kind: "choose",
+      index: 2,
+      paste: true,
+      plain: true,
+    });
+    expect(
+      keyAction(
+        key("£", { altKey: true, metaKey: true, code: "Digit3" }),
+        0,
+        5,
+      ),
+    ).toEqual({ kind: "choose", index: 2, paste: true, plain: true });
+    expect(
+      keyAction(key("Enter", { altKey: true, shiftKey: true }), 1, 3),
+    ).toEqual({ kind: "choose", index: 1, paste: false, plain: true });
+    expect(keyAction(key("p", { altKey: true }), 1, 3)).toEqual({
+      kind: "none",
     });
   });
 
@@ -72,13 +104,19 @@ describe("keyAction", () => {
       kind: "choose",
       index: 1,
       paste: false,
+      plain: false,
     });
     expect(
       keyAction(key("c", { metaKey: true }), 1, 3, {
         focused: false,
         query: "abc",
       }),
-    ).toEqual({ kind: "choose", index: 1, paste: false });
+    ).toEqual({
+      kind: "choose",
+      index: 1,
+      paste: false,
+      plain: false,
+    });
     expect(
       keyAction(key("c", { metaKey: true }), 1, 3, {
         focused: true,
@@ -178,6 +216,7 @@ describe("keyAction with search", () => {
       kind: "choose",
       index: 1,
       paste: true,
+      plain: false,
     });
   });
 });

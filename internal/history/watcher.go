@@ -25,6 +25,7 @@ const (
 
 	maxText  = 1 << 20
 	maxImage = 10 << 20
+	maxRich  = 2 << 20
 )
 
 // skipTypes mark an item as not to be recorded: the nspasteboard.org types
@@ -37,11 +38,14 @@ var skipTypes = []string{
 const fileURLType = "public.file-url"
 
 // Clip is what the pasteboard holds: its types, the paths of the files it
-// references, and its text and image (as PNG) where it has them.
+// references, and its text, the RTF and HTML copied with it, and its image (as
+// PNG) where it has them.
 type Clip struct {
 	Types        []string
 	Files        []string
 	Text         string
+	RTF          []byte
+	HTML         []byte
 	PNG          []byte
 	Width        int
 	Height       int
@@ -173,9 +177,14 @@ func (w *Watcher) next(ctx context.Context) (store.Clip, bool, error) {
 	return sc, ok, nil
 }
 
-// keep applies the capture policy: copied files are kept by their paths, an
-// image is preferred over text, and an item marked by skipTypes, blank, or over
-// the size limits is not kept.
+// Formatted reports whether c is text to keep with its RTF or HTML, over any picture.
+func Formatted(c Clip) bool {
+	return (len(c.RTF) > 0 || len(c.HTML) > 0) && len(c.Text) <= maxText && strings.TrimSpace(c.Text) != ""
+}
+
+// keep applies the capture policy: copied files are kept by their paths,
+// formatted text is preferred over an image, an image over plain text, and an
+// item marked by skipTypes, blank, or over the size limits is not kept.
 func keep(c Clip) (store.Clip, bool) {
 	if slices.ContainsFunc(c.Types, func(t string) bool { return slices.Contains(skipTypes, t) }) {
 		return store.Clip{}, false
@@ -192,6 +201,21 @@ func keep(c Clip) (store.Clip, bool) {
 			SourceApp:    c.SourceApp,
 			SourceBundle: c.SourceBundle,
 		}, true
+	}
+	if Formatted(c) {
+		sc := store.Clip{
+			Kind:         store.KindText,
+			Text:         c.Text,
+			SourceApp:    c.SourceApp,
+			SourceBundle: c.SourceBundle,
+		}
+		if len(c.RTF) <= maxRich {
+			sc.RTF = c.RTF
+		}
+		if len(c.HTML) <= maxRich {
+			sc.HTML = c.HTML
+		}
+		return sc, true
 	}
 	if len(c.PNG) > 0 && len(c.PNG) <= maxImage {
 		return store.Clip{

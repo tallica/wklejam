@@ -34,6 +34,7 @@ type Item struct {
 	Title        string
 	Language     string
 	Pinned       bool
+	Formatted    bool // RTF or HTML is kept with the text, for ReadRich
 	LabelIDs     []string
 	CreatedAt    time.Time
 	UsedAt       time.Time
@@ -41,10 +42,12 @@ type Item struct {
 }
 
 // Clip is a new capture: Text for KindText and KindFiles, PNG with its size for
-// KindImage.
+// KindImage. RTF and HTML, the text's formatting, are kept for KindText only.
 type Clip struct {
 	Kind         Kind
 	Text         string
+	RTF          []byte
+	HTML         []byte
 	PNG          []byte
 	Width        int
 	Height       int
@@ -53,7 +56,7 @@ type Clip struct {
 }
 
 const itemColumns = `items.id, kind, items.text, blob_path, width, height, source_app, source_bundle, items.title,
-	language, pinned, created_at, used_at, updated_at,
+	language, pinned, items.rtf IS NOT NULL OR items.html IS NOT NULL, created_at, used_at, updated_at,
 	(SELECT group_concat(label_id) FROM item_labels WHERE item_id = items.id)`
 
 // UpsertItem stores c, or when the same content is already kept, moves that
@@ -73,15 +76,23 @@ func (s *Store) UpsertItem(ctx context.Context, c Clip) (Item, error) {
 	}
 	hash := s.hash(c.Kind, content)
 	now := s.nowMilli()
+	var rtf, html any
+	if c.Kind == KindText {
+		rtf, html = blobOrNull(c.RTF), blobOrNull(c.HTML)
+	}
+	formatted := rtf != nil || html != nil
 
 	var id, written string
 	err := s.tx(ctx, func(tx *sql.Tx) error {
 		err := tx.QueryRowContext(ctx, "SELECT id FROM items WHERE hash = ?", hash).Scan(&id)
 		if err == nil {
+			// A plain repeat keeps the formatting: lost formatting cannot be got back.
 			_, err = tx.ExecContext(ctx, `UPDATE items SET used_at = ?, updated_at = ?,
 				source_app = coalesce(nullif(?, ''), source_app),
-				source_bundle = coalesce(nullif(?, ''), source_bundle) WHERE id = ?`,
-				now, now, c.SourceApp, c.SourceBundle, id)
+				source_bundle = coalesce(nullif(?, ''), source_bundle),
+				rtf = CASE WHEN ? THEN ? ELSE rtf END,
+				html = CASE WHEN ? THEN ? ELSE html END WHERE id = ?`,
+				now, now, c.SourceApp, c.SourceBundle, formatted, rtf, formatted, html, id)
 			return err
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -98,9 +109,11 @@ func (s *Store) UpsertItem(ctx context.Context, c Clip) (Item, error) {
 			written = blob
 		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO items
-			(id, kind, text, blob_path, width, height, hash, source_app, source_bundle, created_at, used_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, c.Kind, c.Text, blob, c.Width, c.Height, hash, c.SourceApp, c.SourceBundle, now, now, now)
+			(id, kind, text, rtf, html, blob_path, width, height, hash, source_app, source_bundle,
+				created_at, used_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, c.Kind, c.Text, rtf, html, blob, c.Width, c.Height, hash, c.SourceApp, c.SourceBundle,
+			now, now, now)
 		return err
 	})
 	if err != nil {
@@ -110,6 +123,27 @@ func (s *Store) UpsertItem(ctx context.Context, c Clip) (Item, error) {
 		return Item{}, err
 	}
 	return s.Get(ctx, id)
+}
+
+// blobOrNull makes an empty representation NULL, so Formatted means bytes are kept.
+func blobOrNull(b []byte) any {
+	if len(b) == 0 {
+		return nil
+	}
+	return b
+}
+
+// ReadRich returns an item's RTF and HTML, each nil when none is kept.
+func (s *Store) ReadRich(ctx context.Context, id string) (rtf, html []byte, err error) {
+	err = s.db.QueryRowContext(ctx,
+		"SELECT rtf, html FROM items WHERE id = ? AND deleted_at IS NULL", id).Scan(&rtf, &html)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil, fmt.Errorf("item %s: %w", id, ErrNotFound)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return rtf, html, nil
 }
 
 func (s *Store) Get(ctx context.Context, id string) (Item, error) {
@@ -256,7 +290,8 @@ func (s *Store) tombstone(ctx context.Context, tx *sql.Tx, id string) error {
 	if _, err := tx.ExecContext(ctx, "DELETE FROM item_labels WHERE item_id = ?", id); err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(ctx, `UPDATE items SET text = '', blob_path = '', width = 0, height = 0,
+	_, err := tx.ExecContext(ctx, `UPDATE items SET text = '', rtf = NULL, html = NULL,
+		blob_path = '', width = 0, height = 0,
 		hash = NULL, source_app = '', source_bundle = '', title = '', language = '', pinned = 0,
 		updated_at = ?, deleted_at = ? WHERE id = ?`, now, now, id)
 	return err
@@ -316,7 +351,7 @@ func (s *Store) scanItem(row interface{ Scan(...any) error }) (Item, error) {
 	var labels sql.NullString
 	var created, used, updated int64
 	err := row.Scan(&it.ID, &it.Kind, &it.Text, &blob, &it.Width, &it.Height, &it.SourceApp,
-		&it.SourceBundle, &it.Title, &it.Language, &it.Pinned, &created, &used, &updated, &labels)
+		&it.SourceBundle, &it.Title, &it.Language, &it.Pinned, &it.Formatted, &created, &used, &updated, &labels)
 	if err != nil {
 		return Item{}, err
 	}

@@ -23,6 +23,7 @@
   let cards: Card[] = $state([]);
   let selected = $state(0);
   let manual = false; // the user moved the selection, so a reopen keeps it
+  let open = false;
   let now = $state(Date.now());
   let strip: HTMLElement | undefined = $state();
   let pasteAllowed = $state(true);
@@ -107,11 +108,11 @@
     await load();
   }
 
-  async function choose(index: number, paste: boolean): Promise<void> {
+  async function choose(index: number, paste: boolean, plain: boolean): Promise<void> {
     notice = "";
     manual = false;
     try {
-      notice = outcomeNotice(await Items.Choose(cards[index].id, paste));
+      notice = outcomeNotice(await Items.Choose(cards[index].id, paste, plain));
     } catch (err) {
       notice = failureNotice(err);
       throw err;
@@ -143,7 +144,7 @@
         manual = false;
         break;
       case "choose":
-        await choose(action.index, action.paste);
+        await choose(action.index, action.paste, action.plain);
         break;
       case "open":
         if (webURL(cards[action.index].text)) await Items.Open(cards[action.index].id);
@@ -196,30 +197,42 @@
     if (el) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: step ? "smooth" : "instant" });
   });
 
+  // fresh puts the view in the state an open starts from.
+  function fresh(): void {
+    cmd = false; // the Cmd+click that opened a link hid the panel before keyup
+    pointer = false;
+    picking = "";
+    saving = "";
+    resetSearch();
+    startup = "";
+    load(!manual)
+      .then(tick)
+      .then(() => strip?.children[selected]?.scrollIntoView({ inline: "nearest" }))
+      .catch(report);
+  }
+
   onMount(() => {
     load().catch(report);
     checkPaste().catch(report);
     takeNotice().catch(report);
     const offShown = Events.On("panel:shown", () => {
-      cmd = false; // the Cmd+click that opened a link hid the panel before keyup
-      pointer = false;
-      picking = "";
-      saving = "";
-      resetSearch();
-      startup = "";
+      open = true;
       checkPaste().catch(report);
       takeNotice().catch(report);
-      load(!manual)
-        .then(tick)
-        .then(() => strip?.children[selected]?.scrollIntoView({ inline: "nearest" }))
-        .catch(report);
+      fresh(); // already done on hide; this catches a copy that raced the open
     });
+    const offHidden = Events.On("panel:hidden", () => {
+      open = false;
+      fresh();
+    });
+    // While hidden the view tracks what the next open shows, so it opens without a jump.
     const offChanged = Events.On("history:changed", () => {
-      load().catch(report);
+      load(!open && !manual).catch(report);
     });
     return () => {
       clearTimeout(typing);
       offShown();
+      offHidden();
       offChanged();
     };
   });
@@ -313,7 +326,7 @@
             selected = i;
             manual = true;
           }}
-          onchoose={(paste) => choose(i, paste).catch(report)}
+          onchoose={(paste, plain) => choose(i, paste, plain).catch(report)}
           onopen={() => Items.Open(card.id).catch(report)}
         />
       {/each}

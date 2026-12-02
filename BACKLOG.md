@@ -22,10 +22,11 @@ not work. An idea that needs more than a paragraph gets its own file in
       reach while wklejam runs
 - [ ] **Paste on keyboard layouts that move V** — the posted Cmd+V may press the
       wrong key on Dvorak and similar, to verify
-- [ ] **Rich text** — record more than plain text, PNG and file references
 - [ ] **Signing and notarization** — drops the first-launch quarantine step
       ([RELEASING.md](docs/RELEASING.md))
 - [ ] **Homebrew cask** — in the `homebrew-tap` repo, once releases are signed
+- [ ] **Formatted preview** — show a card's formatting; needs HTML sanitising
+      and blocking remote loads in the webview
 
 ## Not planned
 
