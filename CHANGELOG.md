@@ -37,6 +37,8 @@ get an entry.
   along the strip and clicking a tab shows it.
 - A card holding only a web address shows its site in bold above the path; o or
   Cmd+click opens it in the browser.
+- A card holding only a colour value, such as #ff8800 or oklch(0.7 0.18 55),
+  shows a swatch of it.
 - Show site icons in the menu bar item, off by default, gives link cards their
   site's icon, fetched from the site.
 - Each card's header shows the icon of the app it was copied from, on a band in

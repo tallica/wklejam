@@ -53,6 +53,16 @@ export function linkParts(href: string): {
   return { host: u.host.replace(/^www\./, ""), hostname: u.hostname, rest };
 }
 
+const colorValue =
+  /^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([\w\s.,%/+-]+\))$/i;
+
+// cssColor is text that is one hex or colour-function value alone, trimmed; else null.
+// Names such as "red" are left out: they are as likely to be words.
+export function cssColor(text: string): string | null {
+  const t = text.trim();
+  return colorValue.test(t) ? t : null;
+}
+
 // chars is a text card's length for its footer, in thousands past 999.
 export function chars(n: number): string {
   if (n === 1) return "1 char";

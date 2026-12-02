@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Items, type Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
-  import { ago, chars, fileSize, highlight, linkParts, looksLikeCode, shownText, textSize, webURL } from "./card";
+  import { ago, chars, cssColor, fileSize, highlight, linkParts, looksLikeCode, shownText, textSize, webURL } from "./card";
   import Code from "./Code.svelte";
   import { bookmarkIcon, pinIcon } from "./icons";
   import { isSnippet } from "./snippets";
@@ -34,6 +34,10 @@
 
   const link = $derived(card.kind === "text" ? webURL(card.text) : null);
   const parts = $derived(link ? linkParts(link) : null);
+  const swatch = $derived.by(() => {
+    const c = card.kind === "text" && card.language === "" ? cssColor(card.text) : null;
+    return c && CSS.supports("color", c) ? c : null;
+  });
   const code = $derived(looksLikeCode(card.text));
   const text = $derived(shownText(card.text, code));
 
@@ -136,6 +140,13 @@
           >{#each highlight(parts.rest, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
         >{/if}
     </div>
+  {:else if swatch}
+    <div class="swatch">
+      <span class="chip" style:--swatch={swatch}></span>
+      <span class="value"
+        >{#each highlight(swatch, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
+      >
+    </div>
   {:else}
     <pre class:code style:font-size={code ? undefined : `${textSize(text)}px`}>{#each highlight(text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
   {/if}
@@ -143,11 +154,12 @@
     <span class="meta"
       >{ago(card.usedAt, now)}
       {#if card.kind === "image"}· {card.width} × {card.height}{/if}
-      {#if card.kind === "text" && !link}· {chars(card.chars)}{/if}
+      {#if card.kind === "text" && !link && !swatch}· {chars(card.chars)}{/if}
       {#if size >= 0}· {fileSize(size)}{/if}</span
     >
     {#if card.formatted}<span class="lang">Formatted</span>{/if}
     {#if link}<span class="lang">Link</span>{/if}
+    {#if swatch}<span class="lang">Colour</span>{/if}
     {#if card.kind === "text" && languageName(card.language)}
       <span class="lang">{languageName(card.language)}</span>
     {/if}
@@ -341,6 +353,28 @@
   pre.code {
     white-space: pre;
     font: 12px/1.35 var(--mono);
+  }
+  .swatch {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .chip {
+    flex: 1;
+    border-radius: 8px;
+    /* the checks show through a colour with alpha */
+    background:
+      linear-gradient(var(--swatch), var(--swatch)),
+      repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent);
+  }
+  .value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 13px/1.35 var(--mono);
   }
   .image {
     flex: 1;

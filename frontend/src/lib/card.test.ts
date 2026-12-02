@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ago,
   chars,
+  cssColor,
   fileSize,
   highlight,
   linkParts,
@@ -132,6 +133,40 @@ describe("linkParts", () => {
 
   it("keeps a malformed escape", () => {
     expect(linkParts("https://example.com/%E0%A4%A").rest).toBe("/%E0%A4%A");
+  });
+});
+
+describe("cssColor", () => {
+  it("takes hex and colour functions alone", () => {
+    expect(cssColor(" #FF8800\n")).toBe("#FF8800");
+    for (const c of [
+      "#fff",
+      "#ffff",
+      "#ff880080",
+      "rgb(255, 136, 0)",
+      "rgba(255,136,0,.5)",
+      "hsl(32deg 100% 50% / 50%)",
+      "oklch(0.7 0.18 55)",
+      "lab(62% 40 70)",
+    ]) {
+      expect(cssColor(c)).toBe(c);
+    }
+  });
+  it("refuses names, bare hex and text around a value", () => {
+    for (const t of [
+      "red",
+      "ff8800",
+      "#ff888",
+      "#ff8800 is orange",
+      "color: #ff8800;",
+      "rgb(255, 0, 0); rgb(0, 0, 255)",
+      "rgb()",
+      "url(x)",
+      "#abc\n#def",
+      "",
+    ]) {
+      expect(cssColor(t)).toBeNull();
+    }
   });
 });
 
