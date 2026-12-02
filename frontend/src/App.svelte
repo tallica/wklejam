@@ -336,7 +336,8 @@
     --muted: rgba(242, 242, 242, 0.55);
     --accent: #4c9bff;
     --mark: rgba(76, 155, 255, 0.4);
-    --band-shade: #000; /* mixed into card headers; solid, so the blur does not grey them */
+    --band-l: 0.56; /* card headers' lightness, even across hues */
+    --band-neutral: rgb(72, 72, 76);
     --sans: -apple-system, BlinkMacSystemFont, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
@@ -349,7 +350,8 @@
       --muted: rgba(29, 29, 31, 0.55);
       --accent: #0a64d8;
       --mark: rgba(10, 100, 216, 0.25);
-      --band-shade: #fff;
+      --band-l: 0.8;
+      --band-neutral: rgb(222, 222, 226);
     }
   }
   :global(html),

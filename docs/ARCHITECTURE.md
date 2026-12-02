@@ -126,7 +126,8 @@ four files; that middleware draws the Finder icon of the item's `n`th path, so a
 URL never names a path, and answers 404 for a file that is gone. Each card's
 header shows the copying app's icon, from `/app-icons/<bundle id>.png`, on a
 band of its colour: the average of the most common hue among the coloured,
-opaque pixels of the icon. Both are worked out once per bundle id while the app
+opaque pixels of the icon, drawn by the panel at one lightness for every app so
+the bands read evenly. Both are worked out once per bundle id while the app
 runs; an app with a grey icon gets no colour, and one no longer installed gets
 neither.
 

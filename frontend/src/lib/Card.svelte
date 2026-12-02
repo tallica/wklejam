@@ -62,7 +62,7 @@
   onclick={(e) => (link && e.metaKey ? onopen() : onselect())}
   ondblclick={(e) => onchoose(!e.shiftKey)}
 >
-  <header style:--app={card.appColor || undefined}>
+  <header class:tinted={card.appColor} style:--app={card.appColor || undefined}>
     {#if card.appIcon && !noAppIcon}<img class="app-icon" src={card.appIcon} alt="" onerror={() => (noAppIcon = true)} />{/if}
     <span class="app"
       >{#if card.title}{#each highlight(card.title, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else if card.kind === "files"}{card.files > 1 ? `${card.files} files` : "File"}{:else}{card.sourceApp || "Unknown app"}{/if}</span
@@ -148,13 +148,16 @@
     color: var(--muted);
     white-space: nowrap;
   }
-  /* A band across the card, tinted with the copying app's icon colour. */
+  /* A solid band across the card in the copying app's hue; see-through tints grey over the blur. */
   header {
     margin: -10px -12px 4px; /* with the card's gap, its 10px padding */
     align-items: center;
     padding: 8px 12px;
-    background: color-mix(in oklch, var(--app, var(--muted)) 62%, var(--band-shade));
+    background: var(--band-neutral);
     color: var(--text);
+  }
+  header.tinted {
+    background: oklch(from var(--app) var(--band-l) clamp(0.12, c, 0.2) h);
   }
   .app-icon {
     flex: none;
