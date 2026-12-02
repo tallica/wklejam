@@ -14,6 +14,7 @@
     overflow: hidden;
     white-space: pre;
     font: 12px/1.35 var(--mono);
+    mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
   }
   span {
     color: var(--shiki-dark);

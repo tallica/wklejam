@@ -62,8 +62,8 @@ Before a release, with `make run`:
    the panel opens along the bottom of the screen, above the Dock, with both as
    cards, newest first, and TextEdit stays the active app (its name stays in the
    menu bar).
-2. Left and Right move the selection and wrap at the ends; Cmd+Shift+V again
-   hides the panel.
+2. Left and Right move the selection and stop at the first and last card;
+   Cmd+Shift+V again hides the panel.
 3. With pasting allowed in System Settings > Privacy & Security > Accessibility
    (for `make run`, the terminal's grant counts, as
    [runbooks/paste-does-nothing.md](runbooks/paste-does-nothing.md) says), Enter

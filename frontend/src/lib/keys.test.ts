@@ -13,14 +13,14 @@ function key(k: string, mods: Partial<Key> = {}): Key {
 }
 
 describe("keyAction", () => {
-  it("wraps the selection at both ends", () => {
+  it("stops the selection at both ends", () => {
     expect(keyAction(key("ArrowLeft"), 0, 3)).toEqual({
       kind: "select",
-      index: 2,
+      index: 0,
     });
     expect(keyAction(key("ArrowRight"), 2, 3)).toEqual({
       kind: "select",
-      index: 0,
+      index: 2,
     });
     expect(keyAction(key("ArrowRight"), 0, 3)).toEqual({
       kind: "select",

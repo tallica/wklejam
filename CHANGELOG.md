@@ -31,12 +31,18 @@ get an entry.
   highlighting.
 - Click a card to select it and double-click to paste it; the scroll wheel moves
   along the strip and clicking a tab shows it.
-- A card holding only a web address shows as a link; o or Cmd+click opens it in
-  the browser.
+- A card holding only a web address shows its site in bold above the path; o or
+  Cmd+click opens it in the browser.
+- Show site icons in the menu bar item, off by default, gives link cards their
+  site's icon, fetched from the site.
 - Each card's header shows the icon of the app it was copied from, on a band in
   that icon's colour.
 - The panel has a frosted-glass background.
-- The selected card glows and lifts slightly.
+- Short text shows in a larger type on its card.
+- Text cards show how many characters they hold, and files cards the files'
+  total size.
+- Text too long for its card fades out at the bottom instead of being cut off.
+- The selected card is ringed in the accent colour.
 - The app and its menu bar item have their own icon, a stack of cards.
 
 ### Security

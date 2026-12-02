@@ -105,13 +105,9 @@
 
 <style>
   .picker {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    z-index: 1;
     box-sizing: border-box;
-    width: 300px;
-    max-height: calc(100% - 24px);
+    width: 420px;
+    max-height: 100%;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -119,13 +115,13 @@
     border-radius: 10px;
     background: var(--panel-solid);
     border: 1px solid var(--card);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   }
   input {
     box-sizing: border-box;
     width: 100%;
-    padding: 6px 10px;
-    border: 1px solid var(--accent);
+    padding: 7px 11px;
+    border: none;
     border-radius: 8px;
     outline: none;
     background: var(--card);
@@ -133,6 +129,10 @@
     font: 13px var(--sans);
     user-select: text;
     -webkit-user-select: text;
+    transition: box-shadow 100ms ease-out;
+  }
+  input:focus {
+    box-shadow: var(--focus-ring);
   }
   ul {
     margin: 0;

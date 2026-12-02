@@ -43,6 +43,14 @@ Items that password managers mark as concealed or transient are not recorded
 secret without those marks is recorded like any other; use "Pause recording" in
 the menu bar item before copying one.
 
+wklejam sends nothing over the network unless Show site icons is turned on in
+the menu bar item; it is off by default. With it on, a link card shown in the
+panel fetches `https://<host>/favicon.ico` for its site, so that site, and the
+DNS resolver on the way, learns that a link to it is in the history. The request
+carries no cookies, path or query, goes only to public addresses (checked after
+DNS, so a name cannot point it at the local network or the Mac itself), skips
+any system proxy, and is made once per site while the app runs.
+
 Pasting needs Accessibility permission, which lets an app post key events to any
 app. wklejam uses it only to post Cmd+V after a card is chosen; without the
 grant it copies instead.

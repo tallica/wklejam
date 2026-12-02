@@ -106,9 +106,9 @@ export function keyAction(
   // In the search field the other keys are typing; Left and Right still move.
   switch (k.key) {
     case "ArrowLeft":
-      return { kind: "select", index: (i - 1 + count) % count };
+      return { kind: "select", index: Math.max(i - 1, 0) };
     case "ArrowRight":
-      return { kind: "select", index: (i + 1) % count };
+      return { kind: "select", index: Math.min(i + 1, count - 1) };
     case "Enter":
       return { kind: "choose", index: i, paste: !k.shiftKey };
     case "p":

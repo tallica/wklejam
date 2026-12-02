@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { ago, highlight, looksLikeCode, webURL } from "./card";
+import {
+  ago,
+  chars,
+  fileSize,
+  highlight,
+  linkParts,
+  looksLikeCode,
+  shownText,
+  textSize,
+  webURL,
+} from "./card";
 
 describe("looksLikeCode", () => {
   it("spots code", () => {
@@ -99,5 +109,70 @@ describe("webURL", () => {
     expect(webURL("https://a.example\nhttps://b.example")).toBeNull();
     expect(webURL("example.com")).toBeNull();
     expect(webURL("")).toBeNull();
+  });
+});
+
+describe("linkParts", () => {
+  it("splits the host from the rest", () => {
+    expect(linkParts("https://www.example.com/a/b?c=d#e")).toEqual({
+      host: "example.com",
+      hostname: "www.example.com",
+      rest: "/a/b?c=d#e",
+    });
+  });
+
+  it("drops a bare slash and decodes the path", () => {
+    expect(linkParts("https://example.com/")).toEqual({
+      host: "example.com",
+      hostname: "example.com",
+      rest: "",
+    });
+    expect(linkParts("https://example.com/caf%C3%A9").rest).toBe("/café");
+  });
+
+  it("keeps a malformed escape", () => {
+    expect(linkParts("https://example.com/%E0%A4%A").rest).toBe("/%E0%A4%A");
+  });
+});
+
+describe("shownText", () => {
+  it("drops leading blank lines and, for prose, spaces", () => {
+    expect(shownText("\n\n  GROHE 26358000\nmore", false)).toBe(
+      "GROHE 26358000\nmore",
+    );
+  });
+
+  it("keeps the first line's indentation in code", () => {
+    expect(shownText("\n  \n\tif x {\n\t}", true)).toBe("\tif x {\n\t}");
+  });
+});
+
+describe("textSize", () => {
+  it("steps down as the text grows", () => {
+    expect(textSize("purist")).toBe(22);
+    expect(textSize("two\nlines")).toBe(16);
+    expect(textSize("czy maść clotrimazolum można stosować")).toBe(16);
+    expect(textSize("x".repeat(81))).toBe(13);
+  });
+});
+
+describe("chars", () => {
+  it("counts, then rounds to thousands", () => {
+    expect(chars(1)).toBe("1 char");
+    expect(chars(42)).toBe("42 chars");
+    expect(chars(1234)).toBe("1.2k chars");
+    expect(chars(23_456)).toBe("23k chars");
+  });
+});
+
+describe("fileSize", () => {
+  it("uses Finder's decimal units", () => {
+    expect(fileSize(1)).toBe("1 byte");
+    expect(fileSize(830)).toBe("830 bytes");
+    expect(fileSize(1400)).toBe("1.4 kB");
+    expect(fileSize(830_000)).toBe("830 kB");
+    expect(fileSize(999_900)).toBe("1.0 MB");
+    expect(fileSize(12_300_000)).toBe("12 MB");
+    expect(fileSize(2_500_000_000)).toBe("2.5 GB");
   });
 });

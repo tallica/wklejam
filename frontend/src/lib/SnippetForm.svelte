@@ -58,24 +58,23 @@
     bind:this={field}
     bind:value={title}
   />
-  <select bind:value={language} aria-label="Language">
-    <option value="">Plain text</option>
-    {#each languages as l (l.id)}
-      <option value={l.id}>{l.name}</option>
-    {/each}
-  </select>
+  <div class="select">
+    <select bind:value={language} aria-label="Language">
+      <option value="">Plain text</option>
+      {#each languages as l (l.id)}
+        <option value={l.id}>{l.name}</option>
+      {/each}
+    </select>
+    <svg viewBox="0 0 8 12" aria-hidden="true"><path d="M1 4.5 4 1.5 7 4.5M1 7.5 4 10.5 7 7.5" /></svg>
+  </div>
   {#if problem}<p class="problem">{problem}</p>{/if}
   <p class="keys">Tab language · Enter save and pin · Esc cancel</p>
 </section>
 
 <style>
   .form {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    z-index: 1;
     box-sizing: border-box;
-    width: 300px;
+    width: 420px;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -83,14 +82,14 @@
     border-radius: 10px;
     background: var(--panel-solid);
     border: 1px solid var(--card);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   }
   input,
   select {
     box-sizing: border-box;
     width: 100%;
-    padding: 6px 10px;
-    border: 1px solid var(--card);
+    padding: 7px 11px;
+    border: none;
     border-radius: 8px;
     outline: none;
     background: var(--card);
@@ -101,7 +100,29 @@
   }
   input:focus,
   select:focus {
-    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+  }
+  /* WebKit draws a native select as a glossy button; this draws it as a field. */
+  .select {
+    position: relative;
+  }
+  select {
+    appearance: none;
+    padding-right: 28px;
+  }
+  .select svg {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    width: 8px;
+    height: 12px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .problem,
   .keys {

@@ -12,6 +12,7 @@
   import Picker from "./lib/Picker.svelte";
   import SnippetForm from "./lib/SnippetForm.svelte";
   import { webURL } from "./lib/card";
+  import { bookmarkIcon, searchIcon, stackIcon } from "./lib/icons";
   import { keyAction, reselect } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
   import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
@@ -31,6 +32,10 @@
   let shownQuery = $state(""); // the query the cards on show answer
   let field: HTMLInputElement | undefined = $state();
   let focused = $state(false);
+  // WebKit fires mousemove as cards scroll under a still pointer; only a real move shows the tint.
+  let pointer = $state(false);
+  let lastX = 0;
+  let lastY = 0;
   let cmd = $state(false); // Cmd is held, so a link card shows the hand cursor
   let typing: ReturnType<typeof setTimeout> | undefined;
   let latest = 0;
@@ -181,9 +186,14 @@
     }
   }
 
+  let scrolledTo = 0;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  // A step to the next card glides; a jump lands at once.
   $effect(() => {
     const el = strip?.children[selected];
-    if (el) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const step = Math.abs(selected - scrolledTo) === 1 && !reduceMotion.matches;
+    scrolledTo = selected;
+    if (el) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: step ? "smooth" : "instant" });
   });
 
   onMount(() => {
@@ -192,6 +202,7 @@
     takeNotice().catch(report);
     const offShown = Events.On("panel:shown", () => {
       cmd = false; // the Cmd+click that opened a link hid the panel before keyup
+      pointer = false;
       picking = "";
       saving = "";
       resetSearch();
@@ -217,10 +228,16 @@
 <svelte:window
   onkeydown={(e) => {
     cmd = e.metaKey;
+    if (!["Meta", "Shift", "Alt", "Control"].includes(e.key)) pointer = false;
     onKey(e).catch(report);
   }}
   onkeyup={(e) => (cmd = e.metaKey)}
-  onmousemove={(e) => (cmd = e.metaKey)}
+  onmousemove={(e) => {
+    cmd = e.metaKey;
+    if (e.screenX !== lastX || e.screenY !== lastY) pointer = true;
+    lastX = e.screenX;
+    lastY = e.screenY;
+  }}
   onblur={() => (cmd = false)}
 />
 
@@ -237,22 +254,25 @@
     </p>
   {/if}
   <header class="bar">
-    <!-- Out of the tab order, so WebKit doesn't focus it when the window becomes key. -->
-    <input
-      class="search"
-      tabindex="-1"
-      type="text"
-      placeholder="Press / to search"
-      autocomplete="off"
-      spellcheck="false"
-      bind:this={field}
-      bind:value={query}
-      oninput={onInput}
-      onfocus={() => (focused = true)}
-      onblur={() => (focused = false)}
-    />
+    <label class="search" class:focused>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d={searchIcon} /></svg>
+      <!-- Out of the tab order, so WebKit doesn't focus it when the window becomes key. -->
+      <input
+        tabindex="-1"
+        type="text"
+        aria-label="Search"
+        placeholder={focused ? "Search" : "Press / to search"}
+        autocomplete="off"
+        spellcheck="false"
+        bind:this={field}
+        bind:value={query}
+        oninput={onInput}
+        onfocus={() => (focused = true)}
+        onblur={() => (focused = false)}
+      />
+    </label>
     <nav class="tabs" aria-label="Labels">
-      {#snippet tab(id: string, name: string, color = "")}
+      {#snippet tab(id: string, name: string, color = "", icon = "")}
         <!-- Clicks never focus a tab, so Enter and Space stay the panel's keys. -->
         <button
           class="tab"
@@ -261,11 +281,13 @@
           onmousedown={(e) => e.preventDefault()}
           onclick={() => showTab(id).catch(report)}
         >
+          {#if icon}<svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d={icon} /></svg>{/if}
           {#if color}<span class="dot" style:background={color}></span>{/if}{name}
         </button>
       {/snippet}
-      {@render tab("", "All")}
-      {@render tab(snippetsTab, "Snippets")}
+      {@render tab("", "All", "", stackIcon)}
+      {@render tab(snippetsTab, "Snippets", "", bookmarkIcon)}
+      {#if labels.length > 0}<span class="sep" aria-hidden="true"></span>{/if}
       {#each labels as label (label.id)}
         {@render tab(label.id, label.name, label.color)}
       {/each}
@@ -276,12 +298,13 @@
       {emptyMessage(shownQuery, filter)}
     </p>
   {:else}
-    <div class="strip" role="listbox" aria-label="Clipboard history" bind:this={strip} onwheel={onWheel}>
+    <div class="strip" class:pointer role="listbox" aria-label="Clipboard history" bind:this={strip} onwheel={onWheel}>
       {#each cards as card, i (card.id)}
         <CardView
           {card}
           n={i + 1}
           selected={i === selected}
+          quiet={focused}
           {cmd}
           {now}
           query={shownQuery}
@@ -296,34 +319,38 @@
       {/each}
     </div>
   {/if}
-  {#if picking && pickedCard}
-    <Picker
-      {labels}
-      assigned={pickedCard.labelIds}
-      onassign={async (ids) => {
-        await Labels.Assign(picking, ids);
-        await load();
-      }}
-      oncreate={createLabel}
-      onrename={async (id, name) => {
-        await Labels.Rename(id, name);
-        await load();
-      }}
-      ondelete={deleteLabel}
-      onclose={() => (picking = "")}
-    />
-  {/if}
-  {#if saving && savedCard}
-    <SnippetForm
-      title={savedCard.title}
-      language={savedCard.language}
-      onsave={async (title, language) => {
-        await Items.SaveSnippet(saving, title, language);
-        saving = "";
-        await load();
-      }}
-      onclose={() => (saving = "")}
-    />
+  {#if (picking && pickedCard) || (saving && savedCard)}
+    <div class="sheet">
+      {#if picking && pickedCard}
+        <Picker
+          {labels}
+          assigned={pickedCard.labelIds}
+          onassign={async (ids) => {
+            await Labels.Assign(picking, ids);
+            await load();
+          }}
+          oncreate={createLabel}
+          onrename={async (id, name) => {
+            await Labels.Rename(id, name);
+            await load();
+          }}
+          ondelete={deleteLabel}
+          onclose={() => (picking = "")}
+        />
+      {/if}
+      {#if saving && savedCard}
+        <SnippetForm
+          title={savedCard.title}
+          language={savedCard.language}
+          onsave={async (title, language) => {
+            await Items.SaveSnippet(saving, title, language);
+            saving = "";
+            await load();
+          }}
+          onclose={() => (saving = "")}
+        />
+      {/if}
+    </div>
   {/if}
 </main>
 
@@ -332,11 +359,20 @@
     --panel: rgba(30, 30, 32, 0.55); /* over the window's native blur */
     --panel-solid: rgb(44, 44, 46);
     --card: rgba(255, 255, 255, 0.08);
+    --tile: var(--card); /* a history card's face */
+    --tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --keycap: rgba(255, 255, 255, 0.18); /* over a card's header band */
     --text: #f2f2f2;
     --muted: rgba(242, 242, 242, 0.55);
     --accent: #4c9bff;
     --mark: rgba(76, 155, 255, 0.4);
-    --band-shade: #000; /* mixed into card headers; solid, so the blur does not grey them */
+    /* The ring macOS draws around a focused field, in place of a border. */
+    --focus-ring:
+      0 0 0 1px var(--accent),
+      0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+    --band-l: 0.56; /* card headers' lightness, even across hues */
+    --band-neutral: rgb(72, 72, 76);
+    --scrim: rgba(0, 0, 0, 0.4);
     --sans: -apple-system, BlinkMacSystemFont, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
@@ -345,11 +381,16 @@
       --panel: rgba(246, 246, 248, 0.55);
       --panel-solid: rgb(255, 255, 255);
       --card: rgba(0, 0, 0, 0.05);
+      --tile: rgba(255, 255, 255, 0.8);
+      --tile-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.08);
+      --keycap: rgba(255, 255, 255, 0.55);
       --text: #1d1d1f;
       --muted: rgba(29, 29, 31, 0.55);
       --accent: #0a64d8;
       --mark: rgba(10, 100, 216, 0.25);
-      --band-shade: #fff;
+      --band-l: 0.8;
+      --band-neutral: rgb(222, 222, 226);
+      --scrim: rgba(0, 0, 0, 0.15);
     }
   }
   :global(html),
@@ -377,7 +418,7 @@
     background: var(--panel);
     border-radius: 14px; /* panelRadius in internal/ui/panel.go */
   }
-  /* Padded, and pulled back by as much, so the selected card's glow is not clipped. */
+  /* Padded, and pulled back by as much, so the selected card's ring is not clipped. */
   .strip {
     display: flex;
     flex: 1;
@@ -389,7 +430,11 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
+  .strip.pointer :global(.card:hover) {
+    background: color-mix(in srgb, var(--text) 4%, var(--tile));
+  }
   .bar {
+    margin-bottom: 6px; /* clears the field's focus ring from the selected card's ring */
     display: flex;
     align-items: center;
     gap: 12px;
@@ -397,19 +442,39 @@
   .search {
     box-sizing: border-box;
     flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
     width: 220px;
-    padding: 3px 10px;
-    border: 1px solid transparent;
+    padding: 4px 10px;
     border-radius: 8px;
-    outline: none;
     background: var(--card);
+    color: var(--muted);
+    transition: box-shadow 100ms ease-out;
+  }
+  .search.focused {
+    box-shadow: var(--focus-ring);
+  }
+  .search svg {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: none;
     color: var(--text);
     font: 12px var(--sans);
     user-select: text;
     -webkit-user-select: text;
-  }
-  .search:focus {
-    border-color: var(--accent);
   }
   .tabs {
     display: flex;
@@ -432,10 +497,36 @@
     border-radius: 999px;
     font-size: 12px;
     color: var(--muted);
+    transition:
+      background-color 100ms ease-out,
+      color 100ms ease-out;
+  }
+  .tab:hover {
+    background: color-mix(in srgb, var(--card) 60%, transparent);
+    color: var(--text);
   }
   .tab.on {
     background: var(--card);
     color: var(--text);
+  }
+  .tab-icon {
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.3;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  /* Parts the built-in tabs from the user's labels. */
+  .sep {
+    flex: none;
+    align-self: center;
+    width: 1px;
+    height: 14px;
+    margin: 0 4px;
+    background: var(--muted);
+    opacity: 0.5;
   }
   .dot {
     width: 8px;
@@ -446,6 +537,18 @@
     margin: 0;
     font-size: 12px;
     color: var(--muted);
+  }
+  /* Dims the panel behind the label picker or snippet form, centred over it like a sheet. */
+  .sheet {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    padding: 12px;
+    border-radius: inherit;
+    background: var(--scrim);
   }
   .empty {
     margin: 0;

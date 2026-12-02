@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	appIconPx      = 32 // 16 pt at 2x
+	appIconPx      = 44 // 22 pt at 2x, the header's icon size
 	appIconsPrefix = "/app-icons/"
 	hueBins        = 12
 )

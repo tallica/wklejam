@@ -1,13 +1,16 @@
 <script lang="ts">
-  import type { Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
-  import { ago, highlight, looksLikeCode, webURL } from "./card";
+  import { Items, type Card } from "../../bindings/github.com/tallica/wklejam/internal/ui";
+  import { ago, chars, fileSize, highlight, linkParts, looksLikeCode, shownText, textSize, webURL } from "./card";
   import Code from "./Code.svelte";
+  import { bookmarkIcon, pinIcon } from "./icons";
+  import { isSnippet } from "./snippets";
   import { languageName, markTokens, tokenize, type Token } from "./syntax";
 
   let {
     card,
     n,
     selected,
+    quiet = false,
     cmd = false,
     now,
     query = "",
@@ -19,6 +22,7 @@
     card: Card;
     n: number;
     selected: boolean;
+    quiet?: boolean;
     cmd?: boolean;
     now: number;
     query?: string;
@@ -29,11 +33,29 @@
   } = $props();
 
   const link = $derived(card.kind === "text" ? webURL(card.text) : null);
+  const parts = $derived(link ? linkParts(link) : null);
+  const code = $derived(looksLikeCode(card.text));
+  const text = $derived(shownText(card.text, code));
 
   let lines: Token[][] | null = $state(null);
   // Files whose Finder icon did not load, such as one deleted since the copy.
   let noIcon: boolean[] = $state([]);
   let noAppIcon = $state(false);
+  let noSiteIcon = $state(false);
+  let size = $state(-1); // a files card's total bytes; -1 until known, or for a folder
+
+  $effect(() => {
+    const { id, kind } = card;
+    size = -1;
+    if (kind !== "files") return;
+    let current = true;
+    Items.FilesSize(id)
+      .then((n) => {
+        if (current) size = n;
+      })
+      .catch((err) => console.error(err));
+    return () => (current = false);
+  });
 
   // Plain text shows until the grammar has loaded, and stays if it fails.
   $effect(() => {
@@ -55,6 +77,7 @@
 <div
   class="card"
   class:selected
+  class:quiet
   class:openable={cmd && link}
   aria-selected={selected}
   role="option"
@@ -62,13 +85,15 @@
   onclick={(e) => (link && e.metaKey ? onopen() : onselect())}
   ondblclick={(e) => onchoose(!e.shiftKey)}
 >
-  <header style:--app={card.appColor || undefined}>
+  <header class:tinted={card.appColor} style:--app={card.appColor || undefined}>
     {#if card.appIcon && !noAppIcon}<img class="app-icon" src={card.appIcon} alt="" onerror={() => (noAppIcon = true)} />{/if}
     <span class="app"
       >{#if card.title}{#each highlight(card.title, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else if card.kind === "files"}{card.files > 1 ? `${card.files} files` : "File"}{:else}{card.sourceApp || "Unknown app"}{/if}</span
     >
     {#each colors as color}<span class="dot" style:background={color}></span>{/each}
-    {#if card.pinned}<span class="pin" title="Pinned">●</span>{/if}
+    {#if card.pinned}<svg class="pin" viewBox="0 0 16 16" aria-label={isSnippet(card) ? "Snippet" : "Pinned"}
+        ><title>{isSnippet(card) ? "Snippet" : "Pinned"}</title><path d={isSnippet(card) ? bookmarkIcon : pinIcon} /></svg
+      >{/if}
     {#if n <= 9}<span class="n">⌘{n}</span>{/if}
   </header>
   {#if card.kind === "image"}
@@ -99,12 +124,26 @@
     </ul>
   {:else if lines}
     <Code lines={markTokens(lines, card.text, query)} />
+  {:else if parts}
+    <div class="link" title="⌘-click or o to open">
+      <span class="site">
+        {#if !noSiteIcon}<img class="site-icon" src="/favicons/{parts.hostname}" alt="" onerror={() => (noSiteIcon = true)} />{/if}
+        <span class="host"
+          >{#each highlight(parts.host, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
+        >
+      </span>
+      {#if parts.rest}<span class="path"
+          >{#each highlight(parts.rest, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
+        >{/if}
+    </div>
   {:else}
-    <pre class:code={looksLikeCode(card.text)} class:link title={link ? "⌘-click or o to open" : undefined}>{#each highlight(card.text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
+    <pre class:code style:font-size={code ? undefined : `${textSize(text)}px`}>{#each highlight(text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
   {/if}
   <footer>
     {ago(card.usedAt, now)}
     {#if card.kind === "image"}· {card.width} × {card.height}{/if}
+    {#if card.kind === "text" && !link}· {chars(card.chars)}{/if}
+    {#if size >= 0}· {fileSize(size)}{/if}
     {#if link}<span class="lang">Link</span>{/if}
     {#if card.kind === "text" && languageName(card.language)}
       <span class="lang">{languageName(card.language)}</span>
@@ -121,24 +160,23 @@
     flex-direction: column;
     gap: 6px;
     padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--card);
-    border: 2px solid transparent;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    background: var(--tile);
+    box-shadow: var(--tile-shadow);
     overflow: hidden;
-    outline: none; /* a clicked card keeps focus; the selection border marks it */
-    transition:
-      transform 120ms ease-out,
-      box-shadow 120ms ease-out,
-      border-color 120ms ease-out;
+    outline: 3px solid transparent; /* a clicked card keeps focus; the selection ring marks it */
+    outline-offset: 2px;
+    transition: background-color 100ms ease-out; /* not the ring: a fading ring flickers as the strip scrolls */
   }
   .card.openable {
     cursor: pointer;
   }
   .card.selected {
-    border-color: var(--accent);
-    box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent) 70%, transparent);
-    transform: scale(1.02);
+    outline-color: var(--accent);
+  }
+  /* Grey while typing in the search field, as macOS shows a selection the keyboard is not on. */
+  .card.selected.quiet {
+    outline-color: color-mix(in srgb, var(--muted) 45%, transparent);
   }
   header,
   footer {
@@ -148,18 +186,23 @@
     color: var(--muted);
     white-space: nowrap;
   }
-  /* A band across the card, tinted with the copying app's icon colour. */
+  /* A solid band across the card in the copying app's hue; see-through tints grey over the blur. */
   header {
     margin: -10px -12px 4px; /* with the card's gap, its 10px padding */
     align-items: center;
-    padding: 8px 12px;
-    background: color-mix(in oklch, var(--app, var(--muted)) 62%, var(--band-shade));
+    gap: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    background: var(--band-neutral);
     color: var(--text);
+  }
+  header.tinted {
+    background: oklch(from var(--app) var(--band-l) clamp(0.12, c, 0.2) h);
   }
   .app-icon {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: 22px;
+    height: 22px;
     border-radius: 0;
   }
   .app {
@@ -224,22 +267,67 @@
   }
   .lang {
     margin-left: auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
   }
+  .n {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--keycap);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  /* An icon, not a dot, so a dot in the header always means a label. */
   .pin {
-    color: var(--accent);
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+    stroke-linecap: round;
   }
   pre {
     flex: 1;
     margin: 0;
     overflow: hidden;
+    mask-image: linear-gradient(#000 calc(100% - 28px), transparent); /* fades text cut off at the bottom */
     white-space: pre-wrap;
     word-break: break-word;
     font: 13px/1.35 var(--sans);
   }
-  pre.link {
-    color: var(--accent);
-    text-decoration: underline;
+  .link {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow: hidden;
     word-break: break-all;
+    mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  }
+  .site {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .site-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+  }
+  .host {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .path {
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--muted);
   }
   pre.code {
     white-space: pre;

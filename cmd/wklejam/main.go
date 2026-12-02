@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 
@@ -69,13 +70,16 @@ func run() error {
 		notice = "The history could not be decrypted and was set aside; a new one has started."
 	}
 	apps := ui.NewAppColors(fileicon.AppPNG, log)
+	sites := ui.NewFavicons(ui.FetchFavicon(ui.PublicClient()), func(ctx context.Context) bool {
+		return siteIcons(ctx, db, log)
+	}, log)
 	app := application.New(application.Options{
 		Name:        "wklejam",
 		Description: "Clipboard manager",
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 			Middleware: func(next http.Handler) http.Handler {
-				return ui.Images(db)(ui.FileIcons(db, fileicon.PNG)(ui.AppIcons(apps)(next)))
+				return ui.Images(db)(ui.FileIcons(db, fileicon.PNG)(ui.AppIcons(apps)(ui.SiteIcons(sites)(next))))
 			},
 		},
 		Mac: application.MacOptions{
@@ -117,7 +121,7 @@ func run() error {
 		),
 	)
 	app.RegisterService(application.NewService(ui.NewLabels(db)))
-	addTray(app, panel, paster, watcher, log)
+	addTray(app, panel, paster, watcher, db, log)
 	return errors.Join(app.Run(), closeStore())
 }
 
@@ -130,7 +134,14 @@ func openStore(ctx context.Context, dir string) (db *store.Store, setAside bool,
 	return store.Start(ctx, dir, p)
 }
 
-func addTray(app *application.App, panel *ui.Panel, paster *paste.Paster, watcher *history.Watcher, log *slog.Logger) {
+func addTray(
+	app *application.App,
+	panel *ui.Panel,
+	paster *paste.Paster,
+	watcher *history.Watcher,
+	db *store.Store,
+	log *slog.Logger,
+) {
 	paused, err := watcher.Paused(app.Context())
 	if err != nil {
 		log.Error("read the pause setting", "err", err)
@@ -143,8 +154,23 @@ func addTray(app *application.App, panel *ui.Panel, paster *paste.Paster, watche
 			c.ClickedMenuItem().SetChecked(!c.IsChecked())
 		}
 	})
+	menu.AddCheckbox("Show site icons", siteIcons(app.Context(), db, log)).OnClick(func(c *application.Context) {
+		if err := db.SetSetting(app.Context(), ui.SettingSiteIcons, strconv.FormatBool(c.IsChecked())); err != nil {
+			log.Error("save the site icons setting", "err", err)
+			c.ClickedMenuItem().SetChecked(!c.IsChecked())
+		}
+	})
 	menu.Add("Allow pasting…").OnClick(func(*application.Context) { paster.Prompt() })
 	menu.AddSeparator()
 	menu.Add("Quit").OnClick(func(*application.Context) { app.Quit() })
 	app.SystemTray.New().SetTemplateIcon(menubarIcon).SetMenu(menu)
+}
+
+// siteIcons reports whether link cards may fetch site icons; off when unknown.
+func siteIcons(ctx context.Context, db *store.Store, log *slog.Logger) bool {
+	v, err := db.Setting(ctx, ui.SettingSiteIcons)
+	if err != nil {
+		log.Error("read the site icons setting", "err", err)
+	}
+	return v == "true"
 }
