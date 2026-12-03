@@ -212,45 +212,55 @@ func (s *Store) SetPinned(ctx context.Context, id string, pinned bool) error {
 }
 
 // SaveSnippet gives an item its text, a title and a language for highlighting,
-// and pins it so pruning keeps it. A changed text gets a new hash and drops the
-// RTF and HTML, which no longer match it; a text another item holds is
-// ErrDuplicate.
+// and pins it so pruning keeps it. A changed text is replaced as SetText does.
 func (s *Store) SaveSnippet(ctx context.Context, id, text, title, language string) error {
 	title, language = strings.TrimSpace(title), strings.TrimSpace(language)
 	return s.tx(ctx, func(tx *sql.Tx) error {
-		var kind Kind
-		var old string
-		err := tx.QueryRowContext(ctx,
-			"SELECT kind, text FROM items WHERE id = ? AND deleted_at IS NULL", id).Scan(&kind, &old)
-		if errors.Is(err, sql.ErrNoRows) {
-			return fmt.Errorf("item %s: %w", id, ErrNotFound)
-		}
-		if err != nil {
+		if err := s.replaceText(ctx, tx, id, text); err != nil {
 			return err
 		}
-		if kind != KindText {
-			return fmt.Errorf("item %s is %s, not text", id, kind)
-		}
-		now := s.nowMilli()
-		if text == old {
-			_, err = tx.ExecContext(ctx, `UPDATE items SET updated_at = ?, title = ?, language = ?,
-				pinned = 1 WHERE id = ?`, now, title, language, id)
-			return err
-		}
-		hash := s.hash(KindText, []byte(text))
-		var other string
-		err = tx.QueryRowContext(ctx, "SELECT id FROM items WHERE hash = ? AND id <> ?", hash, id).Scan(&other)
-		if err == nil {
-			return ErrDuplicate
-		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
-		_, err = tx.ExecContext(ctx, `UPDATE items SET updated_at = ?, text = ?, hash = ?,
-			rtf = NULL, html = NULL, title = ?, language = ?, pinned = 1 WHERE id = ?`,
-			now, text, hash, title, language, id)
+		_, err := tx.ExecContext(ctx, `UPDATE items SET updated_at = ?, title = ?, language = ?,
+			pinned = 1 WHERE id = ?`, s.nowMilli(), title, language, id)
 		return err
 	})
+}
+
+// SetText replaces a text item's text, keeping its place, pin, title and
+// labels. A changed text gets a new hash and drops the RTF and HTML, which no
+// longer match it; a text another item holds is ErrDuplicate.
+func (s *Store) SetText(ctx context.Context, id, text string) error {
+	return s.tx(ctx, func(tx *sql.Tx) error { return s.replaceText(ctx, tx, id, text) })
+}
+
+func (s *Store) replaceText(ctx context.Context, tx *sql.Tx, id, text string) error {
+	var kind Kind
+	var old string
+	err := tx.QueryRowContext(ctx,
+		"SELECT kind, text FROM items WHERE id = ? AND deleted_at IS NULL", id).Scan(&kind, &old)
+	if errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("item %s: %w", id, ErrNotFound)
+	}
+	if err != nil {
+		return err
+	}
+	if kind != KindText {
+		return fmt.Errorf("item %s is %s, not text", id, kind)
+	}
+	if text == old {
+		return nil
+	}
+	hash := s.hash(KindText, []byte(text))
+	var other string
+	err = tx.QueryRowContext(ctx, "SELECT id FROM items WHERE hash = ? AND id <> ?", hash, id).Scan(&other)
+	if err == nil {
+		return ErrDuplicate
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `UPDATE items SET updated_at = ?, text = ?, hash = ?,
+		rtf = NULL, html = NULL WHERE id = ?`, s.nowMilli(), text, hash, id)
+	return err
 }
 
 // CreateSnippet makes a pinned text item with a title and a language. A text

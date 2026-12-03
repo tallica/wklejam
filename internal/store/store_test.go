@@ -536,6 +536,45 @@ func TestSaveSnippetRefusesDuplicate(t *testing.T) {
 	}
 }
 
+func TestSetText(t *testing.T) {
+	s, c := openTest(t, t.TempDir())
+	ctx := t.Context()
+	it, err := s.UpsertItem(ctx, Clip{Kind: KindText, Text: "git pull", HTML: []byte("<b>git pull</b>")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.advance(time.Second)
+	newer := addText(t, s, "newer")
+	if err := s.SetPinned(ctx, it.ID, true); err != nil {
+		t.Fatal(err)
+	}
+
+	c.advance(time.Second)
+	if err := s.SetText(ctx, it.ID, "git pull --rebase"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Get(ctx, it.ID)
+	if err != nil || got.Text != "git pull --rebase" || !got.Pinned || got.Formatted || got.Title != "" {
+		t.Errorf("after SetText: %+v, %v; want the new text, still pinned, unformatted", got, err)
+	}
+	if order := list(t, s, ""); !slices.Equal(order, []string{"newer", "git pull --rebase"}) {
+		t.Errorf("list = %q, want the edited card kept in its place", order)
+	}
+	if found := search(t, s, "rebase", ""); len(found) != 1 {
+		t.Errorf("search for the new words = %q", found)
+	}
+
+	if err := s.SetText(ctx, it.ID, "newer"); !errors.Is(err, ErrDuplicate) {
+		t.Errorf("text of another item: err = %v, want ErrDuplicate", err)
+	}
+	if err := s.SetText(ctx, newer.ID, "newer"); err != nil {
+		t.Errorf("unchanged text: %v, want nil", err)
+	}
+	if err := s.SetText(ctx, "missing", "x"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("SetText(missing): err = %v, want ErrNotFound", err)
+	}
+}
+
 func TestCreateSnippet(t *testing.T) {
 	s, c := openTest(t, t.TempDir())
 	ctx := t.Context()

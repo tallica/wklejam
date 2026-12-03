@@ -110,20 +110,26 @@ Before a release, with `make run`:
     the same form, and saving clears the search. Copy a text in TextEdit, then
     press `n` and save that same text: its card becomes the snippet rather than
     a second card appearing. Saving the text of a snippet again is refused.
-13. Click a card: it is selected, and TextEdit stays the active app.
+13. Copy `git pull` with formatting, press `e` on its card, change it to
+    `git pull --rebase` and press Cmd+Enter: the card keeps its place, shows the
+    new text, and "Formatted" leaves it. Press `e`, edit again and press
+    Cmd+Shift+Enter: a new card from the same app is first on the All tab and
+    the edited card is unchanged. Replacing with the text of another card is
+    refused. `e` on a snippet opens the snippet form.
+14. Click a card: it is selected, and TextEdit stays the active app.
     Double-click it: it pastes, and Shift+double-click copies without pasting. A
     mouse wheel scrolls the strip sideways, a trackpad swipe still does, and
     clicking a tab shows it without taking Enter away from the cards.
-14. Back up `~/Library/Application Support/wklejam/` first. Launched over a
+15. Back up `~/Library/Application Support/wklejam/` first. Launched over a
     history from a build before encryption, wklejam sets it aside byte for byte,
     as [runbooks/history-set-aside.md](runbooks/history-set-aside.md) describes,
     and starts an empty one: once something is copied,
     `strings wklejam.db | grep <a copied word>` finds nothing and `images/`
     holds only `.bin` files.
-15. After `make build`, the first launch asks once for Keychain access; Always
+16. After `make build`, the first launch asks once for Keychain access; Always
     Allow, and the next launch of the same build does not ask. Deny instead:
     wklejam quits and the data folder is unchanged.
-16. Delete the `Wklejam` item in Keychain Access and launch: the history is set
+17. Delete the `Wklejam` item in Keychain Access and launch: the history is set
     aside as [runbooks/history-set-aside.md](runbooks/history-set-aside.md)
     describes, the panel shows its notice the first time it opens and not after,
     and new copies are recorded.

@@ -17,6 +17,7 @@ export type Action =
   | { kind: "pin"; index: number }
   | { kind: "labels"; index: number }
   | { kind: "snippet"; index: number }
+  | { kind: "edit"; index: number }
   | { kind: "new-snippet" }
   | { kind: "open"; index: number }
   | { kind: "label-tab"; step: 1 | -1 }
@@ -139,8 +140,9 @@ export function keyAction(
     case "l":
       return search.focused ? none : { kind: "labels", index: i };
     case "s":
-    case "e":
       return search.focused ? none : { kind: "snippet", index: i };
+    case "e":
+      return search.focused ? none : { kind: "edit", index: i };
     case "o":
       return search.focused ? none : { kind: "open", index: i };
     case "Backspace":

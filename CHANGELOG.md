@@ -13,6 +13,16 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- Cmd+Shift+Enter in the edit form keeps the edited text as a new card, leaving
+  the original as it was.
+
+### Changed
+
+- e edits a card's text without making it a snippet, and Cmd+Enter replaces that
+  text; on a snippet, e still opens the snippet form.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added
