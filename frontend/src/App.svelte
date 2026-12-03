@@ -11,6 +11,7 @@
   import CardView from "./lib/Card.svelte";
   import Picker from "./lib/Picker.svelte";
   import SnippetForm from "./lib/SnippetForm.svelte";
+  import EditForm from "./lib/EditForm.svelte";
   import { webURL } from "./lib/card";
   import { bookmarkIcon, pinIcon, plusIcon, searchIcon, stackIcon } from "./lib/icons";
   import { keyAction, reselect } from "./lib/keys";
@@ -47,6 +48,7 @@
   // What the snippet form edits: the card's id, empty for a new snippet, and its whole text,
   // which the card cuts short.
   let form: { id: string; text: string; title: string; language: string } | null = $state(null);
+  let editing: { id: string; text: string } | null = $state(null); // the edit form's card
 
   // load refreshes the cards; the selection stays on its card unless reset.
   async function load(reset = false): Promise<void> {
@@ -97,7 +99,7 @@
   }
 
   // The panel grows while the form is open, to give the text room.
-  const tall = $derived(form !== null);
+  const tall = $derived(form !== null || editing !== null);
   $effect(() => {
     Panel.SetTall(tall).catch(report);
   });
@@ -105,6 +107,7 @@
   $effect(() => {
     if (picking && !pickedCard) picking = ""; // the card left the list
     if (form?.id && !cards.some((c) => c.id === form?.id)) form = null;
+    if (editing && !cards.some((c) => c.id === editing?.id)) editing = null;
   });
 
   async function createLabel(name: string): Promise<void> {
@@ -151,6 +154,29 @@
     selected = reselect(cards.map((c) => c.id), made.id, 0);
   }
 
+  async function openSnippet(card: Card): Promise<void> {
+    if (card.kind !== "text") return;
+    const text = await Items.Text(card.id);
+    form = { id: card.id, text, title: card.title, language: card.language };
+  }
+
+  // A new card is shown on All with the search cleared, where nothing hides it.
+  async function saveEdit(text: string, add: boolean): Promise<void> {
+    if (!editing) return;
+    if (!add) {
+      await Items.SetText(editing.id, text);
+      editing = null;
+      await load();
+      return;
+    }
+    const made = await Items.AddText(editing.id, text);
+    editing = null;
+    resetSearch();
+    filter = "";
+    await load(true);
+    selected = reselect(cards.map((c) => c.id), made.id, 0);
+  }
+
   async function showTab(id: string): Promise<void> {
     filter = id;
     await load(true);
@@ -162,7 +188,7 @@
   }
 
   async function onKey(e: KeyboardEvent): Promise<void> {
-    if (picking || form) return; // the picker or the form has the keys
+    if (picking || form || editing) return; // the picker or a form has the keys
     const action = keyAction(e, selected, cards.length, { focused, query });
     if (action.kind === "none") return;
     e.preventDefault();
@@ -192,11 +218,13 @@
       case "labels":
         picking = cards[action.index].id;
         break;
-      case "snippet": {
+      case "snippet":
+        await openSnippet(cards[action.index]);
+        break;
+      case "edit": {
         const card = cards[action.index];
-        if (card.kind !== "text") break;
-        const text = await Items.Text(card.id);
-        form = { id: card.id, text, title: card.title, language: card.language };
+        if (isSnippet(card)) await openSnippet(card);
+        else if (card.kind === "text") editing = { id: card.id, text: await Items.Text(card.id) };
         break;
       }
       case "new-snippet":
@@ -242,6 +270,7 @@
     pointer = false;
     picking = "";
     form = null;
+    editing = null;
     resetSearch();
     startup = "";
     load(!manual)
@@ -382,7 +411,7 @@
       {/each}
     </div>
   {/if}
-  {#if (picking && pickedCard) || form}
+  {#if (picking && pickedCard) || form || editing}
     <div class="sheet">
       {#if picking && pickedCard}
         <Picker
@@ -409,6 +438,9 @@
           onsave={saveSnippet}
           onclose={() => (form = null)}
         />
+      {/if}
+      {#if editing}
+        <EditForm text={editing.text} onsave={saveEdit} onclose={() => (editing = null)} />
       {/if}
     </div>
   {/if}
@@ -598,7 +630,7 @@
     font-size: 12px;
     color: var(--muted);
   }
-  /* Dims the panel behind the label picker or snippet form, centred over it like a sheet. */
+  /* Dims the panel behind the label picker or a form, centred over it like a sheet. */
   .sheet {
     position: absolute;
     inset: 0;

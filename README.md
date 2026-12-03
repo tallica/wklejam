@@ -57,7 +57,8 @@ card pastes it into the app you were in.
 | Cmd+C                       | Copy the selected card and hide the panel                             |
 | `p`                         | Pin or unpin the selected card; pinned cards are kept                 |
 | `l`                         | Open the label picker for the selected card                           |
-| `s` or `e`                  | Save the selected card as a snippet, or edit a snippet                |
+| `s`                         | Save the selected card as a snippet, or edit a snippet                |
+| `e`                         | Edit the selected card's text; on a snippet, like `s`                 |
 | `n`                         | New snippet                                                           |
 | `o`                         | Open the selected card in the browser if it is a URL                  |
 | Tab                         | Next tab (All, Pinned, Snippets, then each label); Shift+Tab back     |
@@ -79,19 +80,26 @@ typed, the label of that name or a new one. Cmd+R renames the label under the
 cursor to the name typed next, and Cmd+Backspace deletes it from every card. Esc
 cancels a rename, else closes the picker. Cards under a label are never pruned.
 
-A snippet is a card with a title and, optionally, a language. `s` or `e` opens a
-form for the title, the language and the text, which can be edited before
-saving. Enter in the title saves and pins the card, Enter in the text starts a
-new line, Cmd+Enter saves from any field, Tab moves to the next field, and Esc
-cancels. Edited text drops the card's formatting, so it pastes plain, and a text
-another card already holds is refused. `n` or the + button after the tabs opens
-the same form empty, to write a snippet from scratch; saving shows it on the
-Snippets tab. Saving a text already in history makes that card the snippet,
-unless it is one already. A card with a language is shown with syntax
-highlighting in the system's light or dark appearance and names the language in
-its bottom right corner. The Snippets tab shows the pinned cards that have a
-title. Unpinning a snippet takes it off that tab. Clicking a card's pin or
-snippet mark unpins it, like `p`.
+A snippet is a card with a title and, optionally, a language. `s` opens a form
+for the title, the language and the text, which can be edited before saving.
+Enter in the title saves and pins the card, Enter in the text starts a new line,
+Cmd+Enter saves from any field, Tab moves to the next field, and Esc cancels.
+Edited text drops the card's formatting, so it pastes plain, and a text another
+card already holds is refused. `n` or the + button after the tabs opens the same
+form empty, to write a snippet from scratch; saving shows it on the Snippets
+tab. Saving a text already in history makes that card the snippet, unless it is
+one already. A card with a language is shown with syntax highlighting in the
+system's light or dark appearance and names the language in its bottom right
+corner. The Snippets tab shows the pinned cards that have a title. Unpinning a
+snippet takes it off that tab. Clicking a card's pin or snippet mark unpins it,
+like `p`.
+
+`e` edits a text card's text without making it a snippet. Cmd+Enter replaces the
+card's text, keeping its place, pin and labels; Cmd+Shift+Enter keeps the edited
+text as a new card from the same app on the All tab and leaves the original as
+it was. Esc cancels. As in the snippet form, edited text pastes plain, and
+replacing with a text another card holds is refused. On a snippet, `e` opens the
+snippet form.
 
 ## Documentation
 

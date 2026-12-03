@@ -88,6 +88,19 @@ func (f *fakeStore) CreateSnippet(_ context.Context, text, title, language strin
 	return it, nil
 }
 
+func (f *fakeStore) SetText(_ context.Context, id, text string) error {
+	it := f.items[id]
+	it.Text = text
+	f.items[id] = it
+	return nil
+}
+
+func (f *fakeStore) UpsertItem(_ context.Context, c store.Clip) (store.Item, error) {
+	it := store.Item{ID: "added", Kind: c.Kind, Text: c.Text, SourceApp: c.SourceApp, SourceBundle: c.SourceBundle}
+	f.items[it.ID] = it
+	return it, nil
+}
+
 type fakeBoard struct {
 	text  string
 	rtf   []byte
@@ -612,5 +625,53 @@ func TestFilesSize(t *testing.T) {
 	}
 	if _, err := i.FilesSize(t.Context(), "text"); err == nil {
 		t.Error("FilesSize of a text card succeeded")
+	}
+}
+
+func TestSetText(t *testing.T) {
+	i, s, _, _, _ := newTest(
+		store.Item{ID: "a", Kind: store.KindText, Text: "git pull"},
+		store.Item{ID: "f", Kind: store.KindFiles, Text: "/path/to/a.txt"},
+	)
+	if err := i.SetText(t.Context(), "a", " git pull --rebase\n"); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.items["a"].Text; got != " git pull --rebase\n" {
+		t.Errorf("text = %q, want it kept exactly as given", got)
+	}
+	if err := i.SetText(t.Context(), "a", " \n\t"); err == nil {
+		t.Error("SetText with a blank text returned nil, want an error")
+	}
+	if err := i.SetText(t.Context(), "f", "/path/to/b.txt"); err == nil {
+		t.Error("SetText on a files card returned nil, want an error")
+	}
+	if got := s.items["f"].Text; got != "/path/to/a.txt" {
+		t.Errorf("files card text = %q, want it untouched", got)
+	}
+}
+
+func TestAddText(t *testing.T) {
+	i, s, _, _, _ := newTest(store.Item{
+		ID: "a", Kind: store.KindText, Text: "make", SourceApp: "Terminal", SourceBundle: "com.apple.Terminal",
+	})
+	c, err := i.AddText(t.Context(), "a", "make test\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.ID != "added" || s.items["added"].Text != "make test\n" || c.Pinned {
+		t.Errorf("card = %+v, want the added card with its id, unpinned", c)
+	}
+	if got := s.items["added"]; got.SourceApp != "Terminal" || got.SourceBundle != "com.apple.Terminal" {
+		t.Errorf("source = %q, %q; want the edited card's app", got.SourceApp, got.SourceBundle)
+	}
+	delete(s.items, "added")
+	if _, err := i.AddText(t.Context(), "a", "  "); err == nil {
+		t.Error("AddText with a blank text returned nil, want an error")
+	}
+	if _, err := i.AddText(t.Context(), "missing", "x"); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("AddText(missing): err = %v, want ErrNotFound", err)
+	}
+	if len(s.items) != 1 {
+		t.Errorf("items = %+v after refused adds, want only the original", s.items)
 	}
 }

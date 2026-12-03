@@ -33,6 +33,8 @@ type Store interface {
 	SoftDelete(ctx context.Context, id string) error
 	SetPinned(ctx context.Context, id string, pinned bool) error
 	SaveSnippet(ctx context.Context, id, text, title, language string) error
+	SetText(ctx context.Context, id, text string) error
+	UpsertItem(ctx context.Context, c store.Clip) (store.Item, error)
 	CreateSnippet(ctx context.Context, text, title, language string) (store.Item, error)
 	ReadRich(ctx context.Context, id string) (rtf, html []byte, err error)
 	ImageReader
@@ -278,7 +280,7 @@ func (i *Items) Text(ctx context.Context, id string) (string, error) {
 	return it.Text, nil
 }
 
-var errNotText = errors.New("only text can be a snippet")
+var errNotText = errors.New("only a text card can be edited")
 
 // SaveSnippet keeps text exactly as given; a text another card holds is
 // store.ErrDuplicate.
@@ -303,6 +305,43 @@ func (i *Items) CreateSnippet(ctx context.Context, text, title, language string)
 		return Card{}, err
 	}
 	it, err := i.store.CreateSnippet(ctx, text, title, language)
+	if err != nil {
+		return Card{}, err
+	}
+	return i.cards(ctx, []store.Item{it})[0], nil
+}
+
+var errNoText = errors.New("a card needs text")
+
+// SetText replaces a text card's text, kept exactly as given; a text another
+// card holds is store.ErrDuplicate.
+func (i *Items) SetText(ctx context.Context, id, text string) error {
+	if strings.TrimSpace(text) == "" {
+		return errNoText
+	}
+	it, err := i.store.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if it.Kind != store.KindText {
+		return errNotText
+	}
+	return i.store.SetText(ctx, id, text)
+}
+
+// AddText keeps text edited from card id as a new card, as if it were copied
+// from the same app; a text already kept moves that card to the top.
+func (i *Items) AddText(ctx context.Context, id, text string) (Card, error) {
+	if strings.TrimSpace(text) == "" {
+		return Card{}, errNoText
+	}
+	from, err := i.store.Get(ctx, id)
+	if err != nil {
+		return Card{}, err
+	}
+	it, err := i.store.UpsertItem(ctx, store.Clip{
+		Kind: store.KindText, Text: text, SourceApp: from.SourceApp, SourceBundle: from.SourceBundle,
+	})
 	if err != nil {
 		return Card{}, err
 	}
