@@ -42,6 +42,10 @@ on a macOS runner and, only if they all pass, runs `make package` and creates
 the GitHub release with these notes. `make package` builds the same files
 locally, to try a release before tagging.
 
+Until the repository is public, the CI and vuln workflows are disabled on GitHub
+to save macOS runner minutes, so a pushed tag releases nothing. Re-enable them
+before step 1: `gh workflow enable CI && gh workflow enable vuln`.
+
 ## What a release holds
 
 - `wklejam_X.Y.Z_macos.zip`: `Wklejam.app`, one universal binary for Apple
