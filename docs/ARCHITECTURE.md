@@ -12,6 +12,7 @@ by itself. Setup and commands are in [DEVELOPMENT.md](DEVELOPMENT.md).
 | `internal/pasteboard` | The macOS general pasteboard: change count, types, text, RTF, HTML, PNG, the app in front           | AppKit (cgo, darwin only)                                 |
 | `internal/fileicon`   | The Finder icon of a file or an app, as PNG, for the cards                                          | AppKit (cgo, darwin only)                                 |
 | `internal/cursor`     | Where the mouse pointer is, to pick the screen the panel opens on                                   | AppKit (cgo, darwin only)                                 |
+| `internal/corners`    | Which corners of a window are rounded, to keep the panel square along the bottom                    | AppKit (cgo, darwin only)                                 |
 | `internal/opacity`    | How opaque a window is, to keep the panel unseen until it has painted                               | AppKit (cgo, darwin only)                                 |
 | `internal/paste`      | The app in front when the panel opens; bringing it back and posting Cmd+V into it                   | AppKit, Accessibility (cgo, darwin only)                  |
 | `internal/keystore`   | The database key in the login Keychain; a refused prompt never reads as a missing key               | Security (cgo, darwin only)                               |

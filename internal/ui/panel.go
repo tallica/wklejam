@@ -7,6 +7,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"github.com/tallica/wklejam/internal/corners"
 	"github.com/tallica/wklejam/internal/cursor"
 	"github.com/tallica/wklejam/internal/opacity"
 )
@@ -91,7 +92,11 @@ func (p *Panel) Toggle() {
 // start afresh. The panel stays transparent until Painted or revealAfter.
 func (p *Panel) Show() {
 	show := p.shown()
-	application.InvokeSync(func() { opacity.Set(p.win.NativeWindow(), 0) })
+	application.InvokeSync(func() {
+		win := p.win.NativeWindow()
+		opacity.Set(win, 0)
+		corners.RoundTop(win) // rounded bottom ones would show what is behind at the screen's edge
+	})
 	p.front.Remember()
 	x, y := cursor.Location()
 	if s := p.app.Screen.ScreenNearestDipPoint(application.Point{X: x, Y: y}); s != nil {

@@ -541,7 +541,7 @@
     height: 100%;
     padding: 12px;
     background: var(--panel);
-    border-radius: 14px; /* panelRadius in internal/ui/panel.go */
+    border-radius: 14px 14px 0 0; /* panelRadius in internal/ui/panel.go */
   }
   /* Padded, and pulled back by as much, so the selected card's ring is not clipped. */
   .strip {

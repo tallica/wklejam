@@ -13,6 +13,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Fixed
+
+- The panel's bottom corners are square, so the window or desktop behind no
+  longer shows at the screen's edge.
+
 ## [0.5.0] - 2026-12-29
 
 ### Added
