@@ -38,7 +38,8 @@ and a new one starts
 Press Cmd+Shift+V in any app to open the panel: a strip of cards along the
 bottom of the screen under the pointer, newest first, one per item copied. It
 hides again when you choose a card, press Esc or click outside it. Choosing a
-card pastes it into the app you were in.
+card pastes it into the app you were in. The newest 1,000 cards are kept, not
+counting pinned and labelled ones, which stay until you delete them.
 
 | Key                         | Action                                                                |
 | --------------------------- | --------------------------------------------------------------------- |
