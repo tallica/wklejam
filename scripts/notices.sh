@@ -4,9 +4,17 @@
 # build in frontend/bundled-packages.txt: each one's licence text and any
 # NOTICE file beside it. With --check, compare instead and fail if the
 # committed file is stale. Both fail first on a module or package whose licence
-# is not in the allowed list below, or that has none. Run after make frontend.
+# is not in the allowed list below, or that has none. Each section file is
+# added after them as it is. Run after make frontend.
 #
-# Usage: scripts/notices.sh [--check]
+# -C lists another module of this repository, such as a desktop app's, and
+# writes the file in its directory. --pkgs names the packages built into the
+# binaries (./cmd/... by default). --cgo lists them with CGO on, for this
+# machine's OS only, as a cgo build doesn't cross-compile. --allow adds
+# licences to the allowed list for this run only.
+#
+# Usage: scripts/notices.sh [--check] [-C dir] [--pkgs pattern] [--cgo]
+#        [--allow licence,...] [section.md ...]
 set -eu
 
 go_licenses=github.com/google/go-licenses/v2@v2.0.1
@@ -24,31 +32,75 @@ overrides=github.com/ncruces/go-sqlite3-wasm/v6=MIT-0=LICENSE,github.com/ncruces
 # @wailsio/runtime ships none; it comes from the same repository as
 # github.com/wailsapp/wails/v3, whose MIT licence is in the notices.
 npm_unlicensed=@wailsio/runtime=MIT
-out=THIRD_PARTY_NOTICES.md
 
-case "$#:${1-}" in
-0:) check=0 ;;
-1:--check) check=1 ;;
-*)
-	echo "usage: $0 [--check]" >&2
+usage() {
+	echo "usage: $0 [--check] [-C dir] [--pkgs pattern] [--cgo] [--allow licence,...] [section.md ...]" >&2
 	exit 2
-	;;
-esac
+}
+check=0 dir=. pkgs=./cmd/... cgo=0
+while [ $# -gt 0 ]; do
+	case $1 in
+	--check) check=1 ;;
+	-C | --pkgs | --allow)
+		[ $# -gt 1 ] || usage
+		case $1 in
+		-C) dir=${2%/} ;;
+		--pkgs) pkgs=$2 ;;
+		--allow) allowed=$allowed,$2 ;;
+		esac
+		shift
+		;;
+	--cgo) cgo=1 ;;
+	-*) usage ;;
+	*) break ;;
+	esac
+	shift
+done
+[ -d "$dir" ] || usage
+for section; do
+	[ -f "$section" ] || usage
+done
+# The file sits in the module's directory and links LICENSE at the root.
+out=THIRD_PARTY_NOTICES.md license=LICENSE
+[ "$dir" = . ] || {
+	out=$dir/$out
+	license=$(printf '%s\n' "$dir" | sed 's#[^/][^/]*#..#g')/LICENSE
+}
+
+if [ "$cgo" -eq 1 ]; then
+	goos=$(go env GOOS)
+else
+	# Build constraints can link other modules on another OS, so list them
+	# for every OS GoReleaser builds for, with CGO off as in the release
+	# builds.
+	goos=$(sed -n '/^    goos:/,/^    [a-z]/s/^      - //p' .goreleaser.yaml)
+	[ -n "$goos" ] || {
+		echo "$0: no goos list in .goreleaser.yaml" >&2
+		exit 1
+	}
+fi
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/notices.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 # For this machine, whatever GOOS the caller set.
 GOBIN=$tmp GOOS='' GOARCH='' go install "$go_licenses"
-module=$(go list -m)
+# This repository's own modules are under its LICENSE, not third-party code.
+root_module=$(go list -m)
+module=$(cd "$dir" && go list -m)
 printf '%s\n' '{{range .}}{{.LicensePath}}	{{.LicenseName}}	{{.Name}}' '{{end}}' >"$tmp/report.tmpl"
-# The app is macOS-only and links AppKit and WebKit through cgo.
-CGO_ENABLED=1 GOOS=darwin "$tmp/go-licenses" report --template "$tmp/report.tmpl" \
-	--ignore "$module" ./cmd/... >"$tmp/libs" 2>"$tmp/log" || {
-	cat "$tmp/log" >&2
-	exit 1
-}
+for os in $goos; do
+	(
+		cd "$dir"
+		[ "$cgo" -eq 1 ] || export CGO_ENABLED=0
+		GOOS=$os "$tmp/go-licenses" report --template "$tmp/report.tmpl" \
+			--ignore "$root_module" --ignore "$module" "$pkgs"
+	) >>"$tmp/libs" 2>"$tmp/log" || {
+		cat "$tmp/log" >&2
+		exit 1
+	}
+done
 # Module directories, for overrides= entries that have no path to rewrite.
-go list -m -f '{{.Path}}	{{.Dir}}' all >"$tmp/mods"
+(cd "$dir" && go list -m -f '{{.Path}}	{{.Dir}}' all) >"$tmp/mods"
 # Apply overrides=, and give each unlicensed= module its licence and a path
 # of its own, so that two of them don't share a section.
 sort -u "$tmp/libs" | grep . | awk -F '\t' -v OFS='\t' -v overrides="$overrides" -v unlicensed="$unlicensed" -v mods="$tmp/mods" '
@@ -103,14 +155,20 @@ bad=$(awk -F '\t' -v allowed=",$allowed," '
 }
 
 {
+	printf '# Third-party notices\n\n'
+	# Wrapped at 80 columns as Prettier would, since the link's length varies.
+	# shellcheck disable=SC2016 # the backticks are Markdown
+	printf '%s ' "This code is MIT-licensed (see [LICENSE]($license)). Release binaries" \
+		'include the third-party code below, whose licences require these notices to' \
+		'travel with the binaries. `scripts/notices.sh` writes this file; do not edit' \
+		'it by hand.' | awk '{
+			line = $1
+			for (i = 2; i <= NF; i++)
+				if (length(line) + 1 + length($i) <= 80) line = line " " $i
+				else { print line; line = $i }
+			print line
+		}'
 	cat <<'EOF'
-# Third-party notices
-
-This code is MIT-licensed (see [LICENSE](LICENSE)). Release binaries statically
-link the Go modules below and embed the npm packages after them, whose licences
-require these notices to travel with the binaries. `make notices` writes this
-file from the modules the binaries link and the packages the frontend bundle
-pulls in; do not edit it by hand.
 
 ## Go standard library (BSD-3-Clause)
 
@@ -210,13 +268,17 @@ EOF
 					block(dir "/" notices[i])
 				}
 		}'
-} >"$tmp/$out"
+	for section; do
+		printf '\n'
+		cat "$section"
+	done
+} >"$tmp/notices.md"
 
 if [ "$check" -eq 1 ]; then
-	diff -u "$out" "$tmp/$out" >&2 || {
+	diff -u "$out" "$tmp/notices.md" >&2 || {
 		echo "$0: $out is stale: run make notices" >&2
 		exit 1
 	}
 else
-	cp "$tmp/$out" "$out"
+	cp "$tmp/notices.md" "$out"
 fi

@@ -42,6 +42,15 @@ on a macOS runner and, only if they all pass, runs `make package` and creates
 the GitHub release with these notes. `make package` builds the same files
 locally, to try a release before tagging.
 
+## File names
+
+Files attached to a release are named `<name>_<version>_<os>_<arch>.<ext>`:
+lowercase, joined by underscores, without the tag's leading `v`. A macOS app
+uses `macos` as its OS; command-line binaries keep Go's `darwin`. Only a
+universal binary leaves out the arch.
+
+## Downstream
+
 Once the release is out, set `version` and `sha256` in `Casks/wklejam.rb` in the
 [homebrew-tap](https://github.com/tallica/homebrew-tap) repo, with the checksum
 from the release's `checksums.txt`; until then `brew upgrade` stays on the

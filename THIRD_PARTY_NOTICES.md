@@ -1,10 +1,8 @@
 # Third-party notices
 
-This code is MIT-licensed (see [LICENSE](LICENSE)). Release binaries statically
-link the Go modules below and embed the npm packages after them, whose licences
-require these notices to travel with the binaries. `make notices` writes this
-file from the modules the binaries link and the packages the frontend bundle
-pulls in; do not edit it by hand.
+This code is MIT-licensed (see [LICENSE](LICENSE)). Release binaries include the
+third-party code below, whose licences require these notices to travel with the
+binaries. `scripts/notices.sh` writes this file; do not edit it by hand.
 
 ## Go standard library (BSD-3-Clause)
 

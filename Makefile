@@ -104,10 +104,10 @@ audit: frontend
 # npm packages they embed, after a licence check; CI runs notices-check, which
 # fails when the file is stale.
 notices: frontend
-	@scripts/notices.sh
+	@scripts/notices.sh --cgo
 
 notices-check: frontend
-	@scripts/notices.sh --check
+	@scripts/notices.sh --check --cgo
 
 release-notes:
 	@test -n "$(TAG)" || { echo "usage: make release-notes TAG=vX.Y.Z" >&2; exit 2; }
