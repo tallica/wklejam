@@ -1,4 +1,4 @@
-.PHONY: check frontend bindings run dev dev-binary build install test race vet lint fmt fmt-check audit notices notices-check release-notes package icons clean
+.PHONY: check ci frontend bindings run dev dev-binary build install test race vet lint fmt fmt-check audit notices notices-check release-notes package icons clean
 
 BINARY   := wklejam
 PKG      := github.com/tallica/wklejam
@@ -27,6 +27,9 @@ GOBUILD  := $(DARWIN) go build -tags production,private_mac_apis -trimpath -ldfl
 
 # The gate before every commit; CI also runs race tests and audit.
 check: vet lint test build
+
+# What CI runs: one invocation, so the phony frontend prerequisite builds once.
+ci: check race fmt-check notices-check audit
 
 # //go:embed needs frontend/dist, so every target that compiles Go needs this.
 frontend: bindings
