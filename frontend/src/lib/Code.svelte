@@ -5,7 +5,7 @@
 </script>
 
 <!-- Tokens are interpolated as text, so Svelte escapes whatever a card holds. -->
-<pre class="code">{#each lines as line, i}{#each line as t}<span style={t.style} class:match={t.match}>{t.text}</span>{/each}{i < lines.length - 1 ? "\n" : ""}{/each}</pre>
+<pre class="code">{#each lines as line, i}{#each line as t}<span style={t.style} class={{ match: t.match }}>{t.text}</span>{/each}{i < lines.length - 1 ? "\n" : ""}{/each}</pre>
 
 <style>
   .code {

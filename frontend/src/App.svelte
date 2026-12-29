@@ -348,7 +348,7 @@
     </p>
   {/if}
   <header class="bar">
-    <label class="search" class:focused>
+    <label class={["search", { focused }]}>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d={searchIcon} /></svg>
       <!-- Out of the tab order, so WebKit doesn't focus it when the window becomes key. -->
       <input
@@ -369,8 +369,7 @@
       {#snippet tab(id: string, name: string, color = "", icon = "")}
         <!-- Clicks never focus a tab, so Enter and Space stay the panel's keys. -->
         <button
-          class="tab"
-          class:on={filter === id}
+          class={["tab", { on: filter === id }]}
           tabindex="-1"
           onmousedown={(e) => e.preventDefault()}
           onclick={() => showTab(id).catch(report)}
@@ -402,7 +401,7 @@
       {emptyMessage(shownQuery, filter)}
     </p>
   {:else}
-    <div class="strip" class:pointer role="listbox" aria-label="Clipboard history" bind:this={strip} onwheel={onWheel}>
+    <div class={["strip", { pointer }]} role="listbox" aria-label="Clipboard history" bind:this={strip} onwheel={onWheel}>
       {#each cards as card, i (card.id)}
         <CardView
           {card}

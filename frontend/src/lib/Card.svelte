@@ -81,17 +81,14 @@
 <!-- The panel's window-wide keys act on the selected card, so no key handler here. -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div
-  class="card"
-  class:selected
-  class:quiet
-  class:openable={cmd && link}
+  class={["card", { selected, quiet, openable: cmd && link }]}
   aria-selected={selected}
   role="option"
   tabindex="-1"
   onclick={(e) => (link && e.metaKey ? onopen() : onselect())}
   ondblclick={(e) => onchoose(!e.shiftKey, e.altKey)}
 >
-  <header class:tinted={card.appColor} style:--app={card.appColor || undefined}>
+  <header class={{ tinted: card.appColor }} style:--app={card.appColor || undefined}>
     {#if card.appIcon && !noAppIcon}<img class="app-icon" src={card.appIcon} alt="" onerror={() => (noAppIcon = true)} />{/if}
     <span class="app"
       >{#if card.title}{#each highlight(card.title, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else if card.kind === "files"}{card.files > 1 ? `${card.files} files` : "File"}{:else}{card.sourceApp || "Unknown app"}{/if}</span
@@ -160,7 +157,7 @@
       >
     </div>
   {:else}
-    <pre class:code style:font-size={code ? undefined : `${textSize(text)}px`}>{#each highlight(text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
+    <pre class={{ code }} style:font-size={code ? undefined : `${textSize(text)}px`}>{#each highlight(text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
   {/if}
   <footer>
     <span class="meta"

@@ -92,7 +92,7 @@
   />
   <ul>
     {#each labels as label, i (label.id)}
-      <li class:highlighted={i === highlighted}>
+      <li class={{ highlighted: i === highlighted }}>
         <span class="check">{assigned.includes(label.id) ? "✓" : ""}</span>
         <span class="dot" style:background={label.color}></span>
         {label.name}
