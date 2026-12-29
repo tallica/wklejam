@@ -2,7 +2,7 @@
 
 This code is MIT-licensed (see [LICENSE](LICENSE)). Release binaries include the
 third-party code below, whose licences require these notices to travel with the
-binaries. `scripts/notices.sh` writes this file; do not edit it by hand.
+binaries. This file is generated; do not edit it by hand.
 
 ## Go standard library (BSD-3-Clause)
 

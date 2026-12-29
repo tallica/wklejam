@@ -1,6 +1,6 @@
 {
   "template": "claude-repo-template",
-  "version": "v1.9.0",
+  "version": "v1.9.2",
   "name": "wklejam",
   "description": "Clipboard manager",
   "author": "Michał Lipski",

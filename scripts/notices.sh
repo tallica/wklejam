@@ -160,7 +160,7 @@ bad=$(awk -F '\t' -v allowed=",$allowed," '
 	# shellcheck disable=SC2016 # the backticks are Markdown
 	printf '%s ' "This code is MIT-licensed (see [LICENSE]($license)). Release binaries" \
 		'include the third-party code below, whose licences require these notices to' \
-		'travel with the binaries. `scripts/notices.sh` writes this file; do not edit' \
+		'travel with the binaries. This file is generated; do not edit' \
 		'it by hand.' | awk '{
 			line = $1
 			for (i = 2; i <= NF; i++)
