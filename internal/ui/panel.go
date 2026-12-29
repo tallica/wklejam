@@ -15,6 +15,8 @@ import (
 const Shortcut = "Cmd+Shift+V"
 
 const (
+	// SettingMenuBarIcon shows or hides the menu bar icon.
+	SettingMenuBarIcon = "menubar.icon"
 	// PanelMenu names the menu OpenMenu opens, as registered with the app.
 	PanelMenu = "panel"
 	// ShowPanelLabel is that menu's item left out while the panel shows it.

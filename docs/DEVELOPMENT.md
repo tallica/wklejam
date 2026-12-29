@@ -139,7 +139,9 @@ Before a release, with `make run`:
     it is up, and closing it leaves wklejam running.
 19. Click the panel's … button, then press `m`: each opens the menu above the
     panel, without Show panel, and the panel stays open; the arrow keys and
-    Enter work in it. The menu bar icon's menu shows the same checkmarks.
+    Enter work in it. Turn off Show menu bar icon: the icon goes, and stays gone
+    after a restart. `open ~/Applications/Wklejam.app` shows the panel. Turn the
+    option on again: the icon is back, and its menu shows the same checkmarks.
 
 ## Go targets
 

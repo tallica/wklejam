@@ -159,7 +159,8 @@ may reach is in [SECURITY.md](../SECURITY.md#exposure).
 
 The menu bar icon and the panel open one native menu, built in `cmd/wklejam`, so
 their checkmarks always agree. The panel leaves Show panel out while its menu is
-open.
+open. With `menubar.icon` off there is no menu bar item, and the panel's menu
+and a second launch are the ways in.
 
 ## Invariants
 

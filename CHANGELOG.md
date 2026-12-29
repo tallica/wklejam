@@ -17,6 +17,8 @@ get an entry.
 
 - The … button or m opens wklejam's menu in the panel, with everything the menu
   bar icon offers.
+- Show menu bar icon, in the menu, hides the icon; opening wklejam again shows
+  the panel.
 - About wklejam, in the menu, shows the version, with a link to the project.
 
 ## [0.3.1] - 2026-12-29

@@ -101,8 +101,8 @@ func TestMigrateTwiceIsNoop(t *testing.T) {
 		t.Errorf("history.limit = %q, %v; want 5", v, err)
 	}
 	var version int
-	if err := s.db.QueryRowContext(t.Context(), "PRAGMA user_version").Scan(&version); err != nil || version != 5 {
-		t.Errorf("user_version = %d, %v; want 5", version, err)
+	if err := s.db.QueryRowContext(t.Context(), "PRAGMA user_version").Scan(&version); err != nil || version != 6 {
+		t.Errorf("user_version = %d, %v; want 6", version, err)
 	}
 }
 
@@ -284,7 +284,9 @@ func TestOpenRefusesNewerSchema(t *testing.T) {
 
 func TestSettings(t *testing.T) {
 	s, _ := openTest(t, t.TempDir())
-	for key, want := range map[string]string{"history.limit": "1000", "history.paused": "false", "links.siteIcons": "false"} {
+	for key, want := range map[string]string{
+		"history.limit": "1000", "history.paused": "false", "links.siteIcons": "false", "menubar.icon": "true",
+	} {
 		if got, err := s.Setting(t.Context(), key); err != nil || got != want {
 			t.Errorf("Setting(%q) = %q, %v; want %q", key, got, err, want)
 		}

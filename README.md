@@ -107,6 +107,8 @@ The menu bar icon and the panel's … button, or `m`, open the same menu:
 - **Show site icons** is off until turned on; then a card holding a web address
   shows that site's icon, fetched from the site, the only thing wklejam sends
   over the network.
+- **Show menu bar icon** hides the icon when turned off. The menu stays in the
+  panel, and opening wklejam again, from Finder or Spotlight, shows the panel.
 - **Allow pasting…** offers the Accessibility permission pasting needs.
 - **About wklejam** shows the version and a link to the project.
 - **Quit** stops wklejam, and nothing is recorded until it is opened again.

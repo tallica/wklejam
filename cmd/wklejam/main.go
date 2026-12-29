@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/tallica/wklejam/frontend"
 	"github.com/tallica/wklejam/internal/fileicon"
@@ -72,7 +73,7 @@ func run() error {
 	}
 	apps := ui.NewAppColors(fileicon.AppPNG, log)
 	sites := ui.NewFavicons(ui.FetchFavicon(ui.PublicClient()), func(ctx context.Context) bool {
-		return siteIcons(ctx, db, log)
+		return enabled(ctx, db, ui.SettingSiteIcons, false, log)
 	}, log)
 	app := application.New(application.Options{
 		Name:        appName,
@@ -123,6 +124,15 @@ func run() error {
 	)
 	app.RegisterService(application.NewService(ui.NewLabels(db)))
 	addMenu(app, panel, paster, watcher, db, log)
+	// Opening wklejam again shows the panel, the way back when the icon is hidden
+	// and the shortcut forgotten. Cancelled, or Wails shows the window itself.
+	app.Event.RegisterApplicationEventHook(
+		events.Mac.ApplicationShouldHandleReopen,
+		func(e *application.ApplicationEvent) {
+			e.Cancel()
+			panel.Show()
+		},
+	)
 	return errors.Join(app.Run(), closeStore())
 }
 

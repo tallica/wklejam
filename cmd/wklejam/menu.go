@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -34,6 +35,10 @@ func addMenu(
 		log.Error("read the pause setting", "err", err)
 	}
 	menu := app.Menu.New()
+	icon := &menuBarIcon{app: app, menu: menu}
+	save := func(key string, on bool) error {
+		return db.SetSetting(app.Context(), key, strconv.FormatBool(on))
+	}
 	addOption := func(label string, on bool, set func(on bool) error) {
 		menu.AddCheckbox(label, on).OnClick(func(c *application.Context) {
 			if err := set(c.IsChecked()); err != nil {
@@ -47,8 +52,16 @@ func addMenu(
 	addOption("Pause recording", paused, func(on bool) error {
 		return watcher.SetPaused(app.Context(), on)
 	})
-	addOption("Show site icons", siteIcons(app.Context(), db, log), func(on bool) error {
-		return db.SetSetting(app.Context(), ui.SettingSiteIcons, strconv.FormatBool(on))
+	addOption("Show site icons", enabled(app.Context(), db, ui.SettingSiteIcons, false, log), func(on bool) error {
+		return save(ui.SettingSiteIcons, on)
+	})
+	showIcon := enabled(app.Context(), db, ui.SettingMenuBarIcon, true, log)
+	addOption("Show menu bar icon", showIcon, func(on bool) error {
+		if err := save(ui.SettingMenuBarIcon, on); err != nil {
+			return err
+		}
+		icon.show(on)
+		return nil
 	})
 	menu.Add("Allow pasting…").OnClick(func(*application.Context) { paster.Prompt() })
 	menu.AddSeparator()
@@ -56,7 +69,29 @@ func addMenu(
 	menu.Add("Quit").OnClick(func(*application.Context) { app.Quit() })
 
 	app.ContextMenu.Add(ui.PanelMenu, &application.ContextMenu{Menu: menu})
-	app.SystemTray.New().SetTemplateIcon(menubarIcon).SetMenu(menu)
+	icon.show(showIcon)
+}
+
+// menuBarIcon is the menu bar item. It is removed rather than hidden, as macOS
+// remembers a hidden one across launches, apart from the setting.
+type menuBarIcon struct {
+	app  *application.App
+	menu *application.Menu
+
+	mu   sync.Mutex
+	tray *application.SystemTray // nil while not shown
+}
+
+func (i *menuBarIcon) show(on bool) {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	switch {
+	case on && i.tray == nil:
+		i.tray = i.app.SystemTray.New().SetTemplateIcon(menubarIcon).SetMenu(i.menu)
+	case !on && i.tray != nil:
+		i.tray.Destroy()
+		i.tray = nil
+	}
 }
 
 func showAbout() {
@@ -69,11 +104,12 @@ func showAbout() {
 	})
 }
 
-// siteIcons reports whether link cards may fetch site icons; off when unknown.
-func siteIcons(ctx context.Context, db *store.Store, log *slog.Logger) bool {
-	v, err := db.Setting(ctx, ui.SettingSiteIcons)
+// enabled reads an on-or-off setting, or returns fallback when it cannot be read.
+func enabled(ctx context.Context, db *store.Store, key string, fallback bool, log *slog.Logger) bool {
+	v, err := db.Setting(ctx, key)
 	if err != nil {
-		log.Error("read the site icons setting", "err", err)
+		log.Error("read a setting", "key", key, "err", err)
+		return fallback
 	}
 	return v == "true"
 }
