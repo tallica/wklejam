@@ -12,7 +12,7 @@ The app is macOS-only, so development is too:
   (`xcode-select --install`) for the cgo compile of AppKit and WebKit.
 - Go at the version in `go.mod`, and golangci-lint.
 - Node.js 22.12 or later 22.x, 24.x, or 26 and later (the range vitest supports;
-  CI uses 24), with npm, for the frontend and for `npx`, which runs Prettier.
+  CI uses 26), with npm, for the frontend and for `npx`, which runs Prettier.
 - `git` and `make`.
 
 The Wails CLI needs no install: it is a `tool` in `go.mod`, so the make targets
