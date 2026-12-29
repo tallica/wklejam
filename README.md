@@ -43,7 +43,7 @@ copies it and the panel says so. If pasting stops working after an update, see
    the download's quarantine flag once:
 
    ```sh
-   xattr -dr com.apple.quarantine /Applications/Wklejam.app
+   /usr/bin/xattr -dr com.apple.quarantine /Applications/Wklejam.app
    ```
 
    Or try to open it, then choose Open Anyway in System Settings > Privacy &
