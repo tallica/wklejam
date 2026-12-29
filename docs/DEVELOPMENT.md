@@ -142,6 +142,11 @@ Before a release, with `make run`:
     Enter work in it. Turn off Show menu bar icon: the icon goes, and stays gone
     after a restart. `open ~/Applications/Wklejam.app` shows the panel. Turn the
     option on again: the icon is back, and its menu shows the same checkmarks.
+20. With the app from `make install`, turn on Start at login: Wklejam is listed
+    under Login Items in System Settings, and after logging out and in it runs
+    without showing the panel. Turn the option off: it is no longer listed. Turn
+    it on, turn it off in System Settings and restart wklejam: the option is
+    off, and choosing it either turns it on or opens Login Items.
 
 ## Go targets
 

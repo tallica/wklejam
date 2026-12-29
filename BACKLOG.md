@@ -15,8 +15,8 @@ not work. An idea that needs more than a paragraph gets its own file in
 - [ ] **iCloud sync** — history and snippets on every Mac; needs signing and
       CloudKit, and the schema already carries the ids and tombstones it needs
       ([architecture](docs/ARCHITECTURE.md))
-- [ ] **Settings window** — change `history.limit`, the shortcut and launch at
-      login without `sqlite3`
+- [ ] **Settings window** — change `history.limit` and the shortcut without
+      `sqlite3`
 - [ ] **Configurable global shortcut** — the hot key wins over apps that bind
       Cmd+Shift+V themselves, so a browser's paste without formatting is out of
       reach while wklejam runs (to verify)

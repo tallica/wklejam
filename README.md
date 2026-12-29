@@ -136,6 +136,8 @@ The menu bar icon and the panel's … button, or `m`, open the same menu:
   over the network.
 - **Show menu bar icon** hides the icon when turned off. The menu stays in the
   panel, and opening wklejam again, from Finder or Spotlight, shows the panel.
+- **Start at login** opens wklejam when you log in. It is off until turned on;
+  if macOS does not allow it, Login Items in System Settings opens.
 - **Allow pasting…** offers the Accessibility permission pasting needs.
 - **About wklejam** shows the version and a link to the project.
 - **Quit** stops wklejam, and nothing is recorded until it is opened again.

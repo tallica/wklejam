@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -20,6 +21,8 @@ import (
 
 //go:embed menubar.png
 var menubarIcon []byte
+
+const loginItemsSettings = "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"
 
 // addMenu makes the one menu that the menu bar icon and the panel both open.
 func addMenu(
@@ -63,6 +66,11 @@ func addMenu(
 		icon.show(on)
 		return nil
 	})
+	atLogin, err := app.Autostart.IsEnabled()
+	if err != nil {
+		log.Error("read the login item", "err", err)
+	}
+	addOption("Start at login", atLogin, func(on bool) error { return startAtLogin(app, on) })
 	menu.Add("Allow pasting…").OnClick(func(*application.Context) { paster.Prompt() })
 	menu.AddSeparator()
 	menu.Add("About " + appName).OnClick(func(*application.Context) { application.InvokeSync(showAbout) })
@@ -92,6 +100,27 @@ func (i *menuBarIcon) show(on bool) {
 		i.tray.Destroy()
 		i.tray = nil
 	}
+}
+
+// startAtLogin adds or removes the login item. When macOS does not allow it, as
+// after it was turned off in System Settings, it opens the settings that do.
+func startAtLogin(app *application.App, on bool) error {
+	if !on {
+		return app.Autostart.Disable()
+	}
+	enableErr := app.Autostart.Enable()
+	// Enable fails on an item already allowed in System Settings, and can
+	// succeed on one still waiting to be, so the status decides.
+	enabled, err := app.Autostart.IsEnabled()
+	if enabled {
+		return nil
+	}
+	return errors.Join(
+		errors.New("the login item is not enabled"),
+		enableErr,
+		err,
+		app.Browser.OpenURL(loginItemsSettings),
+	)
 }
 
 func showAbout() {

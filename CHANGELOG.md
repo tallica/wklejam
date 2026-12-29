@@ -13,6 +13,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- Start at login, in the menu, opens wklejam when you log in to your Mac; it is
+  off until turned on.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added

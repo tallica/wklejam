@@ -158,6 +158,11 @@ their checkmarks always agree. The panel leaves Show panel out while its menu is
 open. With `menubar.icon` off there is no menu bar item, and the panel's menu
 and a second launch are the ways in.
 
+Start at login is not in the settings table: macOS keeps the login item, which
+can also be turned off in System Settings, so its state is read from macOS when
+wklejam starts. That the item starts the app at login, and still does after an
+update of the ad-hoc signed app, is to verify.
+
 ## Invariants
 
 - **One data directory.** The database `wklejam.db` and the `images/` folder of
