@@ -79,3 +79,18 @@ func TestNoticeLastsTheFirstOpeningOnly(t *testing.T) {
 		t.Errorf("Notice on the second opening = %q, want empty", got)
 	}
 }
+
+func TestOnlyTheLatestShowIsCurrent(t *testing.T) {
+	p := &Panel{}
+	first := p.shown()
+	if !p.current(first) {
+		t.Error("the only show is not current")
+	}
+	second := p.shown()
+	if p.current(first) {
+		t.Error("an earlier show is still current")
+	}
+	if !p.current(second) {
+		t.Error("the latest show is not current")
+	}
+}

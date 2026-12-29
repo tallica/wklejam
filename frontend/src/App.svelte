@@ -265,7 +265,7 @@
   });
 
   // fresh puts the view in the state an open starts from.
-  function fresh(): void {
+  async function fresh(): Promise<void> {
     cmd = false; // the Cmd+click that opened a link hid the panel before keyup
     pointer = false;
     picking = "";
@@ -273,25 +273,38 @@
     editing = null;
     resetSearch();
     startup = "";
-    load(!manual)
-      .then(tick)
-      .then(() => strip?.children[selected]?.scrollIntoView({ inline: "nearest" }))
-      .catch(report);
+    await load(!manual);
+    await tick();
+    strip?.children[selected]?.scrollIntoView({ inline: "nearest" });
+  }
+
+  // painted resolves once the view, with the images in sight, is on screen.
+  async function painted(): Promise<void> {
+    const inSight = [...(strip?.querySelectorAll("img") ?? [])].filter((img) => {
+      const { left, right } = img.getBoundingClientRect();
+      return right > 0 && left < innerWidth;
+    });
+    await Promise.allSettled(inSight.map((img) => img.decode()));
+    // The second frame starts only after the first has been painted.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   }
 
   onMount(() => {
     load().catch(report);
     checkPaste().catch(report);
     takeNotice().catch(report);
-    const offShown = Events.On("panel:shown", () => {
+    const offShown = Events.On("panel:shown", (e) => {
       open = true;
-      checkPaste().catch(report);
-      takeNotice().catch(report);
-      fresh(); // already done on hide; this catches a copy that raced the open
+      // fresh is already done on hide; here it catches a copy that raced the open.
+      Promise.all([fresh(), checkPaste(), takeNotice()])
+        .catch(report)
+        .then(painted)
+        .then(() => Panel.Painted(e.data))
+        .catch(report);
     });
     const offHidden = Events.On("panel:hidden", () => {
       open = false;
-      fresh();
+      fresh().catch(report);
     });
     // While hidden the view tracks what the next open shows, so it opens without a jump.
     const offChanged = Events.On("history:changed", () => {

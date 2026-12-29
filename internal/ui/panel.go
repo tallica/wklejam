@@ -2,11 +2,13 @@ package ui
 
 import (
 	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/tallica/wklejam/internal/cursor"
+	"github.com/tallica/wklejam/internal/opacity"
 )
 
 // Shortcut opens and closes the panel from any app.
@@ -17,6 +19,9 @@ const (
 	tallHeight  = 480 // while the snippet form is open
 	panelRadius = 14
 )
+
+// revealAfter is the longest an open waits for the frontend to paint.
+const revealAfter = 250 * time.Millisecond
 
 // Panel is the window of cards along the bottom of the screen. It is a
 // non-activating panel, so the app in front stays in front while it shows.
@@ -74,18 +79,37 @@ func (p *Panel) Toggle() {
 
 // Show remembers the app in front to paste into, places the panel on the
 // screen under the pointer, gives it the keyboard and tells the frontend to
-// start afresh.
+// start afresh. The panel stays transparent until Painted or revealAfter.
 func (p *Panel) Show() {
-	p.shown()
+	show := p.shown()
+	application.InvokeSync(func() { opacity.Set(p.win.NativeWindow(), 0) })
 	p.front.Remember()
 	x, y := cursor.Location()
 	if s := p.app.Screen.ScreenNearestDipPoint(application.Point{X: x, Y: y}); s != nil {
 		p.setWork(s.WorkArea)
 		p.place(bounds(s.WorkArea, panelHeight))
 	}
-	p.app.Event.Emit("panel:shown")
+	p.app.Event.Emit("panel:shown", show)
 	p.win.Show()
 	p.win.Focus()
+	time.AfterFunc(revealAfter, func() { p.Painted(show) })
+}
+
+// Painted reveals the panel once the frontend has painted the view for the
+// given show, the number panel:shown carried; a late call for an earlier one
+// does nothing.
+func (p *Panel) Painted(show int) {
+	application.InvokeSync(func() {
+		if p.current(show) {
+			opacity.Set(p.win.NativeWindow(), 1)
+		}
+	})
+}
+
+func (p *Panel) current(show int) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return show == p.shows
 }
 
 // Hide hides the panel, and panel:hidden lets the frontend reset its view
@@ -140,10 +164,12 @@ func (p *Panel) Notice() string {
 	return p.notice
 }
 
-func (p *Panel) shown() {
+// shown counts an open and returns its number.
+func (p *Panel) shown() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.shows++
+	return p.shows
 }
 
 // bounds is the panel's frame in a screen's work area: its full width, height

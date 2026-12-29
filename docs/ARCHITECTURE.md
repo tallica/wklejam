@@ -16,6 +16,7 @@ by itself. Setup and commands are in [DEVELOPMENT.md](DEVELOPMENT.md).
 | `internal/pasteboard` | The macOS general pasteboard: change count, types, text, RTF, HTML, PNG, the app in front           | AppKit (cgo, darwin only)                                 |
 | `internal/fileicon`   | The Finder icon of a file or an app, as PNG, for the cards                                          | AppKit (cgo, darwin only)                                 |
 | `internal/cursor`     | Where the mouse pointer is, to pick the screen the panel opens on                                   | AppKit (cgo, darwin only)                                 |
+| `internal/opacity`    | How opaque a window is, to keep the panel unseen until it has painted                               | AppKit (cgo, darwin only)                                 |
 | `internal/paste`      | The app in front when the panel opens; bringing it back and posting Cmd+V into it                   | AppKit, Accessibility (cgo, darwin only)                  |
 | `internal/keystore`   | The database key in the login Keychain; a refused prompt never reads as a missing key               | Security (cgo, darwin only)                               |
 | `internal/ui`         | The panel window and the services its frontend calls; serves image files to the cards               | Wails, `internal/store`                                   |
@@ -109,9 +110,12 @@ needs no Accessibility permission.
    area's height, and it returns to 280 pt when the form closes. The frontend
    has already set up the view the panel opens on, at the last hide and on each
    copy since (`panel:hidden`, `history:changed`), so the panel shows without a
-   jump; `panel:shown` only reloads it again. A selection the user moved stays
-   on its card; otherwise, or after Esc took it back to the first card or a card
-   was chosen, the first card is selected.
+   jump; `panel:shown` only reloads it again. WebKit paints nothing while the
+   window is hidden, so the panel opens fully transparent, still showing its
+   last picture, and turns opaque when the frontend reports the new one painted
+   (`Panel.Painted`), or after 250 ms. A selection the user moved stays on its
+   card; otherwise, or after Esc took it back to the first card or a card was
+   chosen, the first card is selected.
 2. **Choose.** `Items.Choose` writes the item to the pasteboard through
    `Watcher.OwnWrite` (a `files` item as file URLs, as Finder's copy does;
    formatted text with the RTF and HTML read from the store for it, unless the

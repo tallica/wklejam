@@ -13,6 +13,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Fixed
+
+- The panel opens with its current cards, instead of briefly showing how it
+  looked before and redrawing.
+
 ## [0.3.0] - 2026-12-06
 
 ### Added
