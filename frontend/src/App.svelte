@@ -13,7 +13,7 @@
   import SnippetForm from "./lib/SnippetForm.svelte";
   import EditForm from "./lib/EditForm.svelte";
   import { webURL } from "./lib/card";
-  import { bookmarkIcon, pinIcon, plusIcon, searchIcon, stackIcon } from "./lib/icons";
+  import { bookmarkIcon, menuIcon, pinIcon, plusIcon, searchIcon, stackIcon } from "./lib/icons";
   import { keyAction, reselect } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
   import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
@@ -27,6 +27,7 @@
   let open = false;
   let now = $state(Date.now());
   let strip: HTMLElement | undefined = $state();
+  let menuButton: HTMLElement | undefined = $state();
   let pasteAllowed = $state(true);
   let notice = $state("");
   let startup = $state(""); // apart from notice, which lasts until the next choose
@@ -137,6 +138,12 @@
     form = { id: "", text: "", title: "", language: "" };
   }
 
+  async function openMenu(): Promise<void> {
+    if (!menuButton) return;
+    const { left, bottom } = menuButton.getBoundingClientRect();
+    await Panel.OpenMenu(Math.round(left), Math.round(bottom) + 4);
+  }
+
   // A new snippet is shown where it lives, so the search that could hide it is cleared.
   async function saveSnippet(text: string, title: string, language: string): Promise<void> {
     if (!form) return;
@@ -229,6 +236,9 @@
       }
       case "new-snippet":
         newSnippet();
+        break;
+      case "menu":
+        await openMenu();
         break;
       case "label-tab":
         filter = cycle(
@@ -344,7 +354,7 @@
   {/if}
   {#if !pasteAllowed}
     <p class="hint">
-      Enter copies only. To paste, choose Allow pasting… in the menu bar item and turn on wklejam.
+      Enter copies only. To paste, choose Allow pasting… in the menu (m) and turn on wklejam.
     </p>
   {/if}
   <header class="bar">
@@ -395,6 +405,17 @@
         <svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d={plusIcon} /></svg>
       </button>
     </nav>
+    <button
+      class="tab menu"
+      tabindex="-1"
+      aria-label="Menu"
+      aria-haspopup="menu"
+      bind:this={menuButton}
+      onmousedown={(e) => e.preventDefault()}
+      onclick={() => openMenu().catch(report)}
+    >
+      <svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d={menuIcon} /></svg>
+    </button>
   </header>
   {#if cards.length === 0}
     <p class="empty">
@@ -621,6 +642,9 @@
     stroke-width: 1.3;
     stroke-linejoin: round;
     stroke-linecap: round;
+  }
+  .menu .tab-icon {
+    stroke-width: 2.4;
   }
   /* Parts the built-in tabs from the user's labels. */
   .sep {

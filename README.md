@@ -9,7 +9,7 @@ Early development; expect breaking changes.
 ## Requirements
 
 macOS 13 Ventura or later. Pasting a chosen card needs Accessibility permission:
-choose Allow pasting… in the menu bar item and turn wklejam on in System
+choose Allow pasting… in the [menu](#menu) and turn wklejam on in System
 Settings > Privacy & Security > Accessibility. Without it, choosing a card
 copies it and the panel says so. If pasting stops working after an update, see
 [docs/runbooks/paste-does-nothing.md](docs/runbooks/paste-does-nothing.md).
@@ -24,11 +24,8 @@ make install
 open ~/Applications/Wklejam.app
 ```
 
-wklejam runs in the background with no Dock icon; its menu bar item has Show
-panel, Pause recording, Show site icons, Allow pasting…, About wklejam and Quit.
-Show site icons is off until turned on; then a card holding a web address shows
-that site's icon, fetched from the site, the only thing wklejam sends over the
-network.
+wklejam runs in the background with no Dock icon; its [menu](#menu) opens from
+the menu bar icon and from the panel.
 
 The history is encrypted with a key wklejam keeps in the login Keychain
 ([SECURITY.md](SECURITY.md#exposure)). When macOS asks whether wklejam may use
@@ -60,6 +57,7 @@ card pastes it into the app you were in.
 | `s`                         | Save the selected card as a snippet, or edit a snippet                |
 | `e`                         | Edit the selected card's text; on a snippet, like `s`                 |
 | `n`                         | New snippet                                                           |
+| `m`                         | Open the [menu](#menu)                                                |
 | `o`                         | Open the selected card in the browser if it is a URL                  |
 | Tab                         | Next tab (All, Pinned, Snippets, then each label); Shift+Tab back     |
 | `]` / `[`                   | Next / previous tab, like Tab and Shift+Tab                           |
@@ -100,6 +98,18 @@ text as a new card from the same app on the All tab and leaves the original as
 it was. Esc cancels. As in the snippet form, edited text pastes plain, and
 replacing with a text another card holds is refused. On a snippet, `e` opens the
 snippet form.
+
+### Menu
+
+The menu bar icon and the panel's … button, or `m`, open the same menu:
+
+- **Pause recording** stops keeping what is copied until it is turned off.
+- **Show site icons** is off until turned on; then a card holding a web address
+  shows that site's icon, fetched from the site, the only thing wklejam sends
+  over the network.
+- **Allow pasting…** offers the Accessibility permission pasting needs.
+- **About wklejam** shows the version and a link to the project.
+- **Quit** stops wklejam, and nothing is recorded until it is opened again.
 
 ## Documentation
 

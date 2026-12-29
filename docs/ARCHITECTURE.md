@@ -155,6 +155,12 @@ one no longer installed gets neither. A link card's site icon comes from
 the app runs and only while the `links.siteIcons` setting is on; what the fetch
 may reach is in [SECURITY.md](../SECURITY.md#exposure).
 
+### Menu
+
+The menu bar icon and the panel open one native menu, built in `cmd/wklejam`, so
+their checkmarks always agree. The panel leaves Show panel out while its menu is
+open.
+
 ## Invariants
 
 - **One data directory.** The database `wklejam.db` and the `images/` folder of

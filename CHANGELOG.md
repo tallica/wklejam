@@ -15,8 +15,9 @@ get an entry.
 
 ### Added
 
-- About wklejam in the menu bar item shows the version, with a link to the
-  project.
+- The … button or m opens wklejam's menu in the panel, with everything the menu
+  bar icon offers.
+- About wklejam, in the menu, shows the version, with a link to the project.
 
 ## [0.3.1] - 2026-12-29
 

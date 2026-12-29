@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"errors"
 	"flag"
 	"fmt"
@@ -11,15 +10,12 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/tallica/wklejam/frontend"
-	"github.com/tallica/wklejam/internal/about"
 	"github.com/tallica/wklejam/internal/fileicon"
 	"github.com/tallica/wklejam/internal/history"
 	"github.com/tallica/wklejam/internal/keystore"
@@ -29,9 +25,6 @@ import (
 	"github.com/tallica/wklejam/internal/ui"
 	"github.com/tallica/wklejam/internal/version"
 )
-
-//go:embed menubar.png
-var menubarIcon []byte
 
 const (
 	appName     = "wklejam"
@@ -129,7 +122,7 @@ func run() error {
 		),
 	)
 	app.RegisterService(application.NewService(ui.NewLabels(db)))
-	addTray(app, panel, paster, watcher, db, log)
+	addMenu(app, panel, paster, watcher, db, log)
 	return errors.Join(app.Run(), closeStore())
 }
 
@@ -140,56 +133,4 @@ func openStore(ctx context.Context, dir string) (db *store.Store, setAside bool,
 		return nil, false, err
 	}
 	return store.Start(ctx, dir, p)
-}
-
-func addTray(
-	app *application.App,
-	panel *ui.Panel,
-	paster *paste.Paster,
-	watcher *history.Watcher,
-	db *store.Store,
-	log *slog.Logger,
-) {
-	paused, err := watcher.Paused(app.Context())
-	if err != nil {
-		log.Error("read the pause setting", "err", err)
-	}
-	menu := app.Menu.New()
-	menu.Add("Show panel").OnClick(func(*application.Context) { panel.Show() })
-	menu.AddCheckbox("Pause recording", paused).OnClick(func(c *application.Context) {
-		if err := watcher.SetPaused(app.Context(), c.IsChecked()); err != nil {
-			log.Error("save the pause setting", "err", err)
-			c.ClickedMenuItem().SetChecked(!c.IsChecked())
-		}
-	})
-	menu.AddCheckbox("Show site icons", siteIcons(app.Context(), db, log)).OnClick(func(c *application.Context) {
-		if err := db.SetSetting(app.Context(), ui.SettingSiteIcons, strconv.FormatBool(c.IsChecked())); err != nil {
-			log.Error("save the site icons setting", "err", err)
-			c.ClickedMenuItem().SetChecked(!c.IsChecked())
-		}
-	})
-	menu.Add("Allow pasting…").OnClick(func(*application.Context) { paster.Prompt() })
-	menu.AddSeparator()
-	menu.Add("About " + appName).OnClick(func(*application.Context) { application.InvokeSync(showAbout) })
-	menu.Add("Quit").OnClick(func(*application.Context) { app.Quit() })
-	app.SystemTray.New().SetTemplateIcon(menubarIcon).SetMenu(menu)
-}
-
-func showAbout() {
-	about.Show(about.Info{
-		Name:        appName,
-		Version:     strings.TrimPrefix(version.Version, "v"),
-		Build:       version.ShortCommit(),
-		Description: description,
-		URL:         homepage,
-	})
-}
-
-// siteIcons reports whether link cards may fetch site icons; off when unknown.
-func siteIcons(ctx context.Context, db *store.Store, log *slog.Logger) bool {
-	v, err := db.Setting(ctx, ui.SettingSiteIcons)
-	if err != nil {
-		log.Error("read the site icons setting", "err", err)
-	}
-	return v == "true"
 }

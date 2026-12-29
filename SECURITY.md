@@ -41,12 +41,12 @@ Machine snapshots and backups keep their copies.
 Items that password managers mark as concealed or transient are not recorded
 (the [capture policy](docs/ARCHITECTURE.md#capture)). An app that copies a
 secret without those marks is recorded like any other; use "Pause recording" in
-the menu bar item before copying one.
+the [menu](README.md#menu) before copying one.
 
 wklejam sends nothing over the network unless Show site icons is turned on in
-the menu bar item; it is off by default. With it on, a link card shown in the
-panel fetches `https://<host>/favicon.ico` for its site, so that site, and the
-DNS resolver on the way, learns that a link to it is in the history. The request
+the menu; it is off by default. With it on, a link card shown in the panel
+fetches `https://<host>/favicon.ico` for its site, so that site, and the DNS
+resolver on the way, learns that a link to it is in the history. The request
 carries no cookies, path or query, goes only to public addresses (checked after
 DNS, so a name cannot point it at the local network or the Mac itself), skips
 any system proxy, and is made once per site while the app runs.

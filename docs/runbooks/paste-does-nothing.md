@@ -4,7 +4,7 @@
 
 Enter on a card hides the panel and puts the card on the clipboard, but nothing
 is pasted into the app in front. The panel shows "Enter copies only. To paste,
-choose Allow pasting… in the menu bar item and turn on wklejam."
+choose Allow pasting… in the menu (m) and turn on wklejam."
 
 ## Cause
 
@@ -24,8 +24,8 @@ grant rather than wklejam's (to verify).
 1. Quit wklejam.
 2. Open System Settings > Privacy & Security > Accessibility, select wklejam and
    remove it with the minus button.
-3. Open wklejam again, choose Allow pasting… in its menu bar item, and turn
-   wklejam on in the list that opens.
+3. Open wklejam again, choose Allow pasting… in its menu, and turn wklejam on in
+   the list that opens.
 
 For `make run`, grant the terminal app instead, or run the bundle with
 `open bin/Wklejam.app`.

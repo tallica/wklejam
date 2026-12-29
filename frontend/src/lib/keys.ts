@@ -19,6 +19,7 @@ export type Action =
   | { kind: "snippet"; index: number }
   | { kind: "edit"; index: number }
   | { kind: "new-snippet" }
+  | { kind: "menu" }
   | { kind: "open"; index: number }
   | { kind: "label-tab"; step: 1 | -1 }
   | { kind: "delete"; index: number }
@@ -88,6 +89,15 @@ export function keyAction(
     !k.altKey
   ) {
     return { kind: "new-snippet" };
+  }
+  if (
+    k.key === "m" &&
+    !search.focused &&
+    !k.metaKey &&
+    !k.ctrlKey &&
+    !k.altKey
+  ) {
+    return { kind: "menu" };
   }
   if (search.focused && (k.key === "ArrowDown" || k.key === "ArrowUp")) {
     return { kind: "leave-search" };

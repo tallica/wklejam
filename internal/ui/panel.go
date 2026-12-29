@@ -15,6 +15,13 @@ import (
 const Shortcut = "Cmd+Shift+V"
 
 const (
+	// PanelMenu names the menu OpenMenu opens, as registered with the app.
+	PanelMenu = "panel"
+	// ShowPanelLabel is that menu's item left out while the panel shows it.
+	ShowPanelLabel = "Show panel"
+)
+
+const (
 	panelHeight = 280
 	tallHeight  = 480 // while the snippet form is open
 	panelRadius = 14
@@ -135,6 +142,20 @@ func (p *Panel) SetTall(tall bool) {
 		h = tallHeight
 	}
 	p.place(bounds(work, h))
+}
+
+// OpenMenu opens the app's menu over the panel with its top left corner at x, y
+// in the page, and returns once it closes.
+func (p *Panel) OpenMenu(x, y int) {
+	menu, ok := p.app.ContextMenu.Get(PanelMenu)
+	if !ok {
+		return
+	}
+	if item := menu.FindByLabel(ShowPanelLabel); item != nil {
+		item.SetHidden(true)
+		defer item.SetHidden(false)
+	}
+	p.win.OpenContextMenu(&application.ContextMenuData{Id: PanelMenu, X: x, Y: y})
 }
 
 func (p *Panel) setWork(work application.Rect) {

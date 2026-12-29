@@ -79,8 +79,8 @@ Before a release, with `make run`:
    formatting.
 8. Remove the grant from the Accessibility list and press Cmd+Shift+V: the panel
    says Enter copies only, and Enter copies without pasting. Allow pasting… in
-   the menu bar item offers the grant; once it is on, the next Cmd+Shift+V shows
-   no hint and Enter pastes.
+   the menu offers the grant; once it is on, the next Cmd+Shift+V shows no hint
+   and Enter pastes.
 9. Press `/` and type the start of a word from a card: only matching cards
    remain, with the match marked, and the field takes the keys (`p` types a
    letter). Left and Right still move, Enter pastes the selected result, Down
@@ -133,10 +133,13 @@ Before a release, with `make run`:
     aside as [runbooks/history-set-aside.md](runbooks/history-set-aside.md)
     describes, the panel shows its notice the first time it opens and not after,
     and new copies are recorded.
-18. Choose About wklejam in the menu bar item: the About panel opens in front of
-    the current app with the icon, the version and commit, the copyright and a
-    link that opens the project page. Cmd+Shift+V still opens the history panel
-    while it is up, and closing it leaves wklejam running.
+18. Choose About wklejam in the menu: the About panel opens in front of the
+    current app with the icon, the version and commit, the copyright and a link
+    that opens the project page. Cmd+Shift+V still opens the history panel while
+    it is up, and closing it leaves wklejam running.
+19. Click the panel's … button, then press `m`: each opens the menu above the
+    panel, without Show panel, and the panel stays open; the arrow keys and
+    Enter work in it. The menu bar icon's menu shows the same checkmarks.
 
 ## Go targets
 
