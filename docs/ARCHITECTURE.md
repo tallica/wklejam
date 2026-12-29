@@ -20,6 +20,7 @@ by itself. Setup and commands are in [DEVELOPMENT.md](DEVELOPMENT.md).
 | `internal/paste`      | The app in front when the panel opens; bringing it back and posting Cmd+V into it                   | AppKit, Accessibility (cgo, darwin only)                  |
 | `internal/keystore`   | The database key in the login Keychain; a refused prompt never reads as a missing key               | Security (cgo, darwin only)                               |
 | `internal/ui`         | The panel window and the services its frontend calls; serves image files to the cards               | Wails, `internal/store`                                   |
+| `internal/about`      | The standard About panel: version, description and project link                                     | AppKit (cgo, darwin only)                                 |
 | `internal/version`    | The version, commit and build date, set at link time                                                |                                                           |
 
 ## Key flows

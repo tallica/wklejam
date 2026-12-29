@@ -132,8 +132,8 @@ Releases follow [docs/RELEASING.md](docs/RELEASING.md).
 
 - Standard library first; a new dependency needs a reason, a licence on the list
   in `scripts/notices.sh` and a `make notices` run in the same commit.
-- cgo only in darwin-tagged packages (`internal/pasteboard`, `internal/paste`,
-  `internal/cursor`, `internal/opacity`, `internal/keystore`,
+- cgo only in darwin-tagged packages (`internal/about`, `internal/pasteboard`,
+  `internal/paste`, `internal/cursor`, `internal/opacity`, `internal/keystore`,
   `internal/fileicon`) and through Wails; logic packages stay pure Go so they
   test anywhere. The app is macOS-only.
 - `context.Context` is the first parameter of anything that does I/O or can

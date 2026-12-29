@@ -12,12 +12,14 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/tallica/wklejam/frontend"
+	"github.com/tallica/wklejam/internal/about"
 	"github.com/tallica/wklejam/internal/fileicon"
 	"github.com/tallica/wklejam/internal/history"
 	"github.com/tallica/wklejam/internal/keystore"
@@ -30,6 +32,12 @@ import (
 
 //go:embed menubar.png
 var menubarIcon []byte
+
+const (
+	appName     = "wklejam"
+	description = "Clipboard manager"
+	homepage    = "https://github.com/tallica/wklejam"
+)
 
 // tombstoneAge is how long deletes are kept before the startup purge.
 const tombstoneAge = 30 * 24 * time.Hour
@@ -74,8 +82,8 @@ func run() error {
 		return siteIcons(ctx, db, log)
 	}, log)
 	app := application.New(application.Options{
-		Name:        "wklejam",
-		Description: "Clipboard manager",
+		Name:        appName,
+		Description: description,
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 			Middleware: func(next http.Handler) http.Handler {
@@ -162,8 +170,19 @@ func addTray(
 	})
 	menu.Add("Allow pasting…").OnClick(func(*application.Context) { paster.Prompt() })
 	menu.AddSeparator()
+	menu.Add("About " + appName).OnClick(func(*application.Context) { application.InvokeSync(showAbout) })
 	menu.Add("Quit").OnClick(func(*application.Context) { app.Quit() })
 	app.SystemTray.New().SetTemplateIcon(menubarIcon).SetMenu(menu)
+}
+
+func showAbout() {
+	about.Show(about.Info{
+		Name:        appName,
+		Version:     strings.TrimPrefix(version.Version, "v"),
+		Build:       version.ShortCommit(),
+		Description: description,
+		URL:         homepage,
+	})
 }
 
 // siteIcons reports whether link cards may fetch site icons; off when unknown.

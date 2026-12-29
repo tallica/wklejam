@@ -10,3 +10,13 @@ func TestString(t *testing.T) {
 		t.Errorf("String() = %q, want %q", got, want)
 	}
 }
+
+func TestShortCommit(t *testing.T) {
+	t.Cleanup(func() { Commit = "" })
+	for commit, want := range map[string]string{"": "", "0123": "0123", "0123456789abcdef": "0123456"} {
+		Commit = commit
+		if got := ShortCommit(); got != want {
+			t.Errorf("ShortCommit() with commit %q = %q, want %q", commit, got, want)
+		}
+	}
+}

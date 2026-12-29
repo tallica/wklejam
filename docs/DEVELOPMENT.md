@@ -133,6 +133,10 @@ Before a release, with `make run`:
     aside as [runbooks/history-set-aside.md](runbooks/history-set-aside.md)
     describes, the panel shows its notice the first time it opens and not after,
     and new copies are recorded.
+18. Choose About wklejam in the menu bar item: the About panel opens in front of
+    the current app with the icon, the version and commit, the copyright and a
+    link that opens the project page. Cmd+Shift+V still opens the history panel
+    while it is up, and closing it leaves wklejam running.
 
 ## Go targets
 

@@ -25,9 +25,9 @@ open ~/Applications/Wklejam.app
 ```
 
 wklejam runs in the background with no Dock icon; its menu bar item has Show
-panel, Pause recording, Show site icons, Allow pasting… and Quit. Show site
-icons is off until turned on; then a card holding a web address shows that
-site's icon, fetched from the site, the only thing wklejam sends over the
+panel, Pause recording, Show site icons, Allow pasting…, About wklejam and Quit.
+Show site icons is off until turned on; then a card holding a web address shows
+that site's icon, fetched from the site, the only thing wklejam sends over the
 network.
 
 The history is encrypted with a key wklejam keeps in the login Keychain

@@ -13,6 +13,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- About wklejam in the menu bar item shows the version, with a link to the
+  project.
+
 ## [0.3.1] - 2026-12-29
 
 ### Fixed

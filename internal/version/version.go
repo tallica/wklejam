@@ -13,9 +13,10 @@ func String() string {
 	if Commit == "" {
 		return Version
 	}
-	short := Commit
-	if len(short) > 7 {
-		short = short[:7]
-	}
-	return fmt.Sprintf("%s (%s, %s)", Version, short, Date)
+	return fmt.Sprintf("%s (%s, %s)", Version, ShortCommit(), Date)
+}
+
+// ShortCommit is the first 7 characters of Commit, or empty when it is unset.
+func ShortCommit() string {
+	return Commit[:min(len(Commit), 7)]
 }
