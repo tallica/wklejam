@@ -7,6 +7,6 @@ export default {
   rules: {
     "body-max-line-length": [0],
     // Once the scopes settle, enforce them, in step with their docs:
-    // "scope-enum": [2, "always", ["api", "docs", "deps", "release", "ci"]],
+    // "scope-enum": [2, "always", ["app", "store", "history", "panel", "labels", "snippets", "ci", "docs", "deps", "release"]],
   },
 };

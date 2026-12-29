@@ -3,10 +3,6 @@
 How wklejam is put together and the invariants the code relies on but can't show
 by itself. Setup and commands are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
-## Principles
-
-<!-- The few rules that decide most design questions. -->
-
 ## Components
 
 | Package               | Job                                                                                                 | Depends on                                                |

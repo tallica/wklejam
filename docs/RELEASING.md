@@ -64,8 +64,3 @@ xattr -dr com.apple.quarantine /Applications/Wklejam.app
 or try to open it, then choose Open Anyway in System Settings > Privacy &
 Security. On macOS 14 and earlier, Control-click the app and choose Open. Both
 paths are to verify with the first release.
-
-## Downstream
-
-<!-- Steps after the release is published, e.g. a package tap bump,
-announcing, recording a short demo of the headline feature. -->

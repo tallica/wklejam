@@ -24,9 +24,9 @@ the one map of where each kind of fact lives; everywhere else links to the home:
 
 ## Status
 
-<!-- Maturity (pre-1.0? in daily use?), language/runtime version, and
-any pinned dependency with the reason it is pinned. Delete this
-comment once filled in. -->
+Pre-1.0 and macOS-only: Go, at the version in `go.mod`, with a Svelte frontend
+in a Wails window. `@wailsio/runtime` in `frontend/package.json` is pinned to
+the Wails version in `go.mod`; bump the two together, by hand.
 
 ## Working on this
 

@@ -14,10 +14,10 @@ Which file owns which kind of fact is mapped in [AGENTS.md](../AGENTS.md).
 
 ## Index
 
-| Doc                                          | Covers                                        |
-| -------------------------------------------- | --------------------------------------------- |
-| [ARCHITECTURE.md](ARCHITECTURE.md)           | Principles, components, key flows, invariants |
-| [DEVELOPMENT.md](DEVELOPMENT.md)             | Prerequisites, layout, make targets, testing  |
-| [RELEASING.md](RELEASING.md)                 | Release procedure and downstream steps        |
-| [runbooks/](runbooks/)                       | One file per failure mode                     |
-| [templates/handoff.md](templates/handoff.md) | Session handoff template                      |
+| Doc                                          | Covers                                       |
+| -------------------------------------------- | -------------------------------------------- |
+| [ARCHITECTURE.md](ARCHITECTURE.md)           | Components, key flows, invariants            |
+| [DEVELOPMENT.md](DEVELOPMENT.md)             | Prerequisites, layout, make targets, testing |
+| [RELEASING.md](RELEASING.md)                 | Release procedure and what a release holds   |
+| [runbooks/](runbooks/)                       | One file per failure mode                    |
+| [templates/handoff.md](templates/handoff.md) | Session handoff template                     |

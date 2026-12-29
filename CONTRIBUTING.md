@@ -22,7 +22,7 @@ paragraphs.
 ```
 
 - Subject: lowercase, imperative, plain English, no trailing period:
-  `fix(api): stop dropping the last page of results`.
+  `fix(panel): keep the selection when a card is deleted`.
 - Body: why and what it affects, not how it works. Omit it for trivial commits.
 
 | Type       | Use for                    | CHANGELOG section         |
@@ -38,7 +38,7 @@ paragraphs.
 | `chore`    | Anything else              | none                      |
 | `revert`   | Reverting a commit         | as the reverted change    |
 
-A breaking change adds `!` after the type (`feat(api)!: …`) and a
+A breaking change adds `!` after the type (`feat(store)!: …`) and a
 `BREAKING CHANGE:` footer; its CHANGELOG line is marked **Breaking**. Removals
 go under Removed, security fixes under Security.
 
