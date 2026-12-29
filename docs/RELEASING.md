@@ -42,6 +42,11 @@ on a macOS runner and, only if they all pass, runs `make package` and creates
 the GitHub release with these notes. `make package` builds the same files
 locally, to try a release before tagging.
 
+Once the release is out, set `version` and `sha256` in `Casks/wklejam.rb` in the
+[homebrew-tap](https://github.com/tallica/homebrew-tap) repo, with the checksum
+from the release's `checksums.txt`; until then `brew upgrade` stays on the
+version before.
+
 ## What a release holds
 
 - `wklejam_X.Y.Z_macos.zip`: `Wklejam.app`, one universal binary for Apple

@@ -24,7 +24,6 @@ not work. An idea that needs more than a paragraph gets its own file in
       wrong key on Dvorak and similar, to verify
 - [ ] **Signing and notarization** — drops the first-launch quarantine step
       ([RELEASING.md](docs/RELEASING.md))
-- [ ] **Homebrew cask** — in the `homebrew-tap` repo, once releases are signed
 - [ ] **Formatted preview** — show a card's formatting; needs HTML sanitising
       and blocking remote loads in the webview
 - [ ] **Image source link** — keep the `src` of the `<img>` a browser's Copy

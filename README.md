@@ -26,10 +26,19 @@ copies it and the panel says so. If pasting stops working after an update, see
 
 ## Install
 
-1. Download `wklejam_X.Y.Z_macos.zip` from the
+1. With [Homebrew](https://brew.sh/):
+
+   ```sh
+   brew tap tallica/tap
+   brew trust --tap tallica/tap
+   brew install --cask tallica/tap/wklejam
+   ```
+
+   Or download `wklejam_X.Y.Z_macos.zip` from the
    [latest release](https://github.com/tallica/wklejam/releases/latest), unzip
    it and move `Wklejam.app` to `/Applications`. It runs on Apple silicon and
    Intel.
+
 2. The app is not notarized by Apple, so macOS blocks its first launch. Clear
    the download's quarantine flag once:
 
