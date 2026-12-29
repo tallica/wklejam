@@ -11,7 +11,7 @@ LDFLAGS  := -X $(PKG)/internal/version.Version=$(VERSION) \
 # Info.plist wants x.y.z: a commit tagged vX.Y.Z gets X.Y.Z, any other 0.0.0.
 BUNDLE_VERSION := $(or $(shell git describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null \
                     | sed -n 's/^v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p'),0.0.0)
-PRETTIER := npx --yes prettier@3.10.1
+PRETTIER := npx --yes prettier@3.10.3
 WAILS    := go tool wails3
 APP_NAME := Wklejam
 APP      := bin/$(APP_NAME).app
@@ -95,7 +95,7 @@ fmt-check:
 
 # Vulnerabilities the code can reach, from the Go vulnerability database.
 audit: frontend
-	go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
 # THIRD_PARTY_NOTICES.md from the modules the release binaries link and the
 # npm packages they embed, after a licence check; CI runs notices-check, which
