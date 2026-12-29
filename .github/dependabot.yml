@@ -7,6 +7,19 @@ updates:
     groups:
       go-modules:
         patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      npm-packages:
+        patterns: ["*"]
+    ignore:
+      # Must match the Wails version in go.mod, so it is bumped with it by hand.
+      - dependency-name: "@wailsio/runtime"
+      # svelte-check's TypeScript 7 support is experimental.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
