@@ -54,13 +54,5 @@ before step 1: `gh workflow enable CI && gh workflow enable vuln`.
 - `checksums.txt`: the zip's SHA-256.
 
 The app is ad-hoc signed, not signed with a Developer ID or notarized, so
-Gatekeeper blocks its first launch from a download. Either clear the quarantine
-flag once:
-
-```sh
-xattr -dr com.apple.quarantine /Applications/Wklejam.app
-```
-
-or try to open it, then choose Open Anyway in System Settings > Privacy &
-Security. On macOS 14 and earlier, Control-click the app and choose Open. Both
-paths are to verify with the first release.
+Gatekeeper blocks its first launch from a download. The ways past that are in
+[README.md](../README.md#install), both to verify on a downloaded release.

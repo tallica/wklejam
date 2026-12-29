@@ -1,6 +1,16 @@
 # wklejam
 
-Clipboard manager
+A clipboard manager for macOS. Press Cmd+Shift+V in any app to see what you
+copied as a strip of cards, and paste any of it back with the keyboard.
+
+![The panel, with cards from several apps and a snippet](docs/images/panel.png)
+
+- **Keeps** text with its formatting, images, links and copied files.
+- **Finds** a card as you type, and groups cards under labels.
+- **Saves snippets** with a title and syntax highlighting.
+- **Stays private:** the history is encrypted on your Mac, copies that password
+  managers mark as secret are skipped, and nothing is sent over the network
+  unless you turn on site icons ([SECURITY.md](SECURITY.md#exposure)).
 
 ## Status
 
@@ -14,9 +24,25 @@ Settings > Privacy & Security > Accessibility. Without it, choosing a card
 copies it and the panel says so. If pasting stops working after an update, see
 [docs/runbooks/paste-does-nothing.md](docs/runbooks/paste-does-nothing.md).
 
-## Install / run
+## Install
 
-There are no release downloads yet. To build from source, with the tools in
+1. Download `wklejam_X.Y.Z_macos.zip` from the
+   [latest release](https://github.com/tallica/wklejam/releases/latest), unzip
+   it and move `Wklejam.app` to `/Applications`. It runs on Apple silicon and
+   Intel.
+2. The app is not notarized by Apple, so macOS blocks its first launch. Clear
+   the download's quarantine flag once:
+
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/Wklejam.app
+   ```
+
+   Or try to open it, then choose Open Anyway in System Settings > Privacy &
+   Security; on macOS 14 and earlier, Control-click the app and choose Open.
+
+3. Open wklejam.
+
+To build it from source instead, with the tools in
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#prerequisites):
 
 ```sh
