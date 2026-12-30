@@ -28,9 +28,11 @@ jobs:
       format: false # make ci runs fmt-check
       use-node: true
       node-version: "26"
-      # go install builds the linter with this Go, which must not be older
-      # than the go.mod version it lints.
-      setup: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+      # Prebuilt, as compiling it takes minutes. After go.mod moves to a new Go
+      # minor version, it needs a release built with that one.
+      setup: |
+        curl -sSfL https://golangci-lint.run/install.sh |
+          sh -s -- -b "$(go env GOPATH)/bin" v2.16.0
 
   release:
     needs: [check]
