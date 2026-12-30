@@ -23,7 +23,7 @@
 
   let cards: Card[] = $state([]);
   let selected = $state(0);
-  let manual = false; // the user moved the selection, so a reopen keeps it
+  let manual = false; // the user moved the selection off the first card, so a reopen keeps it
   let open = false;
   let now = $state(Date.now());
   let strip: HTMLElement | undefined = $state();
@@ -72,6 +72,11 @@
     selected = reset ? 0 : reselect(cards.map((c) => c.id), was, selected);
     if (reset) manual = false;
     now = Date.now();
+  }
+
+  function select(index: number): void {
+    selected = index;
+    manual = index > 0;
   }
 
   function onInput(): void {
@@ -201,12 +206,10 @@
     e.preventDefault();
     switch (action.kind) {
       case "select":
-        selected = action.index;
-        manual = true;
+        select(action.index);
         break;
       case "first":
-        selected = 0;
-        manual = false;
+        select(0);
         break;
       case "choose":
         await choose(action.index, action.paste, action.plain);
@@ -433,10 +436,7 @@
           {now}
           query={shownQuery}
           colors={dots(card.labelIds, labels)}
-          onselect={() => {
-            selected = i;
-            manual = true;
-          }}
+          onselect={() => select(i)}
           onchoose={(paste, plain) => choose(i, paste, plain).catch(report)}
           onopen={() => Items.Open(card.id).catch(report)}
           onunpin={() => Items.SetPinned(card.id, false).then(() => load()).catch(report)}

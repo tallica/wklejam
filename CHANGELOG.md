@@ -13,6 +13,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Fixed
+
+- Selecting the first card by hand no longer holds the selection there; the
+  panel opens on the newest card after a copy.
+
 ## [0.5.1] - 2026-12-29
 
 ### Fixed

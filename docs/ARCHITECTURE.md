@@ -111,9 +111,9 @@ needs no Accessibility permission.
    jump; `panel:shown` only reloads it again. WebKit paints nothing while the
    window is hidden, so the panel opens fully transparent, still showing its
    last picture, and turns opaque when the frontend reports the new one painted
-   (`Panel.Painted`), or after 250 ms. A selection the user moved stays on its
-   card; otherwise, or after Esc took it back to the first card or a card was
-   chosen, the first card is selected.
+   (`Panel.Painted`), or after 250 ms. A selection the user moved off the first
+   card stays on its card; otherwise, or after a card was chosen, the first card
+   is selected, whichever card that now is.
 2. **Choose.** `Items.Choose` writes the item to the pasteboard through
    `Watcher.OwnWrite` (a `files` item as file URLs, as Finder's copy does;
    formatted text with the RTF and HTML read from the store for it, unless the
