@@ -3,8 +3,9 @@ name: CI
 # A `v*` tag runs the same checks as master and releases only if they
 # pass. A push that changes only CHANGELOG.md, like the release commit, runs
 # nothing: the tag's run tests that commit once. Tags ignore path filters.
-# The app links AppKit and WebKit through cgo, so every job runs on macOS.
-# On Intel, as arm64 runners often never start.
+# The app links AppKit and WebKit through cgo, so what loads its Go packages
+# runs on macOS, on Intel as arm64 runners often never start. The rest runs on
+# Linux.
 # The jobs come from the shared workflows; what passing means stays in the
 # Makefile.
 on:
@@ -19,13 +20,21 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  web:
     uses: "tallica/workflows/.github/workflows/check.yml@v1"
     with:
-      target: ci
+      target: check-web
+      go-directory: . # the Wails CLI generates the bindings
+      use-node: true
+      node-version: "26"
+
+  app:
+    uses: "tallica/workflows/.github/workflows/check.yml@v1"
+    with:
+      target: check-app
       runs-on: macos-26-intel
       go-directory: .
-      format: false # make ci runs fmt-check
+      format: false # the web job runs make fmt-check
       use-node: true
       node-version: "26"
       # Prebuilt, as compiling it takes minutes. After go.mod moves to a new Go
@@ -35,7 +44,7 @@ jobs:
           sh -s -- -b "$(go env GOPATH)/bin" v2.16.0
 
   release:
-    needs: [check]
+    needs: [web, app]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     uses: "tallica/workflows/.github/workflows/release-macos.yml@v1"
     permissions:

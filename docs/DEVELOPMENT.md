@@ -37,16 +37,17 @@ first.
 
 ## Make targets
 
-| Target                          | What it does                                                            |
-| ------------------------------- | ----------------------------------------------------------------------- |
-| `make check`                    | With `make fmt-check`, the gate before every commit; CI runs both       |
-| `make ci`                       | What CI runs: `check`, `race`, `fmt-check`, `notices-check` and `audit` |
-| `make lint`                     | golangci-lint, and svelte-check for the frontend's types                |
-| `make test`                     | Go tests, then the frontend's vitest tests                              |
-| `make fmt`                      | Format the tree; Prettier wraps Markdown at 80 columns                  |
-| `make fmt-check`                | Fails if Prettier would change anything; CI runs it                     |
-| `make release-notes TAG=vX.Y.Z` | Print a version's CHANGELOG section                                     |
-| `make icons`                    | Render `build/icons/*.svg` into the committed icon files                |
+| Target                          | What it does                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| `make check`                    | With `make fmt-check`, the gate before every commit                                |
+| `make check-web`                | CI's Linux job, with `fmt-check`: frontend build, svelte-check and vitest          |
+| `make check-app`                | CI's macOS job: `vet`, golangci-lint, `race`, `build`, `notices-check` and `audit` |
+| `make lint`                     | golangci-lint, and svelte-check for the frontend's types                           |
+| `make test`                     | Go tests, then the frontend's vitest tests                                         |
+| `make fmt`                      | Format the tree; Prettier wraps Markdown at 80 columns                             |
+| `make fmt-check`                | Fails if Prettier would change anything; CI runs it                                |
+| `make release-notes TAG=vX.Y.Z` | Print a version's CHANGELOG section                                                |
+| `make icons`                    | Render `build/icons/*.svg` into the committed icon files                           |
 
 ## Testing
 

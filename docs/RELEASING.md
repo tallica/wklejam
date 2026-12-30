@@ -38,9 +38,9 @@ version, not after every fix.
 8. **Stop and ask** before pushing: `git push && git push origin vX.Y.Z`.
 
 Pushing the tag publishes the release: CI runs the checks on the tagged commit
-on a macOS runner and, only if they all pass, runs `make package` and creates
-the GitHub release with these notes. `make package` builds the same files
-locally, to try a release before tagging.
+and, only if they all pass, runs `make package` and creates the GitHub release
+with these notes. `make package` builds the same files locally, to try a release
+before tagging.
 
 ## File names
 

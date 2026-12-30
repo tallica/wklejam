@@ -1,4 +1,4 @@
-.PHONY: check ci frontend bindings run dev dev-binary build install test race vet lint fmt fmt-check audit notices notices-check release-notes package icons clean
+.PHONY: check check-web check-app frontend bindings run dev dev-binary build install test test-go test-web race vet lint lint-go lint-web fmt fmt-check audit notices notices-check release-notes package icons clean
 
 BINARY   := wklejam
 PKG      := github.com/tallica/wklejam
@@ -25,11 +25,15 @@ DARWIN   := CGO_ENABLED=1 GOOS=darwin MACOSX_DEPLOYMENT_TARGET=$(MACOS) \
 # otherwise shows outside the panel's rounded corners.
 GOBUILD  := $(DARWIN) go build -tags production,private_mac_apis -trimpath -ldflags "-s -w $(LDFLAGS)"
 
-# The gate before every commit; CI also runs race tests and audit.
+# The gate before every commit. CI runs check-web and check-app instead.
 check: vet lint test build
 
-# What CI runs: one invocation, so the phony frontend prerequisite builds once.
-ci: check race fmt-check notices-check audit
+# CI's Linux job. Without cgo, generating the bindings needs no GTK there.
+check-web: export CGO_ENABLED := 0
+check-web: frontend lint-web test-web
+
+# CI's macOS job: everything that loads the AppKit and WebKit packages.
+check-app: vet lint-go race build notices-check audit
 
 # //go:embed needs frontend/dist, so every target that compiles Go needs this.
 frontend: bindings
@@ -72,8 +76,12 @@ install: build
 	rm -rf $(HOME)/Applications/$(APP_NAME).app
 	cp -R $(APP) $(HOME)/Applications/
 
-test: frontend
+test: test-go test-web
+
+test-go: frontend
 	go test ./...
+
+test-web: frontend
 	cd frontend && npm test
 
 # For changes that touch goroutines, timers or shared state.
@@ -83,8 +91,12 @@ race: frontend
 vet: frontend
 	go vet ./...
 
-lint: frontend
+lint: lint-go lint-web
+
+lint-go: frontend
 	golangci-lint run
+
+lint-web: frontend
 	cd frontend && npm run check
 
 # Go through the formatters .golangci.yml enables, so `make lint` agrees;
