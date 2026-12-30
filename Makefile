@@ -28,8 +28,10 @@ GOBUILD  := $(DARWIN) go build -tags production,private_mac_apis -trimpath -ldfl
 # The gate before every commit. CI runs check-web and check-app instead.
 check: vet lint test build
 
-# CI's Linux job. Without cgo, generating the bindings needs no GTK there.
+# CI's Linux job. Without cgo, generating the bindings needs no GTK there;
+# purego selects the Wails backend that type-checks that way.
 check-web: export CGO_ENABLED := 0
+check-web: export GOFLAGS := -tags=purego
 check-web: frontend lint-web test-web
 
 # CI's macOS job: everything that loads the AppKit and WebKit packages.
