@@ -4,6 +4,7 @@ name: CI
 # pass. A push that changes only CHANGELOG.md, like the release commit, runs
 # nothing: the tag's run tests that commit once. Tags ignore path filters.
 # The app links AppKit and WebKit through cgo, so every job runs on macOS.
+# On Intel, as arm64 runners often never start.
 # The jobs come from the shared workflows; what passing means stays in the
 # Makefile.
 on:
@@ -22,7 +23,7 @@ jobs:
     uses: "tallica/workflows/.github/workflows/check.yml@v1"
     with:
       target: ci
-      runs-on: macos-latest
+      runs-on: macos-26-intel
       go-directory: .
       format: false # make ci runs fmt-check
       use-node: true
@@ -39,5 +40,6 @@ jobs:
       contents: write # to create the release
     with:
       files: dist/*_macos.zip dist/checksums.txt
+      runs-on: macos-26-intel
       use-node: true
       node-version: "26"
