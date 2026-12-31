@@ -19,6 +19,7 @@
   import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
   import { cardQueue } from "./lib/queue";
   import { isSnippet, pinnedTab, snippetsTab } from "./lib/snippets";
+  import { nearCards } from "./lib/strip";
 
   const searchDelay = 80;
 
@@ -45,6 +46,8 @@
   let latest = 0;
   const onCard = cardQueue();
   let iconTry = $state(0); // raised to ask again for the site icons that failed
+  let nearFirst = $state(0); // the cards in or near view, which load their pictures
+  let nearLast = $state(0);
   let labels: Label[] = $state([]);
   let filter = $state(""); // the tab on show: empty is All, else pinnedTab, snippetsTab or a label
   let picking = $state(""); // the card whose labels the picker edits
@@ -293,6 +296,20 @@
     }
   }
 
+  // Measured, not left to loading="lazy", so that cards are ready while the panel is hidden.
+  function measure(): void {
+    if (!strip) return;
+    const [a, b] = [strip.children[0], strip.children[1]] as (HTMLElement | undefined)[];
+    const pitch = a && b ? b.offsetLeft - a.offsetLeft : 0;
+    [nearFirst, nearLast] = nearCards(strip.scrollLeft, strip.clientWidth, pitch);
+  }
+
+  // A new list can move the strip without a scroll event.
+  $effect(() => {
+    void cards;
+    measure();
+  });
+
   let scrolledTo = 0;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   // A step to the next card glides; a jump lands at once.
@@ -315,6 +332,8 @@
     await load(!manual);
     await tick();
     strip?.children[selected]?.scrollIntoView({ inline: "nearest" });
+    measure();
+    await tick();
   }
 
   // painted resolves once the view, with the images in sight, is on screen.
@@ -375,6 +394,7 @@
     lastY = e.screenY;
   }}
   onblur={() => (cmd = false)}
+  onresize={measure}
 />
 
 <main>
@@ -454,7 +474,7 @@
       {emptyMessage(shownQuery, filter)}
     </p>
   {:else}
-    <div class={["strip", { pointer }]} role="listbox" aria-label="Clipboard history" bind:this={strip} onwheel={onWheel}>
+    <div class={["strip", { pointer }]} role="listbox" aria-label="Clipboard history" bind:this={strip} onwheel={onWheel} onscroll={measure}>
       {#each cards as card, i (card.id)}
         <CardView
           {card}
@@ -466,6 +486,7 @@
           query={shownQuery}
           colors={dots(card.labelIds, labels)}
           {iconTry}
+          near={i >= nearFirst && i <= nearLast}
           onselect={() => select(i)}
           onchoose={(paste, plain) => choose(i, paste, plain).catch(report)}
           onopen={() => Items.Open(card.id).catch(report)}

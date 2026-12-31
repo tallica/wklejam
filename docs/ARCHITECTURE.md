@@ -141,19 +141,20 @@ cards carry their count and the name, shortened folder and
 `/file-icons/<id>/<n>.png` URL of their first four files; that middleware draws
 the Finder icon of the item's `n`th path, so a URL never names a path, and
 answers 404 for a file that is gone. A files card's total size comes from
-`Items.FilesSize` once the card shows, not with the list, since a stat can stall
-on a slow volume. Each card's header shows the copying app's icon, from
-`/app-icons/<bundle id>.png`, on a band of its colour: the average of the most
-common hue among the coloured, opaque pixels of the icon, drawn by the panel at
-one lightness for every app so the bands read evenly. Both are worked out once
-per bundle id while the app runs; an app with a grey icon gets no colour, and
-one no longer installed gets neither. A link card's site icon comes from
-`/favicons/<host>`, which fetches the site's `/favicon.ico` once per host while
-the app runs and only while the `links.siteIcons` setting is on. A site that
-could not be reached, or was failing, is not remembered as having no icon: the
-panel asks again for icons that failed each time it opens and when the setting
-changes (`siteIcons:changed`). What the fetch may reach, and how often, is in
-[SECURITY.md](../SECURITY.md#exposure).
+`Items.FilesSize`, not with the list, since a stat can stall on a slow volume. A
+card asks for its image, file icons, site icon and files' size only once it is
+in view or within a panel's width of it. Each card's header shows the copying
+app's icon, from `/app-icons/<bundle id>.png`, on a band of its colour: the
+average of the most common hue among the coloured, opaque pixels of the icon,
+drawn by the panel at one lightness for every app so the bands read evenly. Both
+are worked out once per bundle id while the app runs; an app with a grey icon
+gets no colour, and one no longer installed gets neither. A link card's site
+icon comes from `/favicons/<host>`, which fetches the site's `/favicon.ico` once
+per host while the app runs and only while the `links.siteIcons` setting is on.
+A site that could not be reached, or was failing, is not remembered as having no
+icon: the panel asks again for icons that failed each time it opens and when the
+setting changes (`siteIcons:changed`). What the fetch may reach, and how often,
+is in [SECURITY.md](../SECURITY.md#exposure).
 
 ### Menu
 

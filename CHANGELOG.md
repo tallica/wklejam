@@ -13,6 +13,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Changed
+
+- Cards load their pictures and site icons as they come near view, so a long
+  history of images opens lighter and fewer sites are contacted.
+
 ### Fixed
 
 - Selecting the first card by hand no longer holds the selection there; the

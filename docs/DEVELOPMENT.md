@@ -153,6 +153,9 @@ Before a release, with `make run`:
 21. Copy a web address and turn on Show site icons: the card gets its site's
     icon without a restart. Quit, turn the network off, launch, turn it on again
     and wait a minute: the icon is there once the panel has been opened.
+22. With a history of many images, open the panel: the cards in view have their
+    pictures at once. Scroll with the wheel and with Right to the far end:
+    pictures are there as cards come into view, or follow within a moment.
 
 ## Go targets
 
