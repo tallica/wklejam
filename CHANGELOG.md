@@ -13,6 +13,8 @@ get an entry.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
 ### Added
 
 - Right-click a card for a menu of its actions, from pasting and pinning to
@@ -145,7 +147,8 @@ get an entry.
 - Clipboard history, its search index and images are encrypted on disk with a
   key kept in the login Keychain.
 
-[Unreleased]: https://github.com/tallica/wklejam/compare/v0.5.1...master
+[Unreleased]: https://github.com/tallica/wklejam/compare/v0.6.0...master
+[0.6.0]: https://github.com/tallica/wklejam/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/tallica/wklejam/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/tallica/wklejam/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/tallica/wklejam/compare/v0.3.1...v0.4.0
