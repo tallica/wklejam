@@ -23,7 +23,7 @@ const (
 	faviconsPrefix   = "/favicons/"
 	faviconMaxBytes  = 256 << 10
 	faviconTimeout   = 5 * time.Second
-	faviconRetry     = time.Minute // how long a site that could not be reached is left alone
+	faviconRetry     = time.Minute // how long a site that was not available is left alone
 )
 
 // siteHost is a DNS name with a letter TLD: no IP literal, port or userinfo.
@@ -32,11 +32,11 @@ var siteHost = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]
 // FetchFunc gets the icon a site serves at /favicon.ico.
 type FetchFunc func(ctx context.Context, host string) ([]byte, error)
 
-// errUnreachable marks a fetch the site never answered, which is worth another try.
-var errUnreachable = errors.New("site not reached")
+// errTryLater marks a fetch the site never answered, or answered with a passing error.
+var errTryLater = errors.New("site not available")
 
 // Favicons fetches each site's icon once while the app runs, when enabled; a
-// site that could not be reached is asked again, faviconRetry later at the soonest.
+// site that was not available is asked again, faviconRetry later at the soonest.
 type Favicons struct {
 	fetch   FetchFunc
 	enabled func(ctx context.Context) bool
@@ -77,7 +77,7 @@ func (f *Favicons) icon(ctx context.Context, host string) []byte {
 		f.log.Debug("fetch site icon", "host", host, "err", err)
 	}
 	site.data = data
-	site.done = !errors.Is(err, errUnreachable)
+	site.done = !errors.Is(err, errTryLater)
 	site.retry = f.now().Add(faviconRetry)
 	return site.data
 }
@@ -122,15 +122,18 @@ func FetchFavicon(client *http.Client) FetchFunc {
 			return nil, err
 		}
 		if err != nil {
-			return nil, fmt.Errorf("%w: %w", errUnreachable, err)
+			return nil, fmt.Errorf("%w: %w", errTryLater, err)
 		}
 		defer resp.Body.Close()
+		if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError {
+			return nil, fmt.Errorf("%w: status %s", errTryLater, resp.Status)
+		}
 		if resp.StatusCode != http.StatusOK {
 			return nil, fmt.Errorf("status %s", resp.Status)
 		}
 		data, err := io.ReadAll(io.LimitReader(resp.Body, faviconMaxBytes+1))
 		if err != nil {
-			return nil, fmt.Errorf("%w: %w", errUnreachable, err)
+			return nil, fmt.Errorf("%w: %w", errTryLater, err)
 		}
 		if len(data) > faviconMaxBytes {
 			return nil, errors.New("icon too large")

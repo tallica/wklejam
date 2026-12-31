@@ -63,10 +63,10 @@ func TestSiteIcons(t *testing.T) {
 	}
 }
 
-func TestFaviconsRetryUnreachableSites(t *testing.T) {
+func TestFaviconsRetry(t *testing.T) {
 	asked := 0
 	var data []byte
-	err := fmt.Errorf("%w: offline", errUnreachable)
+	err := fmt.Errorf("%w: offline", errTryLater)
 	f := NewFavicons(func(context.Context, string) ([]byte, error) {
 		asked++
 		return data, err
@@ -88,18 +88,56 @@ func TestFaviconsRetryUnreachableSites(t *testing.T) {
 	check("kept", 2, ico)
 }
 
-func TestFetchFaviconTellsUnreachableFromNoIcon(t *testing.T) {
+func TestFaviconsAskOnceWhenThereIsNoIcon(t *testing.T) {
+	asked := 0
+	f := NewFavicons(func(context.Context, string) ([]byte, error) {
+		asked++
+		return nil, errors.New("status 404 Not Found")
+	}, nil, slog.New(slog.DiscardHandler))
+	now := time.UnixMilli(1_800_000_000_000)
+	f.now = func() time.Time { return now }
+	for range 3 {
+		if got := f.icon(t.Context(), "example.com"); got != nil {
+			t.Errorf("icon = %v, want none", got)
+		}
+		now = now.Add(2 * faviconRetry)
+	}
+	if asked != 1 {
+		t.Errorf("fetched %d times, want once", asked)
+	}
+}
+
+func TestFetchFaviconStatus(t *testing.T) {
+	for status, later := range map[int]bool{
+		http.StatusNotFound:           false,
+		http.StatusForbidden:          false,
+		http.StatusTooManyRequests:    true,
+		http.StatusBadGateway:         true,
+		http.StatusServiceUnavailable: true,
+	} {
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(status)
+		}))
+		_, err := FetchFavicon(srv.Client())(t.Context(), strings.TrimPrefix(srv.URL, "https://"))
+		if err == nil || errors.Is(err, errTryLater) != later {
+			t.Errorf("status %d: err = %v, want try later %v", status, err, later)
+		}
+		srv.Close()
+	}
+}
+
+func TestFetchFaviconTellsLaterFromNoIcon(t *testing.T) {
 	srv := httptest.NewTLSServer(http.NotFoundHandler())
 	host := strings.TrimPrefix(srv.URL, "https://")
-	if _, err := FetchFavicon(srv.Client())(t.Context(), host); err == nil || errors.Is(err, errUnreachable) {
-		t.Errorf("a 404: err = %v, want one that is not errUnreachable", err)
+	if _, err := FetchFavicon(srv.Client())(t.Context(), host); err == nil || errors.Is(err, errTryLater) {
+		t.Errorf("a 404: err = %v, want one that is not errTryLater", err)
 	}
-	if _, err := FetchFavicon(PublicClient())(t.Context(), host); err == nil || errors.Is(err, errUnreachable) {
-		t.Errorf("a local address: err = %v, want one that is not errUnreachable", err)
+	if _, err := FetchFavicon(PublicClient())(t.Context(), host); err == nil || errors.Is(err, errTryLater) {
+		t.Errorf("a local address: err = %v, want one that is not errTryLater", err)
 	}
 	srv.Close()
-	if _, err := FetchFavicon(srv.Client())(t.Context(), host); !errors.Is(err, errUnreachable) {
-		t.Errorf("a closed server: err = %v, want errUnreachable", err)
+	if _, err := FetchFavicon(srv.Client())(t.Context(), host); !errors.Is(err, errTryLater) {
+		t.Errorf("a closed server: err = %v, want errTryLater", err)
 	}
 }
 

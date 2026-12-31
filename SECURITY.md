@@ -51,7 +51,8 @@ resolver on the way, learns that a link to it is in the history. The request
 carries no cookies, path or query, goes only to public addresses (checked after
 DNS, so a name cannot point it at the local network or the Mac itself), skips
 any system proxy, and is made once per site while the app runs; a site that
-could not be reached is asked again later, at most once a minute.
+could not be reached, or was failing, is asked again later, at most once a
+minute.
 
 Pasting needs Accessibility permission, which lets an app post key events to any
 app. wklejam uses it only to post Cmd+V after a card is chosen; without the
