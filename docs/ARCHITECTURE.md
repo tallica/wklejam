@@ -73,7 +73,12 @@ secret, is not recorded.
    defines it. TIFF is converted to PNG, and an image that does not decode is
    logged and dropped, so its text can still be kept. The app in front at that
    moment is taken as the one that copied, and its name and bundle id are kept
-   with the item.
+   with the item. The types are read first, and nothing else when they mark the
+   item as one step 4 skips. An app clears the pasteboard or declares its types,
+   which changes the count, and then writes to it, which does not: a pasteboard
+   with no content is read again for up to four polls (whether that is long
+   enough for every app is to verify), and one whose count changed during the
+   read is read again at the next.
 4. The capture policy decides what is kept:
    - an item carrying `org.nspasteboard.ConcealedType` or
      `org.nspasteboard.TransientType` (the
@@ -117,17 +122,19 @@ needs no Accessibility permission.
 2. **Choose.** `Items.Choose` writes the item to the pasteboard through
    `Watcher.OwnWrite` (a `files` item as file URLs, as Finder's copy does;
    formatted text with the RTF and HTML read from the store for it, unless the
-   frontend asks for plain text) and hides the panel. To paste, it brings the
-   remembered app back to the front, waits briefly (`pasteDelay`, to verify) for
-   it to take the keyboard, and posts Cmd+V; the panel is hidden first so the
-   key event cannot reach it. Posting needs Accessibility permission, which
-   `Panel.PasteAllowed` reports for the panel's hint; without it, or when the
-   remembered app has quit, the item is only copied. Once the item is copied,
-   `Choose` returns an outcome (pasted, copied, or why it only copied) rather
-   than an error, and the frontend turns a copy meant to paste into a notice
-   that stays until the next choose; an error means nothing was copied. Last, it
-   bumps the item's `used_at`, logging a failure rather than reporting it, since
-   the watcher passes over the app's own write and so cannot move the card up.
+   frontend asks for plain text), bumps the item's `used_at` and hides the
+   panel. The bump is needed since the watcher passes over the app's own write
+   and so cannot move the card up, and it comes before the hide, on which the
+   frontend sets up the next open; its failure is only logged. To paste, it
+   brings the remembered app back to the front, waits briefly (`pasteDelay`, to
+   verify) for it to take the keyboard, and posts Cmd+V; the panel is hidden
+   first so the key event cannot reach it. Posting needs Accessibility
+   permission, which `Panel.PasteAllowed` reports for the panel's hint; without
+   it, or when the remembered app has quit, the item is only copied. Once the
+   item is copied, `Choose` returns an outcome (pasted, copied, or why it only
+   copied) rather than an error, and the frontend turns a copy meant to paste
+   into a notice that stays until the next choose; an error means nothing was
+   copied.
 3. **Hide.** When the frontend asks (the keys are in
    [README.md](../README.md#usage)), after a choose, and when the panel loses
    key status, as it does on a click in another app.
@@ -141,16 +148,20 @@ cards carry their count and the name, shortened folder and
 `/file-icons/<id>/<n>.png` URL of their first four files; that middleware draws
 the Finder icon of the item's `n`th path, so a URL never names a path, and
 answers 404 for a file that is gone. A files card's total size comes from
-`Items.FilesSize` once the card shows, not with the list, since a stat can stall
-on a slow volume. Each card's header shows the copying app's icon, from
-`/app-icons/<bundle id>.png`, on a band of its colour: the average of the most
-common hue among the coloured, opaque pixels of the icon, drawn by the panel at
-one lightness for every app so the bands read evenly. Both are worked out once
-per bundle id while the app runs; an app with a grey icon gets no colour, and
-one no longer installed gets neither. A link card's site icon comes from
-`/favicons/<host>`, which fetches the site's `/favicon.ico` once per host while
-the app runs and only while the `links.siteIcons` setting is on; what the fetch
-may reach is in [SECURITY.md](../SECURITY.md#exposure).
+`Items.FilesSize`, not with the list, since a stat can stall on a slow volume. A
+card asks for its image, file icons, site icon and files' size only once it is
+in view or within a panel's width of it. Each card's header shows the copying
+app's icon, from `/app-icons/<bundle id>.png`, on a band of its colour: the
+average of the most common hue among the coloured, opaque pixels of the icon,
+drawn by the panel at one lightness for every app so the bands read evenly. Both
+are worked out once per bundle id while the app runs; an app with a grey icon
+gets no colour, and one no longer installed gets neither. A link card's site
+icon comes from `/favicons/<host>`, which fetches the site's `/favicon.ico` once
+per host while the app runs and only while the `links.siteIcons` setting is on.
+A site that could not be reached, or was failing, is not remembered as having no
+icon: the panel asks again for icons that failed each time it opens and when the
+setting changes (`siteIcons:changed`). What the fetch may reach, and how often,
+is in [SECURITY.md](../SECURITY.md#exposure).
 
 ### Menu
 
@@ -174,7 +185,10 @@ update of the ad-hoc signed app, is to verify.
   the encrypting VFS with the key from the Keychain, temporary tables stay in
   memory, and each image file is AES-256-GCM with its file name as associated
   data, so a file moved to another item's name does not decrypt. Images are
-  written under a temporary name, synced and renamed.
+  written under a temporary name, synced and renamed. A crash before the item is
+  committed leaves a file no item has; the startup purge notes it and removes it
+  30 days after it was first found, not at once, in case a newer database is yet
+  to be put back.
 - **An unreadable history is kept.** It is set aside byte for byte, never
   deleted or overwritten; only the set-aside decision and `ErrWrongKey` lead
   there, never a refused Keychain prompt or an I/O error.
@@ -194,4 +208,6 @@ update of the ad-hoc signed app, is to verify.
   are never pruned.
 - **The search index follows `items.seq`.** `items_fts` is an FTS5
   external-content table keyed on the integer `seq`, not the implicit rowid,
-  which `VACUUM` may renumber; triggers keep it current.
+  which `VACUUM` may renumber; triggers keep it current. Its `secure-delete`
+  option is on, since `PRAGMA secure_delete` does not reach words FTS5 keeps
+  until its segments merge.

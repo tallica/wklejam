@@ -13,10 +13,29 @@ get an entry.
 
 ## [Unreleased]
 
+### Changed
+
+- Cards load their pictures and site icons as they come near view, so a long
+  history of images opens lighter and fewer sites are contacted.
+
 ### Fixed
 
 - Selecting the first card by hand no longer holds the selection there; the
   panel opens on the newest card after a copy.
+- Pressing Enter right after typing a search pastes the first match, not a card
+  from before the search.
+- Keys pressed in quick succession act one after another: two deletes remove two
+  cards, and a second Enter no longer pastes twice.
+- A copy is no longer missed when wklejam checks the clipboard while another app
+  is still writing to it.
+- Image files left behind by a crash are removed 30 days after they are found.
+- Site icons appear as soon as Show site icons is turned on, and come back after
+  wklejam was started offline.
+
+### Security
+
+- Words of deleted, edited and pruned cards no longer linger in the encrypted
+  search index; the first launch clears those already there.
 
 ## [0.5.1] - 2026-12-29
 

@@ -264,7 +264,8 @@ func (s *Store) SetSetting(ctx context.Context, key, value string) error {
 	return err
 }
 
-// Purge removes items and labels deleted more than olderThan ago, for good.
+// Purge removes items and labels deleted more than olderThan ago, for good, and
+// returns how many. Image files first found without an item as long ago go too.
 func (s *Store) Purge(ctx context.Context, olderThan time.Duration) (int, error) {
 	cutoff := s.now().Add(-olderThan).UnixMilli()
 	var n int64
@@ -283,5 +284,8 @@ func (s *Store) Purge(ctx context.Context, olderThan time.Duration) (int, error)
 		}
 		return nil
 	})
-	return int(n), err
+	if err != nil {
+		return 0, err
+	}
+	return int(n), s.removeOrphans(ctx, cutoff)
 }

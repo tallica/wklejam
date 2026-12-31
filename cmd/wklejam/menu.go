@@ -56,7 +56,11 @@ func addMenu(
 		return watcher.SetPaused(app.Context(), on)
 	})
 	addOption("Show site icons", enabled(app.Context(), db, ui.SettingSiteIcons, false, log), func(on bool) error {
-		return save(ui.SettingSiteIcons, on)
+		if err := save(ui.SettingSiteIcons, on); err != nil {
+			return err
+		}
+		app.Event.Emit("siteIcons:changed")
+		return nil
 	})
 	showIcon := enabled(app.Context(), db, ui.SettingMenuBarIcon, true, log)
 	addOption("Show menu bar icon", showIcon, func(on bool) error {

@@ -14,8 +14,9 @@ wklejam reads everything copied in any app and keeps it in
 `~/Library/Application Support/wklejam/`, encrypted:
 
 - the SQLite database `wklejam.db`, with its search index and journals, is
-  encrypted as a whole (Adiantum, through `ncruces/go-sqlite3`), and freed pages
-  are zeroed, so deleted text does not linger in the file;
+  encrypted as a whole (Adiantum, through `ncruces/go-sqlite3`); freed pages are
+  zeroed and deleted words are removed from the index, so deleted text does not
+  linger in the file;
 - each image in `images/` is sealed with AES-256-GCM;
 - the hash that spots a repeated copy is keyed, so a guessed text cannot be
   checked against a copy of the folder.
@@ -44,12 +45,14 @@ secret without those marks is recorded like any other; use "Pause recording" in
 the [menu](README.md#menu) before copying one.
 
 wklejam sends nothing over the network unless Show site icons is turned on in
-the menu; it is off by default. With it on, a link card shown in the panel
-fetches `https://<host>/favicon.ico` for its site, so that site, and the DNS
-resolver on the way, learns that a link to it is in the history. The request
-carries no cookies, path or query, goes only to public addresses (checked after
-DNS, so a name cannot point it at the local network or the Mac itself), skips
-any system proxy, and is made once per site while the app runs.
+the menu; it is off by default. With it on, a link card in or near view in the
+panel, which gets its cards ready before it is opened, fetches
+`https://<host>/favicon.ico` for its site, so that site, and the DNS resolver on
+the way, learns that a link to it is in the history. The request carries no
+cookies, path or query, goes only to public addresses (checked after DNS, so a
+name cannot point it at the local network or the Mac itself), skips any system
+proxy, and is made once per site while the app runs; a site that could not be
+reached, or was failing, is asked again later, at most once a minute.
 
 Pasting needs Accessibility permission, which lets an app post key events to any
 app. wklejam uses it only to post Cmd+V after a card is chosen; without the

@@ -15,6 +15,8 @@
     now,
     query = "",
     colors = [],
+    iconTry = 0,
+    near = true,
     onselect = () => {},
     onchoose = () => {},
     onopen = () => {},
@@ -28,6 +30,8 @@
     now: number;
     query?: string;
     colors?: string[];
+    iconTry?: number; // a new number asks again for a site icon that failed
+    near?: boolean; // in or near view; until it first is, nothing is fetched for the card
     onselect?: () => void;
     onchoose?: (paste: boolean, plain: boolean) => void;
     onopen?: () => void;
@@ -47,13 +51,19 @@
   // Files whose Finder icon did not load, such as one deleted since the copy.
   let noIcon: boolean[] = $state([]);
   let noAppIcon = $state(false);
-  let noSiteIcon = $state(false);
+  const siteIcon = $derived(`${parts?.hostname} ${iconTry}`);
+  let failedSiteIcon = $state(""); // the siteIcon that did not load
   let size = $state(-1); // a files card's total bytes; -1 until known, or for a folder
+
+  let wanted = $state(false); // stays true, so that scrolling back fetches nothing again
+  $effect.pre(() => {
+    if (near) wanted = true;
+  });
 
   $effect(() => {
     const { id, kind } = card;
     size = -1;
-    if (kind !== "files") return;
+    if (kind !== "files" || !wanted) return;
     let current = true;
     Items.FilesSize(id)
       .then((n) => {
@@ -111,13 +121,13 @@
   </header>
   {#if card.kind === "image"}
     <div class="image">
-      <img src={card.image} alt="Copied image, {card.width} × {card.height}" />
+      {#if wanted}<img src={card.image} alt="Copied image, {card.width} × {card.height}" />{/if}
     </div>
   {:else if card.kind === "files"}
     <ul class="files">
       {#each card.fileList as file, k}
         <li title={file.dir === "/" ? `/${file.name}` : `${file.dir}/${file.name}`}>
-          {#if noIcon[k]}
+          {#if noIcon[k] || !wanted}
             <svg class="file-icon" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3.5 1.5h6l3 3v10h-9z" />
               <path d="M9.5 1.5v3h3" />
@@ -140,7 +150,7 @@
   {:else if parts}
     <div class="link" title="⌘-click or o to open">
       <span class="site">
-        {#if !noSiteIcon}<img class="site-icon" src="/favicons/{parts.hostname}" alt="" onerror={() => (noSiteIcon = true)} />{/if}
+        {#if wanted && failedSiteIcon !== siteIcon}<img class="site-icon" src="/favicons/{parts.hostname}" alt="" onerror={() => (failedSiteIcon = siteIcon)} />{/if}
         <span class="host"
           >{#each highlight(parts.host, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
         >

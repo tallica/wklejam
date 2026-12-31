@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // ico is the start of an ICO file, enough for http.DetectContentType.
@@ -58,6 +60,84 @@ func TestSiteIcons(t *testing.T) {
 	on = false
 	if rec := get("/favicons/example.com"); rec.Code != http.StatusNotFound {
 		t.Errorf("with the setting off: status %d, want 404", rec.Code)
+	}
+}
+
+func TestFaviconsRetry(t *testing.T) {
+	asked := 0
+	var data []byte
+	err := fmt.Errorf("%w: offline", errTryLater)
+	f := NewFavicons(func(context.Context, string) ([]byte, error) {
+		asked++
+		return data, err
+	}, nil, slog.New(slog.DiscardHandler))
+	now := time.UnixMilli(1_800_000_000_000)
+	f.now = func() time.Time { return now }
+	check := func(step string, wantAsked int, want []byte) {
+		t.Helper()
+		if got := f.icon(t.Context(), "example.com"); !bytes.Equal(got, want) || asked != wantAsked {
+			t.Errorf("%s: icon %v after %d fetches, want %v after %d", step, got, asked, want, wantAsked)
+		}
+	}
+	check("offline", 1, nil)
+	data, err = ico, nil
+	check("too soon", 1, nil)
+	now = now.Add(faviconRetry)
+	check("back online", 2, ico)
+	now = now.Add(faviconRetry)
+	check("kept", 2, ico)
+}
+
+func TestFaviconsAskOnceWhenThereIsNoIcon(t *testing.T) {
+	asked := 0
+	f := NewFavicons(func(context.Context, string) ([]byte, error) {
+		asked++
+		return nil, errors.New("status 404 Not Found")
+	}, nil, slog.New(slog.DiscardHandler))
+	now := time.UnixMilli(1_800_000_000_000)
+	f.now = func() time.Time { return now }
+	for range 3 {
+		if got := f.icon(t.Context(), "example.com"); got != nil {
+			t.Errorf("icon = %v, want none", got)
+		}
+		now = now.Add(2 * faviconRetry)
+	}
+	if asked != 1 {
+		t.Errorf("fetched %d times, want once", asked)
+	}
+}
+
+func TestFetchFaviconStatus(t *testing.T) {
+	for status, later := range map[int]bool{
+		http.StatusNotFound:           false,
+		http.StatusForbidden:          false,
+		http.StatusTooManyRequests:    true,
+		http.StatusBadGateway:         true,
+		http.StatusServiceUnavailable: true,
+	} {
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(status)
+		}))
+		_, err := FetchFavicon(srv.Client())(t.Context(), strings.TrimPrefix(srv.URL, "https://"))
+		if err == nil || errors.Is(err, errTryLater) != later {
+			t.Errorf("status %d: err = %v, want try later %v", status, err, later)
+		}
+		srv.Close()
+	}
+}
+
+func TestFetchFaviconTellsLaterFromNoIcon(t *testing.T) {
+	srv := httptest.NewTLSServer(http.NotFoundHandler())
+	host := strings.TrimPrefix(srv.URL, "https://")
+	if _, err := FetchFavicon(srv.Client())(t.Context(), host); err == nil || errors.Is(err, errTryLater) {
+		t.Errorf("a 404: err = %v, want one that is not errTryLater", err)
+	}
+	if _, err := FetchFavicon(PublicClient())(t.Context(), host); err == nil || errors.Is(err, errTryLater) {
+		t.Errorf("a local address: err = %v, want one that is not errTryLater", err)
+	}
+	srv.Close()
+	if _, err := FetchFavicon(srv.Client())(t.Context(), host); !errors.Is(err, errTryLater) {
+		t.Errorf("a closed server: err = %v, want errTryLater", err)
 	}
 }
 

@@ -14,10 +14,12 @@
   import EditForm from "./lib/EditForm.svelte";
   import { webURL } from "./lib/card";
   import { bookmarkIcon, menuIcon, pinIcon, plusIcon, searchIcon, stackIcon } from "./lib/icons";
-  import { keyAction, reselect } from "./lib/keys";
+  import { heldKind, keyAction, reselect, type Action } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
   import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
+  import { cardQueue } from "./lib/queue";
   import { isSnippet, pinnedTab, snippetsTab } from "./lib/snippets";
+  import { nearCards } from "./lib/strip";
 
   const searchDelay = 80;
 
@@ -42,6 +44,10 @@
   let cmd = $state(false); // Cmd is held, so a link card shows the hand cursor
   let typing: ReturnType<typeof setTimeout> | undefined;
   let latest = 0;
+  const onCard = cardQueue();
+  let iconTry = $state(0); // raised to ask again for the site icons that failed
+  let nearFirst = $state(0); // the cards in or near view, which load their pictures
+  let nearLast = $state(0);
   let labels: Label[] = $state([]);
   let filter = $state(""); // the tab on show: empty is All, else pinnedTab, snippetsTab or a label
   let picking = $state(""); // the card whose labels the picker edits
@@ -84,6 +90,15 @@
     typing = setTimeout(() => {
       load(true).catch(report);
     }, searchDelay);
+  }
+
+  // settle brings the cards up to the typed query; false when it changed meanwhile.
+  async function settle(): Promise<boolean> {
+    const asked = query;
+    clearTimeout(typing);
+    // Again when another load overtook this one.
+    while (query === asked && asked.trim() !== shownQuery) await load(asked.trim() !== "");
+    return query === asked;
   }
 
   function resetSearch(): void {
@@ -201,9 +216,23 @@
 
   async function onKey(e: KeyboardEvent): Promise<void> {
     if (picking || form || editing) return; // the picker or a form has the keys
-    const action = keyAction(e, selected, cards.length, { focused, query });
-    if (action.kind === "none") return;
+    const search = { focused, query };
+    const held = heldKind(e, search, shownQuery);
+    const action = keyAction(e, selected, cards.length, search);
+    if (!held && action.kind === "none") return;
     e.preventDefault();
+    if (!held && !("index" in action)) {
+      await act(action);
+      return;
+    }
+    await onCard(held ?? action.kind, async () => {
+      if (search.query !== query || !(await settle())) return;
+      if (picking || form || editing) return; // a key before this one opened it
+      await act(keyAction(e, selected, cards.length, search));
+    });
+  }
+
+  async function act(action: Action): Promise<void> {
     switch (action.kind) {
       case "select":
         select(action.index);
@@ -267,6 +296,20 @@
     }
   }
 
+  // Measured, not left to loading="lazy", so that cards are ready while the panel is hidden.
+  function measure(): void {
+    if (!strip) return;
+    const [a, b] = [strip.children[0], strip.children[1]] as (HTMLElement | undefined)[];
+    const pitch = a && b ? b.offsetLeft - a.offsetLeft : 0;
+    [nearFirst, nearLast] = nearCards(strip.scrollLeft, strip.clientWidth, pitch);
+  }
+
+  // A new list can move the strip without a scroll event.
+  $effect(() => {
+    void cards;
+    measure();
+  });
+
   let scrolledTo = 0;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   // A step to the next card glides; a jump lands at once.
@@ -289,6 +332,8 @@
     await load(!manual);
     await tick();
     strip?.children[selected]?.scrollIntoView({ inline: "nearest" });
+    measure();
+    await tick();
   }
 
   // painted resolves once the view, with the images in sight, is on screen.
@@ -313,6 +358,7 @@
         .catch(report)
         .then(painted)
         .then(() => Panel.Painted(e.data))
+        .then(() => iconTry++) // last, so a slow site does not hold the panel back
         .catch(report);
     });
     const offHidden = Events.On("panel:hidden", () => {
@@ -323,11 +369,13 @@
     const offChanged = Events.On("history:changed", () => {
       load(!open && !manual).catch(report);
     });
+    const offSiteIcons = Events.On("siteIcons:changed", () => iconTry++);
     return () => {
       clearTimeout(typing);
       offShown();
       offHidden();
       offChanged();
+      offSiteIcons();
     };
   });
 </script>
@@ -346,6 +394,7 @@
     lastY = e.screenY;
   }}
   onblur={() => (cmd = false)}
+  onresize={measure}
 />
 
 <main>
@@ -425,7 +474,7 @@
       {emptyMessage(shownQuery, filter)}
     </p>
   {:else}
-    <div class={["strip", { pointer }]} role="listbox" aria-label="Clipboard history" bind:this={strip} onwheel={onWheel}>
+    <div class={["strip", { pointer }]} role="listbox" aria-label="Clipboard history" bind:this={strip} onwheel={onWheel} onscroll={measure}>
       {#each cards as card, i (card.id)}
         <CardView
           {card}
@@ -436,6 +485,8 @@
           {now}
           query={shownQuery}
           colors={dots(card.labelIds, labels)}
+          {iconTry}
+          near={i >= nearFirst && i <= nearLast}
           onselect={() => select(i)}
           onchoose={(paste, plain) => choose(i, paste, plain).catch(report)}
           onopen={() => Items.Open(card.id).catch(report)}

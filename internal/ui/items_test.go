@@ -20,6 +20,7 @@ type fakeStore struct {
 	items    map[string]store.Item
 	touched  []string
 	touchErr error
+	calls    *calls
 	searched []string // query and label of each Search
 	found    []store.Item
 	rich     map[string][2][]byte // RTF and HTML by item id
@@ -58,6 +59,9 @@ func (f *fakeStore) Get(_ context.Context, id string) (store.Item, error) {
 
 func (f *fakeStore) Touch(_ context.Context, id string) error {
 	f.touched = append(f.touched, id)
+	if f.calls != nil {
+		*f.calls = append(*f.calls, "touch")
+	}
 	return f.touchErr
 }
 
@@ -150,7 +154,7 @@ func (f *fakeWatcher) OwnWrite(write func() (int, error)) error {
 	return nil
 }
 
-// calls is the order the panel and the paster are used in.
+// calls is the order the store, the panel and the paster are used in.
 type calls []string
 
 type fakePanel struct {
@@ -200,6 +204,7 @@ func newPasteTest(items ...store.Item) (*Items, *fakeStore, *fakeBoard, *fakeWat
 		s.items[it.ID] = it
 	}
 	c := &calls{}
+	s.calls = c
 	b, w, p, ps := &fakeBoard{}, &fakeWatcher{}, &fakePanel{calls: c}, &fakePaster{calls: c}
 	i := NewItems(s, b, w, p, ps, &fakeBrowser{}, nil, slog.New(slog.DiscardHandler))
 	i.delay = 0
@@ -235,7 +240,7 @@ func TestChoosePastes(t *testing.T) {
 	if err != nil || out != Pasted {
 		t.Fatalf("Choose = %q, %v; want %q, nil", out, err, Pasted)
 	}
-	if want := (calls{"hide", "reactivate", "post"}); !slices.Equal(*ps.calls, want) {
+	if want := (calls{"touch", "hide", "reactivate", "post"}); !slices.Equal(*ps.calls, want) {
 		t.Errorf("calls = %v, want %v", *ps.calls, want)
 	}
 	if b.text != "hello" || len(s.touched) != 1 {
@@ -252,10 +257,18 @@ func TestChooseCopiesOnly(t *testing.T) {
 		want          Outcome
 		calls         calls
 	}{
-		{"copy asked", false, true, true, nil, Copied, calls{"hide"}},
-		{"no Accessibility grant", true, false, true, nil, NoGrant, calls{"hide"}},
-		{"no app to return to", true, true, false, nil, NoApp, calls{"hide", "reactivate"}},
-		{"post fails", true, true, true, errors.New("no event"), PasteFailed, calls{"hide", "reactivate", "post"}},
+		{"copy asked", false, true, true, nil, Copied, calls{"touch", "hide"}},
+		{"no Accessibility grant", true, false, true, nil, NoGrant, calls{"touch", "hide"}},
+		{"no app to return to", true, true, false, nil, NoApp, calls{"touch", "hide", "reactivate"}},
+		{
+			"post fails",
+			true,
+			true,
+			true,
+			errors.New("no event"),
+			PasteFailed,
+			calls{"touch", "hide", "reactivate", "post"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

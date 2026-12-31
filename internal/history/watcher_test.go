@@ -20,6 +20,8 @@ type fakeSource struct {
 	count int
 	clip  Clip
 	reads int
+	// during, when set, runs once in the middle of a Read, as another app would.
+	during func()
 }
 
 func (f *fakeSource) ChangeCount() int {
@@ -32,7 +34,12 @@ func (f *fakeSource) Read(context.Context) (Clip, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.reads++
-	return f.clip, nil
+	c := f.clip
+	if f.during != nil {
+		f.during()
+		f.during = nil
+	}
+	return c, nil
 }
 
 // copy puts c on the fake pasteboard as another app would.
@@ -94,6 +101,69 @@ func TestUnchangedCountReadsNothing(t *testing.T) {
 	}
 	if len(sink.prunes) != 1 || sink.prunes[0] != 1000 {
 		t.Fatalf("prunes %v, want [1000]", sink.prunes)
+	}
+}
+
+func TestWrittenAfterTheCountChangedIsRecorded(t *testing.T) {
+	types := []string{"public.utf8-plain-text"}
+	for name, first := range map[string]Clip{"cleared": {}, "types declared": {Types: types}} {
+		t.Run(name, func(t *testing.T) {
+			w, src, sink, _ := newTest(t)
+			src.copy(first)
+			w.poll(t.Context())
+			src.clip = Clip{Types: types, Text: "late"}
+			w.poll(t.Context())
+			w.poll(t.Context())
+			if len(sink.items) != 1 || sink.items[0].Text != "late" {
+				t.Fatalf("recorded %+v, want the text once", sink.items)
+			}
+		})
+	}
+}
+
+func TestMarkedItemIsReadOnce(t *testing.T) {
+	w, src, _, _ := newTest(t)
+	src.copy(Clip{Types: []string{"org.nspasteboard.ConcealedType"}})
+	w.poll(t.Context())
+	w.poll(t.Context())
+	if src.reads != 1 {
+		t.Fatalf("%d reads of a marked item, want 1", src.reads)
+	}
+}
+
+func TestClearedPasteboardIsReadOnlyAFewTimes(t *testing.T) {
+	w, src, sink, _ := newTest(t)
+	for clears := 1; clears <= 2; clears++ {
+		src.copy(Clip{})
+		for range 3 * emptyReads {
+			w.poll(t.Context())
+		}
+		if want := clears * emptyReads; src.reads != want || len(sink.items) != 0 {
+			t.Fatalf(
+				"after %d clears: %d reads, recorded %v; want %d reads, nothing",
+				clears,
+				src.reads,
+				sink.items,
+				want,
+			)
+		}
+	}
+}
+
+func TestReadDuringAChangeIsReadAgain(t *testing.T) {
+	w, src, sink, _ := newTest(t)
+	src.copy(Clip{Text: "half of two copies"})
+	src.during = func() {
+		src.count++
+		src.clip = Clip{Text: "second"}
+	}
+	w.poll(t.Context())
+	if len(sink.items) != 0 {
+		t.Fatalf("recorded %+v from a pasteboard that changed under the read", sink.items)
+	}
+	w.poll(t.Context())
+	if len(sink.items) != 1 || sink.items[0].Text != "second" {
+		t.Fatalf("recorded %+v, want the second copy", sink.items)
 	}
 }
 

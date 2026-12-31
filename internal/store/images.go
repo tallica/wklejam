@@ -88,3 +88,43 @@ func removeTemps(dir string) error {
 	}
 	return errors.Join(errs...)
 }
+
+// removeOrphans deletes the image files that no item has, as a crash between
+// writeImage and the commit leaves, once a call before cutoff, in Unix
+// milliseconds, has found them so.
+func (s *Store) removeOrphans(ctx context.Context, cutoff int64) error {
+	dir := filepath.Join(s.dir, imagesDir)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, e := range entries {
+		if !e.Type().IsRegular() || filepath.Ext(e.Name()) != imageExt {
+			continue
+		}
+		seen, orphan, err := s.orphanSince(ctx, e.Name())
+		if err == nil && orphan && seen < cutoff {
+			err = removeIfExists(filepath.Join(dir, e.Name()))
+			if err == nil {
+				_, err = s.db.ExecContext(ctx, "DELETE FROM orphan_images WHERE name = ?", e.Name())
+			}
+		}
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
+
+// orphanSince reports whether no item has the image file name, and when that was
+// first found, which is now for one not found before.
+func (s *Store) orphanSince(ctx context.Context, name string) (seen int64, orphan bool, err error) {
+	var used bool
+	err = s.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM items WHERE id = ? AND blob_path <> '')",
+		strings.TrimSuffix(name, imageExt)).Scan(&used)
+	if err != nil || used {
+		return 0, false, err
+	}
+	err = s.db.QueryRowContext(ctx, `INSERT INTO orphan_images (name, seen_at) VALUES (?, ?)
+		ON CONFLICT (name) DO UPDATE SET seen_at = seen_at RETURNING seen_at`, name, s.nowMilli()).Scan(&seen)
+	return seen, err == nil, err
+}

@@ -197,12 +197,12 @@ func (i *Items) Choose(ctx context.Context, id string, paste, plain bool) (Outco
 	if err := i.writes.OwnWrite(write); err != nil {
 		return "", err
 	}
-	i.panel.Hide()
-	out := i.paste(ctx, paste)
+	// Before the hide, which has the frontend load the list for the next open.
 	if err := i.store.Touch(ctx, id); err != nil {
 		i.log.Error("move the chosen item to the top", "err", err)
 	}
-	return out, nil
+	i.panel.Hide()
+	return i.paste(ctx, paste), nil
 }
 
 // paste posts Cmd+V once the previous app is back in front.

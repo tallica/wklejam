@@ -101,8 +101,8 @@ func TestMigrateTwiceIsNoop(t *testing.T) {
 		t.Errorf("history.limit = %q, %v; want 5", v, err)
 	}
 	var version int
-	if err := s.db.QueryRowContext(t.Context(), "PRAGMA user_version").Scan(&version); err != nil || version != 6 {
-		t.Errorf("user_version = %d, %v; want 6", version, err)
+	if err := s.db.QueryRowContext(t.Context(), "PRAGMA user_version").Scan(&version); err != nil || version != 8 {
+		t.Errorf("user_version = %d, %v; want 8", version, err)
 	}
 }
 
@@ -876,6 +876,44 @@ func TestPurge(t *testing.T) {
 	}
 	if got := count(t, s, "SELECT count(*) FROM items"); got != 2 {
 		t.Errorf("%d rows left, want the recent tombstone and the live item", got)
+	}
+}
+
+func TestPurgeRemovesOrphanImagesAfterAWait(t *testing.T) {
+	const day = 24 * time.Hour
+	dir := t.TempDir()
+	s, c := openTest(t, dir)
+	it, err := s.UpsertItem(t.Context(), Clip{Kind: KindImage, PNG: []byte("png"), Width: 1, Height: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const orphan = "orphan" + imageExt
+	if err := s.writeImage(orphan, []byte("png")); err != nil {
+		t.Fatal(err)
+	}
+	// Written long ago, as an image is when an older database is put back.
+	long := c.now().Add(-400 * day)
+	for _, name := range []string{it.ImageName, orphan} {
+		if err := os.Chtimes(filepath.Join(dir, imagesDir, name), long, long); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, step := range []struct {
+		after time.Duration
+		want  bool
+	}{{0, true}, {29 * day, true}, {2 * day, false}} {
+		c.advance(step.after)
+		if _, err := s.Purge(t.Context(), 30*day); err != nil {
+			t.Fatal(err)
+		}
+		for name, want := range map[string]bool{it.ImageName: true, orphan: step.want} {
+			if got, err := exists(filepath.Join(dir, imagesDir, name)); err != nil || got != want {
+				t.Errorf("%v later, %s: exists %v, %v; want %v", step.after, name, got, err, want)
+			}
+		}
+	}
+	if got := count(t, s, "SELECT count(*) FROM orphan_images"); got != 0 {
+		t.Errorf("%d orphans still noted after the removal", got)
 	}
 }
 
