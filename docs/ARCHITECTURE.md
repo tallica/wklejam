@@ -194,4 +194,6 @@ update of the ad-hoc signed app, is to verify.
   are never pruned.
 - **The search index follows `items.seq`.** `items_fts` is an FTS5
   external-content table keyed on the integer `seq`, not the implicit rowid,
-  which `VACUUM` may renumber; triggers keep it current.
+  which `VACUUM` may renumber; triggers keep it current. Its `secure-delete`
+  option is on, since `PRAGMA secure_delete` does not reach words FTS5 keeps
+  until its segments merge.

@@ -14,8 +14,9 @@ wklejam reads everything copied in any app and keeps it in
 `~/Library/Application Support/wklejam/`, encrypted:
 
 - the SQLite database `wklejam.db`, with its search index and journals, is
-  encrypted as a whole (Adiantum, through `ncruces/go-sqlite3`), and freed pages
-  are zeroed, so deleted text does not linger in the file;
+  encrypted as a whole (Adiantum, through `ncruces/go-sqlite3`); freed pages are
+  zeroed and deleted words are removed from the index, so deleted text does not
+  linger in the file;
 - each image in `images/` is sealed with AES-256-GCM;
 - the hash that spots a repeated copy is keyed, so a guessed text cannot be
   checked against a copy of the folder.

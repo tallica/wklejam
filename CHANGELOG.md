@@ -18,6 +18,11 @@ get an entry.
 - Selecting the first card by hand no longer holds the selection there; the
   panel opens on the newest card after a copy.
 
+### Security
+
+- Words of deleted, edited and pruned cards no longer linger in the encrypted
+  search index; the first launch clears those already there.
+
 ## [0.5.1] - 2026-12-29
 
 ### Fixed
