@@ -122,17 +122,19 @@ needs no Accessibility permission.
 2. **Choose.** `Items.Choose` writes the item to the pasteboard through
    `Watcher.OwnWrite` (a `files` item as file URLs, as Finder's copy does;
    formatted text with the RTF and HTML read from the store for it, unless the
-   frontend asks for plain text) and hides the panel. To paste, it brings the
-   remembered app back to the front, waits briefly (`pasteDelay`, to verify) for
-   it to take the keyboard, and posts Cmd+V; the panel is hidden first so the
-   key event cannot reach it. Posting needs Accessibility permission, which
-   `Panel.PasteAllowed` reports for the panel's hint; without it, or when the
-   remembered app has quit, the item is only copied. Once the item is copied,
-   `Choose` returns an outcome (pasted, copied, or why it only copied) rather
-   than an error, and the frontend turns a copy meant to paste into a notice
-   that stays until the next choose; an error means nothing was copied. Last, it
-   bumps the item's `used_at`, logging a failure rather than reporting it, since
-   the watcher passes over the app's own write and so cannot move the card up.
+   frontend asks for plain text), bumps the item's `used_at` and hides the
+   panel. The bump is needed since the watcher passes over the app's own write
+   and so cannot move the card up, and it comes before the hide, on which the
+   frontend sets up the next open; its failure is only logged. To paste, it
+   brings the remembered app back to the front, waits briefly (`pasteDelay`, to
+   verify) for it to take the keyboard, and posts Cmd+V; the panel is hidden
+   first so the key event cannot reach it. Posting needs Accessibility
+   permission, which `Panel.PasteAllowed` reports for the panel's hint; without
+   it, or when the remembered app has quit, the item is only copied. Once the
+   item is copied, `Choose` returns an outcome (pasted, copied, or why it only
+   copied) rather than an error, and the frontend turns a copy meant to paste
+   into a notice that stays until the next choose; an error means nothing was
+   copied.
 3. **Hide.** When the frontend asks (the keys are in
    [README.md](../README.md#usage)), after a choose, and when the panel loses
    key status, as it does on a click in another app.
