@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { errorText } from "./notice";
   import { formAction, savedText } from "./snippets";
   import { languages, resolveLanguage } from "./syntax";
 
@@ -41,7 +42,7 @@
     try {
       await onsave(savedText(initialText, text), title, language);
     } catch (err) {
-      problem = err instanceof Error ? err.message : String(err);
+      problem = errorText(err);
     }
   }
 

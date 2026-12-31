@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import type { Label } from "../../bindings/github.com/tallica/wklejam/internal/ui";
   import { pickerAction, toggled } from "./labels";
+  import { errorText } from "./notice";
 
   let {
     labels,
@@ -34,7 +35,7 @@
       typed = "";
       renaming = "";
     } catch (err) {
-      problem = err instanceof Error ? err.message : String(err);
+      problem = errorText(err);
     }
   }
 
