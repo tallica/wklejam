@@ -60,26 +60,33 @@
     if (near) wanted = true;
   });
 
+  // Reads card, so a reload reads the size again; the old one shows meanwhile.
   $effect(() => {
     const { id, kind } = card;
-    size = -1;
     if (kind !== "files" || !wanted) return;
     let current = true;
     Items.FilesSize(id)
       .then((n) => {
         if (current) size = n;
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        if (current) size = -1;
+        console.error(err);
+      });
     return () => (current = false);
   });
 
+  // Deriveds, so a reload that leaves these the same keeps the colours.
+  const kind = $derived(card.kind);
+  const language = $derived(card.language);
+  const source = $derived(card.text);
+
   // Plain text shows until the grammar has loaded, and stays if it fails.
   $effect(() => {
-    const { text, language, kind } = card;
     lines = null;
     if (kind !== "text" || language === "") return;
     let current = true;
-    tokenize(text, language)
+    tokenize(source, language)
       .then((found) => {
         if (current) lines = found;
       })

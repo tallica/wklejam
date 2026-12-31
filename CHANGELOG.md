@@ -31,6 +31,8 @@ get an entry.
 - Image files left behind by a crash are removed 30 days after they are found.
 - Site icons appear as soon as Show site icons is turned on, and come back after
   wklejam was started offline.
+- Code cards keep their colours, and files cards their size, when the list
+  updates, such as after a copy or a pin.
 
 ### Security
 
