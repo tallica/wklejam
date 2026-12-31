@@ -60,26 +60,33 @@
     if (near) wanted = true;
   });
 
+  // Reads card, so a reload reads the size again; the old one shows meanwhile.
   $effect(() => {
     const { id, kind } = card;
-    size = -1;
     if (kind !== "files" || !wanted) return;
     let current = true;
     Items.FilesSize(id)
       .then((n) => {
         if (current) size = n;
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        if (current) size = -1;
+        console.error(err);
+      });
     return () => (current = false);
   });
 
+  // Deriveds, so a reload that leaves these the same keeps the colours.
+  const kind = $derived(card.kind);
+  const language = $derived(card.language);
+  const source = $derived(card.text);
+
   // Plain text shows until the grammar has loaded, and stays if it fails.
   $effect(() => {
-    const { text, language, kind } = card;
     lines = null;
     if (kind !== "text" || language === "") return;
     let current = true;
-    tokenize(text, language)
+    tokenize(source, language)
       .then((found) => {
         if (current) lines = found;
       })
@@ -87,6 +94,8 @@
     return () => (current = false);
   });
 </script>
+
+{#snippet marked(shown: string)}{#each highlight(shown, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{/snippet}
 
 <!-- The panel's window-wide keys act on the selected card, so no key handler here. -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -101,7 +110,7 @@
   <header class={{ tinted: card.appColor }} style:--app={card.appColor || undefined}>
     {#if card.appIcon && !noAppIcon}<img class="app-icon" src={card.appIcon} alt="" onerror={() => (noAppIcon = true)} />{/if}
     <span class="app"
-      >{#if card.title}{#each highlight(card.title, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{:else if card.kind === "files"}{card.files > 1 ? `${card.files} files` : "File"}{:else}{card.sourceApp || "Unknown app"}{/if}</span
+      >{#if card.title}{@render marked(card.title)}{:else if card.kind === "files"}{card.files > 1 ? `${card.files} files` : "File"}{:else}{card.sourceApp || "Unknown app"}{/if}</span
     >
     {#each colors as color}<span class="dot" style:background={color}></span>{/each}
     {#if card.pinned}<button
@@ -135,9 +144,7 @@
           {:else}
             <img class="file-icon" src={file.icon} alt="" onerror={() => (noIcon[k] = true)} />
           {/if}
-          <span class="name"
-            >{#each highlight(file.name, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
-          >
+          <span class="name">{@render marked(file.name)}</span>
           <span class="dir">{file.dir}</span>
         </li>
       {/each}
@@ -151,23 +158,17 @@
     <div class="link" title="⌘-click or o to open">
       <span class="site">
         {#if wanted && failedSiteIcon !== siteIcon}<img class="site-icon" src="/favicons/{parts.hostname}" alt="" onerror={() => (failedSiteIcon = siteIcon)} />{/if}
-        <span class="host"
-          >{#each highlight(parts.host, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
-        >
+        <span class="host">{@render marked(parts.host)}</span>
       </span>
-      {#if parts.rest}<span class="path"
-          >{#each highlight(parts.rest, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
-        >{/if}
+      {#if parts.rest}<span class="path">{@render marked(parts.rest)}</span>{/if}
     </div>
   {:else if swatch}
     <div class="swatch">
       <span class="chip" style:--swatch={swatch}></span>
-      <span class="value"
-        >{#each highlight(swatch, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
-      >
+      <span class="value">{@render marked(swatch)}</span>
     </div>
   {:else}
-    <pre class={{ code }} style:font-size={code ? undefined : `${textSize(text)}px`}>{#each highlight(text, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</pre>
+    <pre class={{ code }} style:font-size={code ? undefined : `${textSize(text)}px`}>{@render marked(text)}</pre>
   {/if}
   <footer>
     <span class="meta"

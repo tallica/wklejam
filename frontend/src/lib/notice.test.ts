@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { Outcome } from "../../bindings/github.com/tallica/wklejam/internal/ui/models";
-import { emptyMessage, failureNotice, outcomeNotice } from "./notice";
+import {
+  emptyMessage,
+  errorText,
+  failureNotice,
+  outcomeNotice,
+} from "./notice";
 
 describe("outcomeNotice", () => {
   it("says nothing when the choose did what was asked", () => {
@@ -15,6 +20,14 @@ describe("outcomeNotice", () => {
   it("explains a copy that was meant to paste", () => {
     expect(outcomeNotice(Outcome.NoApp)).toContain("has quit");
     expect(outcomeNotice(Outcome.PasteFailed)).toContain("Cmd+V pastes it");
+  });
+});
+
+describe("errorText", () => {
+  it("takes an Error's message and anything else as it is", () => {
+    expect(errorText(new Error("pasteboard busy"))).toBe("pasteboard busy");
+    expect(errorText("item not found")).toBe("item not found");
+    expect(errorText(new Error(""))).toBe("");
   });
 });
 

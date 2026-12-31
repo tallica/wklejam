@@ -101,7 +101,7 @@ func (s *Store) UpsertItem(ctx context.Context, c Clip) (Item, error) {
 		id = uuid.NewV4().String()
 		var blob string
 		if c.Kind == KindImage {
-			name := id + imageExt
+			name := id + ImageExt
 			if err := s.writeImage(name, c.PNG); err != nil {
 				return err
 			}
@@ -244,7 +244,7 @@ func (s *Store) replaceText(ctx context.Context, tx *sql.Tx, id, text string) er
 		return err
 	}
 	if kind != KindText {
-		return fmt.Errorf("item %s is %s, not text", id, kind)
+		return ErrNotText
 	}
 	if text == old {
 		return nil

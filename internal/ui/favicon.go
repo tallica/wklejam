@@ -84,28 +84,21 @@ func (f *Favicons) icon(ctx context.Context, host string) []byte {
 
 // SiteIcons serves /favicons/<host>, a 404 when the setting is off.
 func SiteIcons(f *Favicons) func(next http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			host, ok := strings.CutPrefix(r.URL.Path, faviconsPrefix)
-			if !ok {
-				next.ServeHTTP(w, r)
-				return
-			}
-			host = strings.ToLower(host)
-			if !siteHost.MatchString(host) || !f.enabled(r.Context()) {
-				http.NotFound(w, r)
-				return
-			}
-			data := f.icon(r.Context(), host)
-			if data == nil {
-				http.NotFound(w, r)
-				return
-			}
-			w.Header().Set("Content-Type", http.DetectContentType(data))
-			w.Header().Set("Cache-Control", "no-store")
-			http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
-		})
-	}
+	return under(faviconsPrefix, func(w http.ResponseWriter, r *http.Request, host string) {
+		host = strings.ToLower(host)
+		if !siteHost.MatchString(host) || !f.enabled(r.Context()) {
+			http.NotFound(w, r)
+			return
+		}
+		data := f.icon(r.Context(), host)
+		if data == nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", http.DetectContentType(data))
+		w.Header().Set("Cache-Control", "no-store")
+		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
+	})
 }
 
 // FetchFavicon gets https://<host>/favicon.ico with client, if it is an image.
@@ -166,6 +159,7 @@ func PublicClient() *http.Client {
 			Proxy:               nil, // a proxy would dial on the client's behalf, past the check
 			DialContext:         dialer.DialContext,
 			TLSHandshakeTimeout: faviconTimeout,
+			IdleConnTimeout:     faviconTimeout,
 		},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if req.URL.Scheme != "https" || len(via) >= 3 {

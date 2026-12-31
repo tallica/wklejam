@@ -50,8 +50,17 @@ func TestSiteIcons(t *testing.T) {
 		if rec.Code != want {
 			t.Errorf("%s: status %d, want %d", path, rec.Code, want)
 		}
-		if want == http.StatusOK && !bytes.Equal(rec.Body.Bytes(), ico) {
+		if want != http.StatusOK {
+			continue
+		}
+		if !bytes.Equal(rec.Body.Bytes(), ico) {
 			t.Errorf("%s: body is not the icon", path)
+		}
+		if got := rec.Header().Get("Content-Type"); got != "image/x-icon" {
+			t.Errorf("%s: Content-Type = %q, want the detected image/x-icon", path, got)
+		}
+		if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+			t.Errorf("%s: Cache-Control = %q, want no-store", path, got)
 		}
 	}
 	if n := asked.Load(); n != 2 {

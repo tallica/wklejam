@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { editAction } from "./edit";
+  import { errorText } from "./notice";
   import { savedText } from "./snippets";
 
   let {
@@ -28,7 +29,7 @@
     try {
       await onsave(savedText(initialText, text), add);
     } catch (err) {
-      problem = err instanceof Error ? err.message : String(err);
+      problem = errorText(err);
     }
   }
 

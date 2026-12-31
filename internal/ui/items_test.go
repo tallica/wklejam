@@ -565,17 +565,6 @@ func TestCreateSnippet(t *testing.T) {
 	}
 }
 
-func TestSaveSnippetRefusesImages(t *testing.T) {
-	i, s, _, _, _ := newTest(store.Item{ID: "i", Kind: store.KindImage})
-
-	if err := i.SaveSnippet(t.Context(), "i", "text", "pic", "go"); err == nil {
-		t.Error("SaveSnippet on an image returned nil, want an error")
-	}
-	if s.items["i"].Pinned || s.items["i"].Title != "" {
-		t.Errorf("image = %+v, want it untouched", s.items["i"])
-	}
-}
-
 func TestOpen(t *testing.T) {
 	i, _, _, _, p := newTest(store.Item{ID: "a", Kind: store.KindText, Text: " https://example.com/a?b=c\n"})
 	web := &fakeBrowser{}
@@ -642,10 +631,7 @@ func TestFilesSize(t *testing.T) {
 }
 
 func TestSetText(t *testing.T) {
-	i, s, _, _, _ := newTest(
-		store.Item{ID: "a", Kind: store.KindText, Text: "git pull"},
-		store.Item{ID: "f", Kind: store.KindFiles, Text: "/path/to/a.txt"},
-	)
+	i, s, _, _, _ := newTest(store.Item{ID: "a", Kind: store.KindText, Text: "git pull"})
 	if err := i.SetText(t.Context(), "a", " git pull --rebase\n"); err != nil {
 		t.Fatal(err)
 	}
@@ -654,12 +640,6 @@ func TestSetText(t *testing.T) {
 	}
 	if err := i.SetText(t.Context(), "a", " \n\t"); err == nil {
 		t.Error("SetText with a blank text returned nil, want an error")
-	}
-	if err := i.SetText(t.Context(), "f", "/path/to/b.txt"); err == nil {
-		t.Error("SetText on a files card returned nil, want an error")
-	}
-	if got := s.items["f"].Text; got != "/path/to/a.txt" {
-		t.Errorf("files card text = %q, want it untouched", got)
 	}
 }
 

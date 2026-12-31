@@ -1,4 +1,4 @@
-import type { Key } from "./keys";
+import { noModifier, type Key } from "./keys";
 
 export type EditAction =
   { kind: "replace" } | { kind: "add" } | { kind: "close" } | { kind: "none" };
@@ -8,7 +8,7 @@ export function editAction(k: Key): EditAction {
   if (k.key === "Enter" && k.metaKey && !k.ctrlKey && !k.altKey) {
     return { kind: k.shiftKey ? "add" : "replace" };
   }
-  if (k.key === "Escape" && !k.metaKey && !k.ctrlKey && !k.altKey) {
+  if (k.key === "Escape" && noModifier(k)) {
     return { kind: "close" };
   }
   return { kind: "none" };

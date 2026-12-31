@@ -47,6 +47,11 @@ export function reselect(
   return at >= 0 ? at : clamp(selected, ids.length);
 }
 
+// Shift is not counted: Shift+Tab needs it.
+export function noModifier(k: Key): boolean {
+  return !k.metaKey && !k.ctrlKey && !k.altKey;
+}
+
 // cmdDigit reads the digit from the key's position under Option, which can
 // make it a symbol (Option+3 is £ on a US layout; to verify in the webview).
 function cmdDigit(k: Key): string | undefined {
@@ -72,46 +77,22 @@ export function keyAction(
     if (search.focused || search.query !== "") return { kind: "clear-search" };
     return selected > 0 && count > 0 ? { kind: "first" } : { kind: "hide" };
   }
-  if (
-    k.key === "/" &&
-    !search.focused &&
-    !k.metaKey &&
-    !k.ctrlKey &&
-    !k.altKey
-  ) {
+  if (k.key === "/" && !search.focused && noModifier(k)) {
     return { kind: "search" };
   }
-  if (
-    k.key === "n" &&
-    !search.focused &&
-    !k.metaKey &&
-    !k.ctrlKey &&
-    !k.altKey
-  ) {
+  if (k.key === "n" && !search.focused && noModifier(k)) {
     return { kind: "new-snippet" };
   }
-  if (
-    k.key === "m" &&
-    !search.focused &&
-    !k.metaKey &&
-    !k.ctrlKey &&
-    !k.altKey
-  ) {
+  if (k.key === "m" && !search.focused && noModifier(k)) {
     return { kind: "menu" };
   }
   if (search.focused && (k.key === "ArrowDown" || k.key === "ArrowUp")) {
     return { kind: "leave-search" };
   }
-  if (k.key === "Tab" && !k.metaKey && !k.ctrlKey && !k.altKey) {
+  if (k.key === "Tab" && noModifier(k)) {
     return { kind: "label-tab", step: k.shiftKey ? -1 : 1 };
   }
-  if (
-    (k.key === "]" || k.key === "[") &&
-    !search.focused &&
-    !k.metaKey &&
-    !k.ctrlKey &&
-    !k.altKey
-  ) {
+  if ((k.key === "]" || k.key === "[") && !search.focused && noModifier(k)) {
     return { kind: "label-tab", step: k.key === "]" ? 1 : -1 };
   }
   if (count === 0) return none;
@@ -138,7 +119,7 @@ export function keyAction(
   if (k.key === "Enter" && !k.metaKey && !k.ctrlKey) {
     return { kind: "choose", index: i, paste: !k.shiftKey, plain: k.altKey };
   }
-  if (k.metaKey || k.ctrlKey || k.altKey) return none;
+  if (!noModifier(k)) return none;
   // In the search field the other keys are typing; Left and Right still move.
   switch (k.key) {
     case "ArrowLeft":

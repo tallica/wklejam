@@ -12,6 +12,14 @@ function key(k: string, mods: Partial<Key> = {}): Key {
   };
 }
 
+// Every way of holding the four modifiers.
+const combos = Array.from({ length: 16 }, (_, i) => ({
+  metaKey: (i & 1) !== 0,
+  shiftKey: (i & 2) !== 0,
+  ctrlKey: (i & 4) !== 0,
+  altKey: (i & 8) !== 0,
+}));
+
 describe("keyAction", () => {
   it("stops the selection at both ends", () => {
     expect(keyAction(key("ArrowLeft"), 0, 3)).toEqual({
@@ -395,5 +403,46 @@ describe("clamp", () => {
     expect(clamp(5, 3)).toBe(2);
     expect(clamp(-1, 3)).toBe(0);
     expect(clamp(2, 0)).toBe(0);
+  });
+});
+
+describe("keyAction with modifiers", () => {
+  it("takes a plain key only without Cmd, Control or Option", () => {
+    const plain = [
+      ["/", { kind: "search" }],
+      ["n", { kind: "new-snippet" }],
+      ["m", { kind: "menu" }],
+      ["[", { kind: "label-tab", step: -1 }],
+      ["]", { kind: "label-tab", step: 1 }],
+      ["ArrowLeft", { kind: "select", index: 0 }],
+      ["ArrowRight", { kind: "select", index: 2 }],
+      ["p", { kind: "pin", index: 1 }],
+      ["l", { kind: "labels", index: 1 }],
+      ["s", { kind: "snippet", index: 1 }],
+      ["e", { kind: "edit", index: 1 }],
+      ["o", { kind: "open", index: 1 }],
+      ["Backspace", { kind: "delete", index: 1 }],
+      ["Delete", { kind: "delete", index: 1 }],
+    ] as const;
+    for (const mods of combos) {
+      const held = mods.metaKey || mods.ctrlKey || mods.altKey;
+      for (const [k, action] of plain) {
+        expect(
+          keyAction(key(k, mods), 1, 3),
+          JSON.stringify([k, mods]),
+        ).toEqual(held ? { kind: "none" } : action);
+      }
+      expect(keyAction(key("Tab", mods), 1, 3), JSON.stringify(mods)).toEqual(
+        held
+          ? { kind: "none" }
+          : { kind: "label-tab", step: mods.shiftKey ? -1 : 1 },
+      );
+    }
+  });
+
+  it("takes Esc whatever is held", () => {
+    for (const mods of combos) {
+      expect(keyAction(key("Escape", mods), 0, 3)).toEqual({ kind: "hide" });
+    }
   });
 });

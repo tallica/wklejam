@@ -22,9 +22,13 @@ export function outcomeNotice(outcome: Outcome): string {
   }
 }
 
+export function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
 // failureNotice is for a choose that failed before anything was copied.
 export function failureNotice(err: unknown): string {
-  const why = err instanceof Error ? err.message : String(err);
+  const why = errorText(err);
   return `The last card could not be copied: ${why.trim() || "unknown error"}.`;
 }
 

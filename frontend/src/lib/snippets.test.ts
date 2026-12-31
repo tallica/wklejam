@@ -13,6 +13,14 @@ function key(k: string, mods: Partial<Key> = {}): Key {
   };
 }
 
+// Every way of holding the four modifiers.
+const combos = Array.from({ length: 16 }, (_, i) => ({
+  metaKey: (i & 1) !== 0,
+  shiftKey: (i & 2) !== 0,
+  ctrlKey: (i & 4) !== 0,
+  altKey: (i & 8) !== 0,
+}));
+
 describe("formAction", () => {
   it("saves on Enter outside the text and closes on Esc", () => {
     expect(formAction(key("Enter"), false)).toEqual({ kind: "save" });
@@ -64,5 +72,35 @@ describe("isSnippet", () => {
     expect(isSnippet({ pinned: true, title: "deploy" })).toBe(true);
     expect(isSnippet({ pinned: true, title: "" })).toBe(false);
     expect(isSnippet({ pinned: false, title: "deploy" })).toBe(false);
+  });
+});
+
+describe("formAction with modifiers", () => {
+  it("closes on Esc only without Cmd, Control or Option", () => {
+    for (const mods of combos) {
+      const held = mods.metaKey || mods.ctrlKey || mods.altKey;
+      for (const inText of [false, true]) {
+        expect(
+          formAction(key("Escape", mods), inText),
+          JSON.stringify(mods),
+        ).toEqual({ kind: held ? "none" : "close" });
+      }
+    }
+  });
+
+  it("saves on Cmd+Enter, or on Enter outside the text", () => {
+    for (const mods of combos) {
+      const held = mods.metaKey || mods.ctrlKey || mods.altKey;
+      const command =
+        mods.metaKey && !mods.shiftKey && !mods.ctrlKey && !mods.altKey;
+      for (const inText of [false, true]) {
+        expect(
+          formAction(key("Enter", mods), inText),
+          JSON.stringify([inText, mods]),
+        ).toEqual({
+          kind: command || (!held && !inText) ? "save" : "none",
+        });
+      }
+    }
   });
 });
