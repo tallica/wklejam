@@ -14,7 +14,7 @@
   import EditForm from "./lib/EditForm.svelte";
   import { webURL } from "./lib/card";
   import { bookmarkIcon, menuIcon, pinIcon, plusIcon, searchIcon, stackIcon } from "./lib/icons";
-  import { keyAction, reselect } from "./lib/keys";
+  import { awaitsResults, keyAction, reselect } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
   import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
   import { isSnippet, pinnedTab, snippetsTab } from "./lib/snippets";
@@ -42,6 +42,7 @@
   let cmd = $state(false); // Cmd is held, so a link card shows the hand cursor
   let typing: ReturnType<typeof setTimeout> | undefined;
   let latest = 0;
+  let settling = false; // a key waits for the results it acts on
   let labels: Label[] = $state([]);
   let filter = $state(""); // the tab on show: empty is All, else pinnedTab, snippetsTab or a label
   let picking = $state(""); // the card whose labels the picker edits
@@ -84,6 +85,15 @@
     typing = setTimeout(() => {
       load(true).catch(report);
     }, searchDelay);
+  }
+
+  // settle brings the cards up to the typed query; false when it changed meanwhile.
+  async function settle(): Promise<boolean> {
+    const asked = query;
+    clearTimeout(typing);
+    // Again when another load overtook this one.
+    while (query === asked && asked.trim() !== shownQuery) await load(asked.trim() !== "");
+    return query === asked;
   }
 
   function resetSearch(): void {
@@ -201,7 +211,18 @@
 
   async function onKey(e: KeyboardEvent): Promise<void> {
     if (picking || form || editing) return; // the picker or a form has the keys
-    const action = keyAction(e, selected, cards.length, { focused, query });
+    const search = { focused, query };
+    if (awaitsResults(e, search, shownQuery)) {
+      e.preventDefault();
+      if (settling) return; // a second Enter would paste twice
+      settling = true;
+      try {
+        if (!(await settle())) return;
+      } finally {
+        settling = false;
+      }
+    }
+    const action = keyAction(e, selected, cards.length, search);
     if (action.kind === "none") return;
     e.preventDefault();
     switch (action.kind) {

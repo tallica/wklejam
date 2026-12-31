@@ -85,16 +85,17 @@ Before a release, with `make run`:
    and Enter pastes.
 9. Press `/` and type the start of a word from a card: only matching cards
    remain, with the match marked, and the field takes the keys (`p` types a
-   letter). Left and Right still move, Enter pastes the selected result, Down
-   leaves the field so `p` pins the result, and Esc clears and leaves the field,
-   even when it is empty, before the next Esc selects the first card and the one
-   after hides the panel. A copy made while the panel is open does not move the
-   selection off its card. The search is empty and unfocused the next time the
-   panel opens, the first time after launch included. Select the third card,
-   hide the panel with Cmd+Shift+V and open it again: the third card is still
-   selected and in view. Press Esc, hide the panel, copy something and open it
-   again: the new copy is first and selected. Open, hide, copy and open again
-   without moving the selection: the new copy is selected.
+   letter). Left and Right still move, Enter pastes the selected result, even
+   when pressed as soon as the word is typed, Down leaves the field so `p` pins
+   the result, and Esc clears and leaves the field, even when it is empty,
+   before the next Esc selects the first card and the one after hides the panel.
+   A copy made while the panel is open does not move the selection off its card.
+   The search is empty and unfocused the next time the panel opens, the first
+   time after launch included. Select the third card, hide the panel with
+   Cmd+Shift+V and open it again: the third card is still selected and in view.
+   Press Esc, hide the panel, copy something and open it again: the new copy is
+   first and selected. Open, hide, copy and open again without moving the
+   selection: the new copy is selected.
 10. Press `l` on a card, type a name and press Enter: the label is added to the
     card and shows as a dot on it and as a tab. Try each label key in
     [README.md](../README.md#usage); the panel opens with the picker closed.

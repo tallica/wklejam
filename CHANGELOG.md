@@ -17,6 +17,8 @@ get an entry.
 
 - Selecting the first card by hand no longer holds the selection there; the
   panel opens on the newest card after a copy.
+- Pressing Enter right after typing a search pastes the first match, not a card
+  from before the search.
 
 ### Security
 
