@@ -169,18 +169,19 @@ func (Board) ChangeCount() int { return int(C.pbChangeCount()) }
 
 // Read returns the pasteboard's types, the paths of the files it references,
 // its text with any RTF and HTML, its image as PNG, and the name and bundle id
-// of the app in front, which is taken as the one that copied.
+// of the app in front, which is taken as the one that copied. Of an item marked
+// as not to be recorded it returns the types alone.
 func (b Board) Read(ctx context.Context) (history.Clip, error) {
 	if err := ctx.Err(); err != nil {
 		return history.Clip{}, err
+	}
+	if t := types(); history.Marked(t) {
+		return history.Clip{Types: t}, nil
 	}
 	c := history.Clip{
 		Text:         string(take(func(n *C.long) unsafe.Pointer { return C.pbText(n) })),
 		SourceApp:    string(take(func(n *C.long) unsafe.Pointer { return C.pbFrontmostApp(n) })),
 		SourceBundle: string(take(func(n *C.long) unsafe.Pointer { return C.pbFrontmostBundle(n) })),
-	}
-	if types := string(take(func(n *C.long) unsafe.Pointer { return C.pbTypes(n) })); types != "" {
-		c.Types = strings.Split(types, "\n")
 	}
 	if files := string(take(func(n *C.long) unsafe.Pointer { return C.pbFiles(n) })); files != "" {
 		c.Files = strings.Split(files, "\n")
@@ -192,6 +193,7 @@ func (b Board) Read(ctx context.Context) (history.Clip, error) {
 			c.PNG = take(func(n *C.long) unsafe.Pointer { return C.pbImage(n) })
 		}
 	}
+	c.Types = types() // again, for a mark added while the rest was read
 	log := b.Log
 	if log == nil {
 		log = slog.Default()
@@ -228,6 +230,14 @@ func written(count C.long) (int, error) {
 		return 0, errors.New("pasteboard write failed")
 	}
 	return int(count), nil
+}
+
+func types() []string {
+	joined := string(take(func(n *C.long) unsafe.Pointer { return C.pbTypes(n) }))
+	if joined == "" {
+		return nil
+	}
+	return strings.Split(joined, "\n")
 }
 
 func data(uti string) []byte {

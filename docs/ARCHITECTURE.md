@@ -73,7 +73,12 @@ secret, is not recorded.
    defines it. TIFF is converted to PNG, and an image that does not decode is
    logged and dropped, so its text can still be kept. The app in front at that
    moment is taken as the one that copied, and its name and bundle id are kept
-   with the item.
+   with the item. The types are read first, and nothing else when they mark the
+   item as one step 4 skips. An app clears the pasteboard or declares its types,
+   which changes the count, and then writes to it, which does not: a pasteboard
+   with no content is read again for up to four polls (whether that is long
+   enough for every app is to verify), and one whose count changed during the
+   read is read again at the next.
 4. The capture policy decides what is kept:
    - an item carrying `org.nspasteboard.ConcealedType` or
      `org.nspasteboard.TransientType` (the

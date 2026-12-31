@@ -26,6 +26,11 @@ const (
 	maxText  = 1 << 20
 	maxImage = 10 << 20
 	maxRich  = 2 << 20
+
+	// emptyReads is how many polls in a row may find a changed pasteboard empty
+	// before it counts as such: an app clears it or declares its types first and
+	// writes after, and only the first step changes the count.
+	emptyReads = 4
 )
 
 // skipTypes mark an item as not to be recorded: the nspasteboard.org types
@@ -76,6 +81,9 @@ type Watcher struct {
 
 	mu   sync.Mutex // held from reading the change count to reading the clip
 	last int
+
+	emptyAt int // the change count found empty, and in how many polls
+	empties int
 }
 
 // New returns a watcher that records from src into sink and calls notify after
@@ -165,16 +173,41 @@ func (w *Watcher) next(ctx context.Context) (store.Clip, bool, error) {
 	if n == w.last {
 		return store.Clip{}, false, nil
 	}
-	w.last = n
 	if paused, err := w.Paused(ctx); paused || err != nil {
+		w.last = n
 		return store.Clip{}, false, err
 	}
 	c, err := w.src.Read(ctx)
 	if err != nil {
+		w.last = n
 		return store.Clip{}, false, err
 	}
+	// Written to meanwhile, c may mix two copies; the next poll reads it again.
+	if w.src.ChangeCount() != n || w.unwritten(n, c) {
+		return store.Clip{}, false, nil
+	}
+	w.last = n
 	sc, ok := keep(c)
 	return sc, ok, nil
+}
+
+// unwritten reports whether c, read at change count n, has no content, whatever
+// types it declares, and may still be written.
+func (w *Watcher) unwritten(n int, c Clip) bool {
+	if Marked(c.Types) || len(c.Files) > 0 || c.Text != "" || len(c.PNG) > 0 {
+		return false
+	}
+	if n != w.emptyAt {
+		w.emptyAt, w.empties = n, 0
+	}
+	w.empties++
+	return w.empties < emptyReads
+}
+
+// Marked reports whether types carry one of skipTypes, so that a source need
+// not read what they mark.
+func Marked(types []string) bool {
+	return slices.ContainsFunc(types, func(t string) bool { return slices.Contains(skipTypes, t) })
 }
 
 // Formatted reports whether c is text to keep with its RTF or HTML, over any picture.
@@ -186,7 +219,7 @@ func Formatted(c Clip) bool {
 // formatted text is preferred over an image, an image over plain text, and an
 // item marked by skipTypes, blank, or over the size limits is not kept.
 func keep(c Clip) (store.Clip, bool) {
-	if slices.ContainsFunc(c.Types, func(t string) bool { return slices.Contains(skipTypes, t) }) {
+	if Marked(c.Types) {
 		return store.Clip{}, false
 	}
 	// The name and icon that come with a copied file are not what was copied.

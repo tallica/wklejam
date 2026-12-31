@@ -26,6 +26,8 @@ get an entry.
   from before the search.
 - Keys pressed in quick succession act one after another: two deletes remove two
   cards, and a second Enter no longer pastes twice.
+- A copy is no longer missed when wklejam checks the clipboard while another app
+  is still writing to it.
 - Site icons appear as soon as Show site icons is turned on, and come back after
   wklejam was started offline.
 
