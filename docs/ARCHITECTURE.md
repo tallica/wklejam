@@ -149,8 +149,11 @@ one lightness for every app so the bands read evenly. Both are worked out once
 per bundle id while the app runs; an app with a grey icon gets no colour, and
 one no longer installed gets neither. A link card's site icon comes from
 `/favicons/<host>`, which fetches the site's `/favicon.ico` once per host while
-the app runs and only while the `links.siteIcons` setting is on; what the fetch
-may reach is in [SECURITY.md](../SECURITY.md#exposure).
+the app runs and only while the `links.siteIcons` setting is on. A site that
+could not be reached is not remembered as having no icon: the panel asks again
+for icons that failed each time it opens and when the setting changes
+(`siteIcons:changed`). What the fetch may reach, and how often, is in
+[SECURITY.md](../SECURITY.md#exposure).
 
 ### Menu
 

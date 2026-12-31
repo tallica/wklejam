@@ -19,6 +19,8 @@ get an entry.
   panel opens on the newest card after a copy.
 - Pressing Enter right after typing a search pastes the first match, not a card
   from before the search.
+- Site icons appear as soon as Show site icons is turned on, and come back after
+  wklejam was started offline.
 
 ### Security
 

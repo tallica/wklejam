@@ -150,6 +150,9 @@ Before a release, with `make run`:
     without showing the panel. Turn the option off: it is no longer listed. Turn
     it on, turn it off in System Settings and restart wklejam: the option is
     off, and choosing it either turns it on or opens Login Items.
+21. Copy a web address and turn on Show site icons: the card gets its site's
+    icon without a restart. Quit, turn the network off, launch, turn it on again
+    and wait a minute: the icon is there once the panel has been opened.
 
 ## Go targets
 

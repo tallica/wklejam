@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // ico is the start of an ICO file, enough for http.DetectContentType.
@@ -58,6 +60,46 @@ func TestSiteIcons(t *testing.T) {
 	on = false
 	if rec := get("/favicons/example.com"); rec.Code != http.StatusNotFound {
 		t.Errorf("with the setting off: status %d, want 404", rec.Code)
+	}
+}
+
+func TestFaviconsRetryUnreachableSites(t *testing.T) {
+	asked := 0
+	var data []byte
+	err := fmt.Errorf("%w: offline", errUnreachable)
+	f := NewFavicons(func(context.Context, string) ([]byte, error) {
+		asked++
+		return data, err
+	}, nil, slog.New(slog.DiscardHandler))
+	now := time.UnixMilli(1_800_000_000_000)
+	f.now = func() time.Time { return now }
+	check := func(step string, wantAsked int, want []byte) {
+		t.Helper()
+		if got := f.icon(t.Context(), "example.com"); !bytes.Equal(got, want) || asked != wantAsked {
+			t.Errorf("%s: icon %v after %d fetches, want %v after %d", step, got, asked, want, wantAsked)
+		}
+	}
+	check("offline", 1, nil)
+	data, err = ico, nil
+	check("too soon", 1, nil)
+	now = now.Add(faviconRetry)
+	check("back online", 2, ico)
+	now = now.Add(faviconRetry)
+	check("kept", 2, ico)
+}
+
+func TestFetchFaviconTellsUnreachableFromNoIcon(t *testing.T) {
+	srv := httptest.NewTLSServer(http.NotFoundHandler())
+	host := strings.TrimPrefix(srv.URL, "https://")
+	if _, err := FetchFavicon(srv.Client())(t.Context(), host); err == nil || errors.Is(err, errUnreachable) {
+		t.Errorf("a 404: err = %v, want one that is not errUnreachable", err)
+	}
+	if _, err := FetchFavicon(PublicClient())(t.Context(), host); err == nil || errors.Is(err, errUnreachable) {
+		t.Errorf("a local address: err = %v, want one that is not errUnreachable", err)
+	}
+	srv.Close()
+	if _, err := FetchFavicon(srv.Client())(t.Context(), host); !errors.Is(err, errUnreachable) {
+		t.Errorf("a closed server: err = %v, want errUnreachable", err)
 	}
 }
 

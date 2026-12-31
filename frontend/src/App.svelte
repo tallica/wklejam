@@ -43,6 +43,7 @@
   let typing: ReturnType<typeof setTimeout> | undefined;
   let latest = 0;
   let settling = false; // a key waits for the results it acts on
+  let iconTry = $state(0); // raised to ask again for the site icons that failed
   let labels: Label[] = $state([]);
   let filter = $state(""); // the tab on show: empty is All, else pinnedTab, snippetsTab or a label
   let picking = $state(""); // the card whose labels the picker edits
@@ -334,6 +335,7 @@
         .catch(report)
         .then(painted)
         .then(() => Panel.Painted(e.data))
+        .then(() => iconTry++) // last, so a slow site does not hold the panel back
         .catch(report);
     });
     const offHidden = Events.On("panel:hidden", () => {
@@ -344,11 +346,13 @@
     const offChanged = Events.On("history:changed", () => {
       load(!open && !manual).catch(report);
     });
+    const offSiteIcons = Events.On("siteIcons:changed", () => iconTry++);
     return () => {
       clearTimeout(typing);
       offShown();
       offHidden();
       offChanged();
+      offSiteIcons();
     };
   });
 </script>
@@ -457,6 +461,7 @@
           {now}
           query={shownQuery}
           colors={dots(card.labelIds, labels)}
+          {iconTry}
           onselect={() => select(i)}
           onchoose={(paste, plain) => choose(i, paste, plain).catch(report)}
           onopen={() => Items.Open(card.id).catch(report)}

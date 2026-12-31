@@ -15,6 +15,7 @@
     now,
     query = "",
     colors = [],
+    iconTry = 0,
     onselect = () => {},
     onchoose = () => {},
     onopen = () => {},
@@ -28,6 +29,7 @@
     now: number;
     query?: string;
     colors?: string[];
+    iconTry?: number; // a new number asks again for a site icon that failed
     onselect?: () => void;
     onchoose?: (paste: boolean, plain: boolean) => void;
     onopen?: () => void;
@@ -47,7 +49,8 @@
   // Files whose Finder icon did not load, such as one deleted since the copy.
   let noIcon: boolean[] = $state([]);
   let noAppIcon = $state(false);
-  let noSiteIcon = $state(false);
+  const siteIcon = $derived(`${parts?.hostname} ${iconTry}`);
+  let failedSiteIcon = $state(""); // the siteIcon that did not load
   let size = $state(-1); // a files card's total bytes; -1 until known, or for a folder
 
   $effect(() => {
@@ -140,7 +143,7 @@
   {:else if parts}
     <div class="link" title="⌘-click or o to open">
       <span class="site">
-        {#if !noSiteIcon}<img class="site-icon" src="/favicons/{parts.hostname}" alt="" onerror={() => (noSiteIcon = true)} />{/if}
+        {#if failedSiteIcon !== siteIcon}<img class="site-icon" src="/favicons/{parts.hostname}" alt="" onerror={() => (failedSiteIcon = siteIcon)} />{/if}
         <span class="host"
           >{#each highlight(parts.host, query) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
         >
