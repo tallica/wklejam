@@ -35,6 +35,7 @@ var (
 	ErrEmptyName = errors.New("label name is empty")
 	ErrNameTaken = errors.New("label name is taken")
 	ErrDuplicate = errors.New("a card with this text already exists")
+	ErrNotText   = errors.New("only a text card can be edited")
 )
 
 //go:embed migrations/*.sql

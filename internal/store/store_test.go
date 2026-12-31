@@ -530,8 +530,9 @@ func TestSaveSnippetRefusesDuplicate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SaveSnippet(ctx, files.ID, "/path/to/b.txt", "files", ""); err == nil {
-		t.Error("SaveSnippet on a files item returned nil, want an error")
+	err = s.SaveSnippet(ctx, files.ID, "/path/to/b.txt", "files", "")
+	if !errors.Is(err, ErrNotText) || err.Error() != "only a text card can be edited" {
+		t.Errorf("SaveSnippet on a files item: err = %v, want ErrNotText", err)
 	}
 	if got, _ := s.Get(ctx, files.ID); got.Text != "/path/to/a.txt" || got.Pinned {
 		t.Errorf("files item after a refused save: %+v, want it untouched", got)
@@ -574,6 +575,18 @@ func TestSetText(t *testing.T) {
 	}
 	if err := s.SetText(ctx, "missing", "x"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("SetText(missing): err = %v, want ErrNotFound", err)
+	}
+
+	files, err := s.UpsertItem(ctx, Clip{Kind: KindFiles, Text: "/path/to/a.txt"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = s.SetText(ctx, files.ID, "/path/to/b.txt")
+	if !errors.Is(err, ErrNotText) || err.Error() != "only a text card can be edited" {
+		t.Errorf("SetText on a files item: err = %v, want ErrNotText", err)
+	}
+	if got, _ := s.Get(ctx, files.ID); got.Text != "/path/to/a.txt" {
+		t.Errorf("files item after a refused edit: %+v, want it untouched", got)
 	}
 }
 

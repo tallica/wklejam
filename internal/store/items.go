@@ -244,7 +244,7 @@ func (s *Store) replaceText(ctx context.Context, tx *sql.Tx, id, text string) er
 		return err
 	}
 	if kind != KindText {
-		return fmt.Errorf("item %s is %s, not text", id, kind)
+		return ErrNotText
 	}
 	if text == old {
 		return nil

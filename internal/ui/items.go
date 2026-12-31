@@ -275,25 +275,16 @@ func (i *Items) Text(ctx context.Context, id string) (string, error) {
 		return "", err
 	}
 	if it.Kind != store.KindText {
-		return "", errNotText
+		return "", store.ErrNotText
 	}
 	return it.Text, nil
 }
-
-var errNotText = errors.New("only a text card can be edited")
 
 // SaveSnippet keeps text exactly as given; a text another card holds is
 // store.ErrDuplicate.
 func (i *Items) SaveSnippet(ctx context.Context, id, text, title, language string) error {
 	if err := checkSnippet(text, title); err != nil {
 		return err
-	}
-	it, err := i.store.Get(ctx, id)
-	if err != nil {
-		return err
-	}
-	if it.Kind != store.KindText {
-		return errNotText
 	}
 	return i.store.SaveSnippet(ctx, id, text, title, language)
 }
@@ -318,13 +309,6 @@ var errNoText = errors.New("a card needs text")
 func (i *Items) SetText(ctx context.Context, id, text string) error {
 	if strings.TrimSpace(text) == "" {
 		return errNoText
-	}
-	it, err := i.store.Get(ctx, id)
-	if err != nil {
-		return err
-	}
-	if it.Kind != store.KindText {
-		return errNotText
 	}
 	return i.store.SetText(ctx, id, text)
 }
