@@ -166,6 +166,7 @@ func PublicClient() *http.Client {
 			Proxy:               nil, // a proxy would dial on the client's behalf, past the check
 			DialContext:         dialer.DialContext,
 			TLSHandshakeTimeout: faviconTimeout,
+			IdleConnTimeout:     faviconTimeout,
 		},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if req.URL.Scheme != "https" || len(via) >= 3 {
