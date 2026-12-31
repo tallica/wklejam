@@ -1,4 +1,4 @@
-import type { Key } from "./keys";
+import { noModifier, type Key } from "./keys";
 
 export type FormAction =
   { kind: "save" } | { kind: "close" } | { kind: "none" };
@@ -14,7 +14,7 @@ export function formAction(k: Key, inText: boolean): FormAction {
   ) {
     return { kind: "save" };
   }
-  if (k.metaKey || k.ctrlKey || k.altKey) return { kind: "none" };
+  if (!noModifier(k)) return { kind: "none" };
   if (k.key === "Escape") return { kind: "close" };
   if (k.key === "Enter" && !inText) return { kind: "save" };
   return { kind: "none" };
