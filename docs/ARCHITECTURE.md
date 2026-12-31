@@ -185,7 +185,10 @@ update of the ad-hoc signed app, is to verify.
   the encrypting VFS with the key from the Keychain, temporary tables stay in
   memory, and each image file is AES-256-GCM with its file name as associated
   data, so a file moved to another item's name does not decrypt. Images are
-  written under a temporary name, synced and renamed.
+  written under a temporary name, synced and renamed. A crash before the item is
+  committed leaves a file no item has; the startup purge notes it and removes it
+  30 days after it was first found, not at once, in case a newer database is yet
+  to be put back.
 - **An unreadable history is kept.** It is set aside byte for byte, never
   deleted or overwritten; only the set-aside decision and `ErrWrongKey` lead
   there, never a refused Keychain prompt or an I/O error.

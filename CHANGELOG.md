@@ -28,6 +28,7 @@ get an entry.
   cards, and a second Enter no longer pastes twice.
 - A copy is no longer missed when wklejam checks the clipboard while another app
   is still writing to it.
+- Image files left behind by a crash are removed 30 days after they are found.
 - Site icons appear as soon as Show site icons is turned on, and come back after
   wklejam was started offline.
 
