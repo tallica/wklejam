@@ -47,18 +47,22 @@ func TestRemovedWordsLeaveTheIndex(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			s, c := openTest(t, t.TempDir())
+			dir := t.TempDir()
+			s, c := openPlainTest(t, dir)
 			it := addText(t, s, "xylophone")
 			c.advance(time.Second)
 			addText(t, s, "other")
-			if !indexHolds(t, s.db, "xylophone") {
-				t.Fatal("the word is not in the index to begin with")
+			if !indexHolds(t, s.db, "xylophone") || !bytes.Contains(dbBytes(t, s, dir), []byte("xylophone")) {
+				t.Fatal("the word is not in the index and the file to begin with")
 			}
 			if err := tc.remove(s, it.ID); err != nil {
 				t.Fatal(err)
 			}
 			if indexHolds(t, s.db, "xylophone") {
 				t.Error("the index still holds the removed word")
+			}
+			if bytes.Contains(dbBytes(t, s, dir), []byte("xylophone")) {
+				t.Error("the removed word is still in the database file")
 			}
 		})
 	}
@@ -68,7 +72,8 @@ func TestRemovedWordsLeaveTheIndex(t *testing.T) {
 // holds a deleted item's word: the word goes, and what is kept stays searchable.
 func TestMigrateClearsRemovedWords(t *testing.T) {
 	dir := t.TempDir()
-	db, err := driver.Open(dsn(filepath.Join(dir, dbName), testKey), connect(testKey))
+	// Plaintext, so that the word can be looked for in the file too.
+	db, err := driver.Open(dsn(filepath.Join(dir, dbName), nil), connect(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,9 +105,12 @@ func TestMigrateClearsRemovedWords(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	s, _ := openTest(t, dir)
+	s, _ := openPlainTest(t, dir)
 	if indexHolds(t, s.db, "harmonica") {
 		t.Error("the index still holds the deleted word")
+	}
+	if bytes.Contains(dbBytes(t, s, dir), []byte("harmonica")) {
+		t.Error("the deleted word is still in the database file")
 	}
 	found, err := s.Search(t.Context(), "kept", "", 0)
 	if err != nil || len(found) != 1 {
