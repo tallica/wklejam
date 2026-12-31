@@ -13,6 +13,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- Right-click a card for a menu of its actions, from pasting and pinning to
+  editing and deleting, each with its key.
+
 ### Changed
 
 - Cards load their pictures and site icons as they come near view, so a long

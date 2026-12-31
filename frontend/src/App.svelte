@@ -2,6 +2,7 @@
   import { onMount, tick } from "svelte";
   import { Events } from "@wailsio/runtime";
   import {
+    CardItem,
     Items,
     Labels,
     Panel,
@@ -13,6 +14,7 @@
   import SnippetForm from "./lib/SnippetForm.svelte";
   import EditForm from "./lib/EditForm.svelte";
   import { webURL } from "./lib/card";
+  import { cardAction, cardItems } from "./lib/cardmenu";
   import { bookmarkIcon, menuIcon, pinIcon, plusIcon, searchIcon, stackIcon } from "./lib/icons";
   import { heldKind, keyAction, reselect, type Action } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
@@ -162,6 +164,25 @@
     if (!menuButton) return;
     const { left, bottom } = menuButton.getBoundingClientRect();
     await Panel.OpenMenu(Math.round(left), Math.round(bottom) + 4);
+  }
+
+  async function openCardMenu(index: number, x: number, y: number): Promise<void> {
+    field?.blur(); // as a click does, so the keys act on the card
+    select(index);
+    const card = cards[index];
+    await Panel.OpenCardMenu(x, y, card.id, cardItems(card));
+  }
+
+  // The card is looked up in its turn, as the keys before this one may change the list.
+  async function chosen(id: string, item: CardItem): Promise<void> {
+    await onCard(cardAction(item, 0).kind, async () => {
+      const index = cards.findIndex((c) => c.id === id);
+      if (index < 0 || !open || picking || form || editing) return;
+      // p toggles, so a card already as asked is left alone.
+      if (item === CardItem.CardPin && cards[index].pinned) return;
+      if (item === CardItem.CardUnpin && !cards[index].pinned) return;
+      await act(cardAction(item, index));
+    });
   }
 
   // A new snippet is shown where it lives, so the search that could hide it is cleared.
@@ -370,12 +391,16 @@
       load(!open && !manual).catch(report);
     });
     const offSiteIcons = Events.On("siteIcons:changed", () => iconTry++);
+    const offChosen = Events.On("card:chosen", (e) => {
+      chosen(e.data.id, e.data.item).catch(report);
+    });
     return () => {
       clearTimeout(typing);
       offShown();
       offHidden();
       offChanged();
       offSiteIcons();
+      offChosen();
     };
   });
 </script>
@@ -491,6 +516,7 @@
           onchoose={(paste, plain) => choose(i, paste, plain).catch(report)}
           onopen={() => Items.Open(card.id).catch(report)}
           onunpin={() => Items.SetPinned(card.id, false).then(() => load()).catch(report)}
+          onmenu={(x, y) => openCardMenu(i, x, y).catch(report)}
         />
       {/each}
     </div>

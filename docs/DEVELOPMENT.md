@@ -156,6 +156,19 @@ Before a release, with `make run`:
 22. With a history of many images, open the panel: the cards in view have their
     pictures at once. Scroll with the wheel and with Right to the far end:
     pictures are there as cards come into view, or follow within a moment.
+23. With `make run` and throwaway copies, right-click a formatted text card, a
+    link, an image, a files card and a snippet: each is selected and its menu,
+    whole on screen also at the right-hand end of the strip, has only the items
+    that apply, with their keys (↩ and ⌫ included). Choose every item once: it
+    does what its key does, and Labels… opens the picker ready for the keyboard.
+    Move to Delete with the arrows and press Enter: Delete runs, not Paste. A
+    letter pressed while the menu is open runs its item or does nothing. Esc and
+    a click elsewhere in the panel close the menu only; a click in another app
+    hides both. Control-click a card's pin: the menu opens and the card stays
+    pinned. Right-click with the search field focused: the keys then act on the
+    card. Delete a search result, and a card partly off the strip's edge: that
+    card goes. With the menu open, `pbcopy` something from a terminal after a
+    `sleep`, then choose Delete: the right-clicked card goes, not its neighbour.
 
 ## Go targets
 

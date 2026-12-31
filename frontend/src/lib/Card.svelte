@@ -21,6 +21,7 @@
     onchoose = () => {},
     onopen = () => {},
     onunpin = () => {},
+    onmenu = () => {},
   }: {
     card: Card;
     n: number;
@@ -36,6 +37,7 @@
     onchoose?: (paste: boolean, plain: boolean) => void;
     onopen?: () => void;
     onunpin?: () => void;
+    onmenu?: (x: number, y: number) => void;
   } = $props();
 
   const link = $derived(card.kind === "text" ? webURL(card.text) : null);
@@ -106,6 +108,10 @@
   tabindex="-1"
   onclick={(e) => (link && e.metaKey ? onopen() : onselect())}
   ondblclick={(e) => onchoose(!e.shiftKey, e.altKey)}
+  oncontextmenu={(e) => {
+    e.preventDefault();
+    onmenu(Math.round(e.clientX), Math.round(e.clientY));
+  }}
 >
   <header class={{ tinted: card.appColor }} style:--app={card.appColor || undefined}>
     {#if card.appIcon && !noAppIcon}<img class="app-icon" src={card.appIcon} alt="" onerror={() => (noAppIcon = true)} />{/if}
