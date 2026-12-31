@@ -96,9 +96,14 @@ func TestFileIcons(t *testing.T) {
 		if rec.Code != want {
 			t.Errorf("GET %s = %d, want %d", path, rec.Code, want)
 		}
-		if rec.Code == http.StatusOK &&
-			(rec.Body.String() != "icon" || rec.Header().Get("Content-Type") != "image/png") {
+		if rec.Code != http.StatusOK {
+			continue
+		}
+		if rec.Body.String() != "icon" || rec.Header().Get("Content-Type") != "image/png" {
 			t.Errorf("GET %s = %q as %q", path, rec.Body.String(), rec.Header().Get("Content-Type"))
+		}
+		if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+			t.Errorf("GET %s Cache-Control = %q, want no-store", path, got)
 		}
 	}
 	for _, p := range asked {

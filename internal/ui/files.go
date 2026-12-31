@@ -31,9 +31,7 @@ type File struct {
 
 // fileIconURL is a file icon URL after fileIconsPrefix: the item's id and the
 // file's index in it, so that only paths in the history are ever looked up.
-var fileIconURL = regexp.MustCompile(
-	`^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/([0-9]{1,4})\.png$`,
-)
+var fileIconURL = regexp.MustCompile(`^(` + uuidPattern + `)/([0-9]{1,4})\.png$`)
 
 var homeDir, _ = os.UserHomeDir()
 
@@ -87,40 +85,33 @@ type ItemGetter interface {
 // /file-icons/, and passes every other request to next. A file that is gone
 // is not found, and the card shows a plain icon.
 func FileIcons(items ItemGetter, icon IconFunc) func(next http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			path, ok := strings.CutPrefix(r.URL.Path, fileIconsPrefix)
-			if !ok {
-				next.ServeHTTP(w, r)
-				return
-			}
-			m := fileIconURL.FindStringSubmatch(path)
-			if m == nil {
-				http.NotFound(w, r)
-				return
-			}
-			it, err := items.Get(r.Context(), m[1])
-			n, _ := strconv.Atoi(m[2])
-			if errors.Is(err, store.ErrNotFound) || err == nil && (it.Kind != store.KindFiles || n >= len(paths(it))) {
-				http.NotFound(w, r)
-				return
-			}
-			if err != nil {
-				http.Error(w, "the item could not be read", http.StatusInternalServerError)
-				return
-			}
-			data, err := icon(r.Context(), paths(it)[n], fileIconPx)
-			if errors.Is(err, fs.ErrNotExist) {
-				http.NotFound(w, r)
-				return
-			}
-			if err != nil {
-				http.Error(w, "the icon could not be drawn", http.StatusInternalServerError)
-				return
-			}
-			w.Header().Set("Content-Type", "image/png")
-			w.Header().Set("Cache-Control", "no-store")
-			http.ServeContent(w, r, path, time.Time{}, bytes.NewReader(data))
-		})
-	}
+	return under(fileIconsPrefix, func(w http.ResponseWriter, r *http.Request, path string) {
+		m := fileIconURL.FindStringSubmatch(path)
+		if m == nil {
+			http.NotFound(w, r)
+			return
+		}
+		it, err := items.Get(r.Context(), m[1])
+		n, _ := strconv.Atoi(m[2])
+		if errors.Is(err, store.ErrNotFound) || err == nil && (it.Kind != store.KindFiles || n >= len(paths(it))) {
+			http.NotFound(w, r)
+			return
+		}
+		if err != nil {
+			http.Error(w, "the item could not be read", http.StatusInternalServerError)
+			return
+		}
+		data, err := icon(r.Context(), paths(it)[n], fileIconPx)
+		if errors.Is(err, fs.ErrNotExist) {
+			http.NotFound(w, r)
+			return
+		}
+		if err != nil {
+			http.Error(w, "the icon could not be drawn", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "no-store")
+		http.ServeContent(w, r, path, time.Time{}, bytes.NewReader(data))
+	})
 }

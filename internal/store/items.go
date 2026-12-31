@@ -101,7 +101,7 @@ func (s *Store) UpsertItem(ctx context.Context, c Clip) (Item, error) {
 		id = uuid.NewV4().String()
 		var blob string
 		if c.Kind == KindImage {
-			name := id + imageExt
+			name := id + ImageExt
 			if err := s.writeImage(name, c.PNG); err != nil {
 				return err
 			}

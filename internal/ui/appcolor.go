@@ -84,23 +84,16 @@ func (a *AppColors) iconURL(ctx context.Context, bundle string) string {
 
 // AppIcons serves /app-icons/<bundle id>.png and passes other requests to next.
 func AppIcons(apps *AppColors) func(next http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			path, ok := strings.CutPrefix(r.URL.Path, appIconsPrefix)
-			if !ok {
-				next.ServeHTTP(w, r)
-				return
-			}
-			bundle, ok := strings.CutSuffix(path, ".png")
-			data := apps.Icon(r.Context(), bundle)
-			if !ok || data == nil {
-				http.NotFound(w, r)
-				return
-			}
-			w.Header().Set("Content-Type", "image/png")
-			http.ServeContent(w, r, path, time.Time{}, bytes.NewReader(data))
-		})
-	}
+	return under(appIconsPrefix, func(w http.ResponseWriter, r *http.Request, path string) {
+		bundle, ok := strings.CutSuffix(path, ".png")
+		data := apps.Icon(r.Context(), bundle)
+		if !ok || data == nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		http.ServeContent(w, r, path, time.Time{}, bytes.NewReader(data))
+	})
 }
 
 // dominant is the average colour of the icon's most common hue, counting

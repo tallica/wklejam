@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// imageExt names image files by what they hold: sealed bytes, not a PNG.
-const imageExt = ".bin"
+// ImageExt names image files by what they hold: sealed bytes, not a PNG.
+const ImageExt = ".bin"
 
 // tempMarker follows an image's name in the temporary file writeImage renames.
 const tempMarker = ".tmp"
@@ -21,7 +21,7 @@ func (s *Store) ReadImage(ctx context.Context, name string) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if filepath.Base(name) != name || filepath.Ext(name) != imageExt {
+	if filepath.Base(name) != name || filepath.Ext(name) != ImageExt {
 		return nil, fmt.Errorf("image %q: %w", name, ErrNotFound)
 	}
 	data, err := os.ReadFile(filepath.Join(s.dir, imagesDir, name))
@@ -79,7 +79,7 @@ func removeTemps(dir string) error {
 	}
 	var errs []error
 	for _, e := range entries {
-		if !e.Type().IsRegular() || !strings.Contains(e.Name(), imageExt+tempMarker) {
+		if !e.Type().IsRegular() || !strings.Contains(e.Name(), ImageExt+tempMarker) {
 			continue
 		}
 		if err := os.Remove(filepath.Join(dir, e.Name())); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -100,7 +100,7 @@ func (s *Store) removeOrphans(ctx context.Context, cutoff int64) error {
 	}
 	var errs []error
 	for _, e := range entries {
-		if !e.Type().IsRegular() || filepath.Ext(e.Name()) != imageExt {
+		if !e.Type().IsRegular() || filepath.Ext(e.Name()) != ImageExt {
 			continue
 		}
 		seen, orphan, err := s.orphanSince(ctx, e.Name())
@@ -120,7 +120,7 @@ func (s *Store) removeOrphans(ctx context.Context, cutoff int64) error {
 func (s *Store) orphanSince(ctx context.Context, name string) (seen int64, orphan bool, err error) {
 	var used bool
 	err = s.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM items WHERE id = ? AND blob_path <> '')",
-		strings.TrimSuffix(name, imageExt)).Scan(&used)
+		strings.TrimSuffix(name, ImageExt)).Scan(&used)
 	if err != nil || used {
 		return 0, false, err
 	}

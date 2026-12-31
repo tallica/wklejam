@@ -900,7 +900,7 @@ func TestPurgeRemovesOrphanImagesAfterAWait(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const orphan = "orphan" + imageExt
+	const orphan = "orphan" + ImageExt
 	if err := s.writeImage(orphan, []byte("png")); err != nil {
 		t.Fatal(err)
 	}

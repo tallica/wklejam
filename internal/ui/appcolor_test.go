@@ -115,8 +115,17 @@ func TestAppIcons(t *testing.T) {
 		if rec.Code != want {
 			t.Errorf("%s: status %d, want %d", path, rec.Code, want)
 		}
-		if want == http.StatusOK && !bytes.Equal(rec.Body.Bytes(), buf.Bytes()) {
+		if want != http.StatusOK {
+			continue
+		}
+		if !bytes.Equal(rec.Body.Bytes(), buf.Bytes()) {
 			t.Errorf("%s: body is not the icon", path)
+		}
+		if got := rec.Header().Get("Content-Type"); got != "image/png" {
+			t.Errorf("%s: Content-Type = %q, want image/png", path, got)
+		}
+		if got := rec.Header().Get("Cache-Control"); got != "" {
+			t.Errorf("%s: Cache-Control = %q, want none", path, got)
 		}
 	}
 	for _, b := range asked {
