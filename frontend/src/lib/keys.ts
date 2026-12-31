@@ -163,11 +163,15 @@ export function keyAction(
   }
 }
 
-// awaitsResults is true for a key that acts on a card while the cards on show
-// still answer an older query than the one typed.
-export function awaitsResults(k: Key, search: Search, shown: string): boolean {
-  if (search.query.trim() === shown) return false;
+// heldKind is what a key on a card does, when the cards on show still answer
+// an older query than the one typed and the key has to wait; otherwise null.
+export function heldKind(
+  k: Key,
+  search: Search,
+  shown: string,
+): Action["kind"] | null {
+  if (search.query.trim() === shown) return null;
   // Nine cards, so that no key is ruled out before the results are in.
   const action = keyAction(k, 0, 9, search);
-  return "index" in action && action.kind !== "select";
+  return "index" in action ? action.kind : null;
 }

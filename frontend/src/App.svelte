@@ -14,9 +14,10 @@
   import EditForm from "./lib/EditForm.svelte";
   import { webURL } from "./lib/card";
   import { bookmarkIcon, menuIcon, pinIcon, plusIcon, searchIcon, stackIcon } from "./lib/icons";
-  import { awaitsResults, keyAction, reselect } from "./lib/keys";
+  import { heldKind, keyAction, reselect, type Action } from "./lib/keys";
   import { cycle, dots } from "./lib/labels";
   import { emptyMessage, failureNotice, outcomeNotice } from "./lib/notice";
+  import { cardQueue } from "./lib/queue";
   import { isSnippet, pinnedTab, snippetsTab } from "./lib/snippets";
 
   const searchDelay = 80;
@@ -42,7 +43,7 @@
   let cmd = $state(false); // Cmd is held, so a link card shows the hand cursor
   let typing: ReturnType<typeof setTimeout> | undefined;
   let latest = 0;
-  let settling = false; // a key waits for the results it acts on
+  const onCard = cardQueue();
   let iconTry = $state(0); // raised to ask again for the site icons that failed
   let labels: Label[] = $state([]);
   let filter = $state(""); // the tab on show: empty is All, else pinnedTab, snippetsTab or a label
@@ -213,19 +214,22 @@
   async function onKey(e: KeyboardEvent): Promise<void> {
     if (picking || form || editing) return; // the picker or a form has the keys
     const search = { focused, query };
-    if (awaitsResults(e, search, shownQuery)) {
-      e.preventDefault();
-      if (settling) return; // a second Enter would paste twice
-      settling = true;
-      try {
-        if (!(await settle())) return;
-      } finally {
-        settling = false;
-      }
-    }
+    const held = heldKind(e, search, shownQuery);
     const action = keyAction(e, selected, cards.length, search);
-    if (action.kind === "none") return;
+    if (!held && action.kind === "none") return;
     e.preventDefault();
+    if (!held && !("index" in action)) {
+      await act(action);
+      return;
+    }
+    await onCard(held ?? action.kind, async () => {
+      if (search.query !== query || !(await settle())) return;
+      if (picking || form || editing) return; // a key before this one opened it
+      await act(keyAction(e, selected, cards.length, search));
+    });
+  }
+
+  async function act(action: Action): Promise<void> {
     switch (action.kind) {
       case "select":
         select(action.index);

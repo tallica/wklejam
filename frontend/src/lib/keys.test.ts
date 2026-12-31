@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { awaitsResults, clamp, keyAction, reselect, type Key } from "./keys";
+import { heldKind, clamp, keyAction, reselect, type Key } from "./keys";
 
 function key(k: string, mods: Partial<Key> = {}): Key {
   return {
@@ -341,34 +341,39 @@ describe("leaving the search field", () => {
   });
 });
 
-describe("awaitsResults", () => {
+describe("heldKind", () => {
   const typing = { focused: true, query: "foo" };
 
   it("holds the keys that choose a card until the results are in", () => {
-    expect(awaitsResults(key("Enter"), typing, "")).toBe(true);
-    expect(awaitsResults(key("Enter", { shiftKey: true }), typing, "fo")).toBe(
-      true,
+    expect(heldKind(key("Enter"), typing, "")).toBe("choose");
+    expect(heldKind(key("Enter", { shiftKey: true }), typing, "fo")).toBe(
+      "choose",
     );
-    expect(awaitsResults(key("9", { metaKey: true }), typing, "")).toBe(true);
+    expect(heldKind(key("9", { metaKey: true }), typing, "")).toBe("choose");
+  });
+
+  it("holds a move, so that it starts from the first result", () => {
+    expect(heldKind(key("ArrowRight"), typing, "")).toBe("select");
+    expect(heldKind(key("ArrowLeft"), typing, "")).toBe("select");
   });
 
   it("holds the keys that change a card once the field is left", () => {
     const left = { focused: false, query: "foo" };
-    expect(awaitsResults(key("Backspace"), left, "")).toBe(true);
-    expect(awaitsResults(key("p"), left, "")).toBe(true);
-    expect(awaitsResults(key("Backspace"), typing, "")).toBe(false);
+    expect(heldKind(key("Backspace"), left, "")).toBe("delete");
+    expect(heldKind(key("p"), left, "")).toBe("pin");
+    expect(heldKind(key("Backspace"), typing, "")).toBeNull();
   });
 
   it("lets every key through when the cards answer the query", () => {
-    expect(awaitsResults(key("Enter"), typing, "foo")).toBe(false);
+    expect(heldKind(key("Enter"), typing, "foo")).toBeNull();
     expect(
-      awaitsResults(key("Enter"), { focused: true, query: " foo " }, "foo"),
-    ).toBe(false);
+      heldKind(key("Enter"), { focused: true, query: " foo " }, "foo"),
+    ).toBeNull();
   });
 
-  it("never holds typing, moving or Esc", () => {
-    for (const k of ["a", "ArrowRight", "ArrowDown", "Tab", "Escape"]) {
-      expect(awaitsResults(key(k), typing, "")).toBe(false);
+  it("never holds typing, leaving the field or Esc", () => {
+    for (const k of ["a", "ArrowDown", "Tab", "Escape"]) {
+      expect(heldKind(key(k), typing, "")).toBeNull();
     }
   });
 });
