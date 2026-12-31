@@ -40,6 +40,9 @@ type Panel struct {
 	win   *application.WebviewWindow
 	front Front
 
+	cardMenu *application.ContextMenu
+	cardMu   sync.Mutex // held while the card menu is open; not mu, which Hide takes
+
 	mu     sync.Mutex
 	notice string
 	shows  int
@@ -74,6 +77,7 @@ func NewPanel(app *application.App, front Front, notice string) *Panel {
 		},
 	})
 	p := &Panel{app: app, win: win, front: front, notice: notice}
+	p.cardMenu = application.NewContextMenu(cardMenuName)
 	win.OnWindowEvent(events.Mac.WindowDidResignKey, func(*application.WindowEvent) { p.Hide() })
 	return p
 }

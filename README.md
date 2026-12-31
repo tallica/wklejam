@@ -105,7 +105,8 @@ Shift+double-click copies it, Option+double-click pastes it as plain text,
 Shift+Option+double-click copies it as plain text, and Cmd+click opens a card
 that is a single http or https URL in the default browser. The scroll wheel
 moves along the strip, clicking a tab shows it, and the + button after the tabs
-opens a new snippet.
+opens a new snippet. Right-click or Control-click a card for a menu of the
+actions that apply to it, each with its key.
 
 Labels group cards: the tabs above the strip show All or the cards under one
 label, and Pinned shows the pinned cards that are not snippets. In the picker,

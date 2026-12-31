@@ -1,0 +1,14 @@
+paste RETURN
+paste-plain Option+RETURN
+copy Cmd+C
+copy-plain Option+Shift+RETURN
+---
+open O
+edit E
+snippet S
+edit-snippet S
+pin P
+unpin P
+labels L
+---
+delete BACKSPACE

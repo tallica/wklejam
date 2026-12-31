@@ -170,6 +170,14 @@ their checkmarks always agree. The panel leaves Show panel out while its menu is
 open. With `menubar.icon` off there is no menu bar item, and the panel's menu
 and a second launch are the ways in.
 
+A right-click on a card opens a second native menu, built in `internal/ui`,
+cleared and refilled on each open with the items the frontend asks for. A choice
+comes back as a `card:chosen` event carrying the card's id, not as the result of
+the call that opened the menu: Wails runs the click handler in its own
+goroutine, which can run after that call has returned, and the list may change
+in between. That Enter runs the highlighted item rather than Paste, whose key it
+is, is to verify.
+
 Start at login is not in the settings table: macOS keeps the login item, which
 can also be turned off in System Settings, so its state is read from macOS when
 wklejam starts. That the item starts the app at login, and still does after an
