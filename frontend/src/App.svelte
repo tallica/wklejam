@@ -157,7 +157,7 @@
   async function deleteLabel(id: string): Promise<void> {
     await Labels.Delete(id);
     if (filter === id) filter = "";
-    await load();
+    await load().catch(report);
   }
 
   async function renameLabel(id: string, name: string): Promise<void> {
