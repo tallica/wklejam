@@ -78,12 +78,12 @@ func fillCardMenu(menu *application.Menu, show []CardItem, click func(CardItem))
 
 // OpenCardMenu opens a menu of the items in show for the card with id, its top
 // left corner at x, y in the page, and returns once it closes. A choice is
-// emitted as card:chosen. A call while a card menu is open does nothing.
+// emitted as card:chosen.
 func (p *Panel) OpenCardMenu(x, y int, id string, show []CardItem) {
-	if !p.cardMu.TryLock() {
+	if !p.menuMu.TryLock() {
 		return
 	}
-	defer p.cardMu.Unlock()
+	defer p.menuMu.Unlock()
 	p.cardMenu.Clear()
 	// The id is bound here: Wails' context data is read late, after a later open may have changed it.
 	fillCardMenu(p.cardMenu.Menu, show, func(item CardItem) {

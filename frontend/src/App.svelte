@@ -4,12 +4,15 @@
   import {
     CardItem,
     Items,
+    LabelItem,
     Labels,
     Panel,
     type Card,
     type Label,
   } from "../bindings/github.com/tallica/wklejam/internal/ui";
   import CardView from "./lib/Card.svelte";
+  import DeleteLabel from "./lib/DeleteLabel.svelte";
+  import LabelField from "./lib/LabelField.svelte";
   import Picker from "./lib/Picker.svelte";
   import SnippetForm from "./lib/SnippetForm.svelte";
   import EditForm from "./lib/EditForm.svelte";
@@ -58,6 +61,14 @@
   // which the card cuts short.
   let form: { id: string; text: string; title: string; language: string } | null = $state(null);
   let editing: { id: string; text: string } | null = $state(null); // the edit form's card
+  let naming = $state(""); // the label whose tab is a name field
+  let deleting = $state(""); // the label the sheet asks about
+  const doomed = $derived(labels.find((l) => l.id === deleting));
+  let leaving: Promise<void> = Promise.resolve(); // settles once a click away has closed the name field
+  let tabs: HTMLElement | undefined = $state();
+  const covered = $derived(
+    picking !== "" || form !== null || editing !== null || naming !== "" || deleting !== "",
+  );
 
   // load refreshes the cards; the selection stays on its card unless reset.
   async function load(reset = false): Promise<void> {
@@ -131,6 +142,8 @@
     if (picking && !pickedCard) picking = ""; // the card left the list
     if (form?.id && !cards.some((c) => c.id === form?.id)) form = null;
     if (editing && !cards.some((c) => c.id === editing?.id)) editing = null;
+    if (naming && !labels.some((l) => l.id === naming)) naming = "";
+    if (deleting && !doomed) deleting = "";
   });
 
   async function createLabel(name: string): Promise<void> {
@@ -143,6 +156,19 @@
     await Labels.Delete(id);
     if (filter === id) filter = "";
     await load();
+  }
+
+  async function renameLabel(id: string, name: string): Promise<void> {
+    await Labels.Rename(id, name);
+    await load();
+  }
+
+  // Labels sort by name, so a rename can move the tab out of view.
+  async function closeName(id: string, saved: boolean): Promise<void> {
+    naming = "";
+    if (!saved) return;
+    await tick();
+    tabs?.querySelector(`[data-tab="${id}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
   async function choose(index: number, paste: boolean, plain: boolean): Promise<void> {
@@ -170,14 +196,34 @@
     field?.blur(); // as a click does, so the keys act on the card
     select(index);
     const card = cards[index];
+    await leaving; // a choice made while the field is open is dropped
     await Panel.OpenCardMenu(x, y, card.id, cardItems(card));
+  }
+
+  async function openLabelMenu(e: MouseEvent): Promise<void> {
+    const at = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-tab]") : null;
+    const id = at?.dataset.tab;
+    if (!id || !labels.some((l) => l.id === id)) return;
+    e.preventDefault();
+    field?.blur();
+    await leaving;
+    await Panel.OpenLabelMenu(Math.round(e.clientX), Math.round(e.clientY), id, [
+      LabelItem.LabelRename,
+      LabelItem.LabelDelete,
+    ]);
+  }
+
+  function labelChosen(id: string, item: LabelItem): void {
+    if (!open || covered || !labels.some((l) => l.id === id)) return;
+    if (item === LabelItem.LabelRename) naming = id;
+    if (item === LabelItem.LabelDelete) deleting = id;
   }
 
   // The card is looked up in its turn, as the keys before this one may change the list.
   async function chosen(id: string, item: CardItem): Promise<void> {
     await onCard(cardAction(item, 0).kind, async () => {
       const index = cards.findIndex((c) => c.id === id);
-      if (index < 0 || !open || picking || form || editing) return;
+      if (index < 0 || !open || covered) return;
       // p toggles, so a card already as asked is left alone.
       if (item === CardItem.CardPin && cards[index].pinned) return;
       if (item === CardItem.CardUnpin && !cards[index].pinned) return;
@@ -226,6 +272,7 @@
   }
 
   async function showTab(id: string): Promise<void> {
+    await leaving; // its reload would overtake this one's reset
     filter = id;
     await load(true);
   }
@@ -236,7 +283,7 @@
   }
 
   async function onKey(e: KeyboardEvent): Promise<void> {
-    if (picking || form || editing) return; // the picker or a form has the keys
+    if (covered) return;
     const search = { focused, query };
     const held = heldKind(e, search, shownQuery);
     const action = keyAction(e, selected, cards.length, search);
@@ -248,7 +295,7 @@
     }
     await onCard(held ?? action.kind, async () => {
       if (search.query !== query || !(await settle())) return;
-      if (picking || form || editing) return; // a key before this one opened it
+      if (covered) return; // a key before this one opened it
       await act(keyAction(e, selected, cards.length, search));
     });
   }
@@ -348,6 +395,8 @@
     picking = "";
     form = null;
     editing = null;
+    naming = "";
+    deleting = "";
     resetSearch();
     startup = "";
     await load(!manual);
@@ -394,6 +443,7 @@
     const offChosen = Events.On("card:chosen", (e) => {
       chosen(e.data.id, e.data.item).catch(report);
     });
+    const offLabelChosen = Events.On("label:chosen", (e) => labelChosen(e.data.id, e.data.item));
     return () => {
       clearTimeout(typing);
       offShown();
@@ -401,6 +451,7 @@
       offChanged();
       offSiteIcons();
       offChosen();
+      offLabelChosen();
     };
   });
 </script>
@@ -452,12 +503,18 @@
         onblur={() => (focused = false)}
       />
     </label>
-    <nav class="tabs" aria-label="Labels">
+    <nav
+      class="tabs"
+      aria-label="Labels"
+      bind:this={tabs}
+      oncontextmenu={(e) => openLabelMenu(e).catch(report)}
+    >
       {#snippet tab(id: string, name: string, color = "", icon = "")}
         <!-- Clicks never focus a tab, so Enter and Space stay the panel's keys. -->
         <button
           class={["tab", { on: filter === id }]}
           tabindex="-1"
+          data-tab={id}
           onmousedown={(e) => e.preventDefault()}
           onclick={() => showTab(id).catch(report)}
         >
@@ -470,7 +527,17 @@
       {@render tab(snippetsTab, "Snippets", "", bookmarkIcon)}
       {#if labels.length > 0}<span class="sep" aria-hidden="true"></span>{/if}
       {#each labels as label (label.id)}
-        {@render tab(label.id, label.name, label.color)}
+        {#if naming === label.id}
+          <LabelField
+            name={label.name}
+            color={label.color}
+            onsave={(name) => renameLabel(label.id, name)}
+            onleave={(closing) => (leaving = closing)}
+            onclose={(saved) => closeName(label.id, saved).catch(report)}
+          />
+        {:else}
+          {@render tab(label.id, label.name, label.color)}
+        {/if}
       {/each}
       <button
         class="tab"
@@ -521,7 +588,7 @@
       {/each}
     </div>
   {/if}
-  {#if (picking && pickedCard) || form || editing}
+  {#if (picking && pickedCard) || form || editing || doomed}
     <div class="sheet">
       {#if picking && pickedCard}
         <Picker
@@ -532,10 +599,7 @@
             await load();
           }}
           oncreate={createLabel}
-          onrename={async (id, name) => {
-            await Labels.Rename(id, name);
-            await load();
-          }}
+          onrename={renameLabel}
           ondelete={deleteLabel}
           onclose={() => (picking = "")}
         />
@@ -551,6 +615,13 @@
       {/if}
       {#if editing}
         <EditForm text={editing.text} onsave={saveEdit} onclose={() => (editing = null)} />
+      {/if}
+      {#if doomed}
+        <DeleteLabel
+          name={doomed.name}
+          ondelete={() => deleteLabel(deleting)}
+          onclose={() => (deleting = "")}
+        />
       {/if}
     </div>
   {/if}
@@ -678,7 +749,11 @@
     user-select: text;
     -webkit-user-select: text;
   }
+  /* Padded, and pulled back by as much, so the name field's ring is not clipped. */
   .tabs {
+    margin: -4px;
+    padding: 4px;
+    scroll-padding-inline: 4px;
     display: flex;
     flex: 1;
     min-width: 0;
@@ -743,7 +818,7 @@
     font-size: 12px;
     color: var(--muted);
   }
-  /* Dims the panel behind the label picker or a form, centred over it like a sheet. */
+  /* Dims the panel behind the label picker, a form or a question, centred over it like a sheet. */
   .sheet {
     position: absolute;
     inset: 0;

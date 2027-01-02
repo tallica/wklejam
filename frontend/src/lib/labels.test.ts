@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Key } from "./keys";
-import { cycle, dots, pickerAction, toggled, type PickerState } from "./labels";
+import {
+  changedName,
+  confirmAction,
+  cycle,
+  dots,
+  nameAction,
+  pickerAction,
+  toggled,
+  type PickerState,
+  type TypedKey,
+} from "./labels";
 
 function key(k: string, mods: Partial<Key> = {}): Key {
   return {
@@ -179,6 +189,99 @@ describe("pickerAction", () => {
       key("Enter", { ctrlKey: true }),
     ]) {
       expect(pickerAction(k, labels, state())).toEqual({ kind: "none" });
+    }
+  });
+});
+
+function typedKey(k: string, more: Partial<TypedKey> = {}): TypedKey {
+  return { ...key(k), repeat: false, isComposing: false, keyCode: 0, ...more };
+}
+
+describe("nameAction", () => {
+  it("saves a changed name on Enter, trimmed", () => {
+    expect(nameAction(typedKey("Enter"), " Family ", "Home")).toEqual({
+      kind: "save",
+      name: "Family",
+    });
+    expect(nameAction(typedKey("Enter"), "home", "Home")).toEqual({
+      kind: "save",
+      name: "home",
+    });
+  });
+
+  it("closes on a name unchanged once trimmed, and on Esc", () => {
+    const close = { kind: "close" };
+    expect(nameAction(typedKey("Enter"), " Home ", "Home")).toEqual(close);
+    expect(nameAction(typedKey("Escape"), "Family", "Home")).toEqual(close);
+  });
+
+  it("stays on an empty name, a held Enter and Tab", () => {
+    const stay = { kind: "stay" };
+    const held = typedKey("Enter", { repeat: true });
+    expect(nameAction(typedKey("Enter"), "  ", "Home")).toEqual(stay);
+    expect(nameAction(typedKey("Enter"), "", "")).toEqual(stay);
+    expect(nameAction(held, "Family", "Home")).toEqual(stay);
+    expect(nameAction(held, "Home", "Home")).toEqual(stay);
+    expect(nameAction(typedKey("Tab"), "Family", "Home")).toEqual(stay);
+    expect(
+      nameAction(typedKey("Tab", { shiftKey: true }), "Family", "Home"),
+    ).toEqual(stay);
+  });
+
+  it("leaves a composition's keys to the input method", () => {
+    for (const k of ["Enter", "Escape", "Tab"]) {
+      for (const sign of [{ isComposing: true }, { keyCode: 229 }]) {
+        expect(nameAction(typedKey(k, sign), "Family", "Home")).toEqual({
+          kind: "none",
+        });
+      }
+    }
+  });
+
+  it("leaves other keys to the input", () => {
+    for (const k of [
+      typedKey("p"),
+      typedKey("ArrowLeft"),
+      typedKey("a", { metaKey: true }),
+      typedKey("Enter", { metaKey: true }),
+    ]) {
+      expect(nameAction(k, "Family", "Home")).toEqual({ kind: "none" });
+    }
+  });
+});
+
+describe("changedName", () => {
+  it("is the trimmed name when changed, and null when empty or the same", () => {
+    expect(changedName(" Family ", "Home")).toBe("Family");
+    expect(changedName(" Home ", "Home")).toBeNull();
+    expect(changedName("  ", "Home")).toBeNull();
+    expect(changedName("", "")).toBeNull();
+  });
+});
+
+describe("confirmAction", () => {
+  it("deletes on a fresh, plain Enter only", () => {
+    expect(confirmAction(typedKey("Enter"), false)).toBe("delete");
+    expect(confirmAction(typedKey("Enter", { repeat: true }), false)).toBe(
+      "stay",
+    );
+    expect(confirmAction(typedKey("Enter", { metaKey: true }), false)).toBe(
+      "stay",
+    );
+    expect(confirmAction(typedKey("Enter", { shiftKey: true }), false)).toBe(
+      "stay",
+    );
+  });
+
+  it("waits for a delete that is running", () => {
+    expect(confirmAction(typedKey("Enter"), true)).toBe("stay");
+    expect(confirmAction(typedKey("Escape"), true)).toBe("stay");
+  });
+
+  it("closes on Esc and does nothing on other keys", () => {
+    expect(confirmAction(typedKey("Escape"), false)).toBe("close");
+    for (const k of ["Tab", " ", "Backspace", "p"]) {
+      expect(confirmAction(typedKey(k), false)).toBe("stay");
     }
   });
 });

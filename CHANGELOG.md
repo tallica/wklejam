@@ -13,6 +13,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- Right-click a label's tab to rename it in place or delete it, after a
+  confirmation.
+
 ## [0.6.0] - 2026-12-31
 
 ### Added
