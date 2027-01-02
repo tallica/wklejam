@@ -122,5 +122,5 @@ func TestMenuCallWhileOneIsOpenIsDropped(t *testing.T) {
 	p.menuMu.Lock()
 	defer p.menuMu.Unlock()
 	p.OpenCardMenu(0, 0, "1", []CardItem{CardPaste})
-	p.OpenLabelMenu(0, 0, "1", []LabelItem{LabelRename})
+	p.OpenLabelMenu(0, 0, "1", "", []LabelItem{LabelRename})
 }

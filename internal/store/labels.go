@@ -73,6 +73,19 @@ func (s *Store) RenameLabel(ctx context.Context, id, name string) error {
 	})
 }
 
+// SetLabelColor recolours a live label.
+func (s *Store) SetLabelColor(ctx context.Context, id, color string) error {
+	return s.tx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx,
+			"UPDATE labels SET color = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL",
+			color, s.nowMilli(), id)
+		if err != nil {
+			return err
+		}
+		return requireRow(res, "label", id)
+	})
+}
+
 // DeleteLabel leaves a tombstone of the label and takes it off every item.
 func (s *Store) DeleteLabel(ctx context.Context, id string) error {
 	return s.tx(ctx, func(tx *sql.Tx) error {

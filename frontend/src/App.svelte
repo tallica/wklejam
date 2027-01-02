@@ -213,22 +213,29 @@
     if (at?.closest("[data-field]")) return; // the name field keeps the system menu
     e.preventDefault();
     const tab = at?.closest<HTMLElement>("[data-tab]")?.dataset.tab;
-    const id = labels.find((l) => l.id === tab)?.id ?? "";
+    const label = labels.find((l) => l.id === tab);
     field?.blur();
     await leaving;
     await Panel.OpenLabelMenu(
       Math.round(e.clientX),
       Math.round(e.clientY),
-      id,
-      id ? [LabelItem.LabelRename, LabelItem.LabelNew, LabelItem.LabelDelete] : [LabelItem.LabelNew],
+      label?.id ?? "",
+      label?.color ?? "",
+      label
+        ? [LabelItem.LabelRename, LabelItem.LabelColour, LabelItem.LabelNew, LabelItem.LabelDelete]
+        : [LabelItem.LabelNew],
     );
   }
 
-  function labelChosen(id: string, item: LabelItem): void {
+  async function labelChosen(id: string, item: LabelItem, color = ""): Promise<void> {
     if (!open || covered || (id !== "" && !labels.some((l) => l.id === id))) return;
     if (item === LabelItem.LabelNew) adding = true;
     if (item === LabelItem.LabelRename) naming = id;
     if (item === LabelItem.LabelDelete) deleting = id;
+    if (item === LabelItem.LabelColour) {
+      await Labels.SetColor(id, color);
+      await load();
+    }
   }
 
   // The card is looked up in its turn, as the keys before this one may change the list.
@@ -456,7 +463,9 @@
     const offChosen = Events.On("card:chosen", (e) => {
       chosen(e.data.id, e.data.item).catch(report);
     });
-    const offLabelChosen = Events.On("label:chosen", (e) => labelChosen(e.data.id, e.data.item));
+    const offLabelChosen = Events.On("label:chosen", (e) => {
+      labelChosen(e.data.id, e.data.item, e.data.color).catch(report);
+    });
     return () => {
       clearTimeout(typing);
       offShown();

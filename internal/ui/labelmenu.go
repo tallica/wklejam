@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -11,6 +12,7 @@ type LabelItem string
 
 const (
 	LabelRename LabelItem = "rename"
+	LabelColour LabelItem = "colour"
 	LabelNew    LabelItem = "new"
 	LabelDelete LabelItem = "delete"
 )
@@ -23,17 +25,26 @@ type labelEntry struct {
 }
 
 var labelGroups = [][]labelEntry{
-	{{LabelRename, "Rename…"}},
+	{{LabelRename, "Rename…"}, {LabelColour, "Colour"}},
 	{{LabelNew, "New label…"}},
 	{{LabelDelete, "Delete…"}},
 }
 
 type labelChoice struct {
-	ID   string    `json:"id"`
-	Item LabelItem `json:"item"`
+	ID    string    `json:"id"`
+	Item  LabelItem `json:"item"`
+	Color string    `json:"color,omitempty"` // for LabelColour only
 }
 
-func fillLabelMenu(menu *application.Menu, show []LabelItem, click func(LabelItem)) {
+// fillLabelMenu replaces menu's items with those in show; color is the one Colour checks.
+func fillLabelMenu(menu *application.Menu, show []LabelItem, color string, click func(item LabelItem, color string)) {
+	// Menu.Clear leaves a submenu's items registered with Wails.
+	for i := 0; menu.ItemAt(i) != nil; i++ {
+		if sub := menu.ItemAt(i).GetSubmenu(); sub != nil {
+			sub.Clear()
+		}
+	}
+	menu.Clear()
 	for _, group := range labelGroups {
 		parted := false
 		for _, e := range group {
@@ -44,21 +55,38 @@ func fillLabelMenu(menu *application.Menu, show []LabelItem, click func(LabelIte
 				menu.AddSeparator()
 			}
 			parted = true
-			menu.Add(e.label).OnClick(func(*application.Context) { click(e.item) })
+			if e.item == LabelColour {
+				fillColours(menu.AddSubmenu(e.label), color, func(hex string) { click(e.item, hex) })
+				continue
+			}
+			menu.Add(e.label).OnClick(func(*application.Context) { click(e.item, "") })
 		}
 	}
 }
 
-// OpenLabelMenu is OpenCardMenu for the label with id, empty off a label's tab; a choice is emitted as label:chosen.
-func (p *Panel) OpenLabelMenu(x, y int, id string, show []LabelItem) {
+func fillColours(menu *application.Menu, color string, click func(hex string)) {
+	for _, s := range palette {
+		menu.AddRadio(s.name, s.hex == color).
+			SetBitmap(s.svg()).
+			OnClick(func(*application.Context) { click(s.hex) })
+	}
+}
+
+// svg draws the swatch 12 pt wide; a PNG would show at a point per pixel, blurred on a Retina display.
+func (s swatch) svg() []byte {
+	return fmt.Appendf(nil, `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">`+
+		`<circle cx="6" cy="6" r="6" fill="%s"/></svg>`, s.hex)
+}
+
+// OpenLabelMenu is OpenCardMenu for the label with id and color, both empty off a label's tab; a choice is emitted as label:chosen.
+func (p *Panel) OpenLabelMenu(x, y int, id, color string, show []LabelItem) {
 	if !p.menuMu.TryLock() {
 		return
 	}
 	defer p.menuMu.Unlock()
-	p.labelMenu.Clear()
 	// The id is bound here for the reason OpenCardMenu gives.
-	fillLabelMenu(p.labelMenu.Menu, show, func(item LabelItem) {
-		p.app.Event.Emit("label:chosen", labelChoice{ID: id, Item: item})
+	fillLabelMenu(p.labelMenu.Menu, show, color, func(item LabelItem, chosen string) {
+		p.app.Event.Emit("label:chosen", labelChoice{ID: id, Item: item, Color: chosen})
 	})
 	p.win.OpenContextMenu(&application.ContextMenuData{Id: labelMenuName, X: x, Y: y})
 }

@@ -117,8 +117,9 @@ cursor to the name typed next, and Cmd+Backspace deletes it from every card. Esc
 cancels a rename, else closes the picker. Cards under a label are never pruned.
 
 The tab row's menu has New label…, which types a name after the last tab, and on
-a label's tab also Rename…, which turns the tab into a text field, and Delete….
-Enter or a click elsewhere in the panel saves the name, Esc cancels, and a name
+a label's tab also Rename…, which turns the tab into a text field, Colour, which
+changes the colour of the label's dot on its tab and cards, and Delete…. Enter
+or a click elsewhere in the panel saves the name, Esc cancels, and a name
 another label has is refused. A new label is on no card yet. Delete… asks first,
 then takes the label off every card; Enter confirms and Esc cancels.
 
