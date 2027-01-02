@@ -182,9 +182,8 @@ A right-click on the tab row opens a third, filled and answered in the same way,
 with `label:chosen` as its event; off a label's tab the id is empty. One lock
 covers the card and label menus, so a call while either is open is dropped.
 
-The swatches in its Colour submenu are SVG given to `NSImage`. That they draw
-round and sharp in the menu, and that they draw at all on macOS 13, the oldest
-version the app allows, is to verify.
+The swatches in its Colour submenu are SVG given to `NSImage`. That they draw on
+macOS 13, the oldest version the app allows, is to verify.
 
 Rename… puts a text field in the tab's place, and New label… one after the last
 label. A press of the mouse elsewhere closes it, rather than the field losing
@@ -192,9 +191,8 @@ focus: tabs keep the focus where it is, and focus is also lost when the panel
 hides. That press saves the name only once the click has landed, and the field
 keeps its place until then, so that the reload moves no tab from under the
 pointer. A clicked tab loads after that reload, since only the latest load
-counts. That the field gets the keyboard once the native menu closes, and that a
-Return held since the menu arrives as a repeat, which the delete sheet relies on
-to ignore it, are to verify.
+counts. The delete sheet ignores a Return held since the menu because it arrives
+as a repeat.
 
 Start at login is not in the settings table: macOS keeps the login item, which
 can also be turned off in System Settings, so its state is read from macOS when
