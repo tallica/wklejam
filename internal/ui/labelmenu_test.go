@@ -13,7 +13,8 @@ func TestLabelMenu(t *testing.T) {
 		show []LabelItem
 		want []string
 	}{
-		{"all, in the menu's order", []LabelItem{LabelDelete, LabelRename}, []string{"Rename…", "---", "Delete…"}},
+		{"all, in the menu's order", []LabelItem{LabelDelete, LabelNew, LabelRename}, []string{"Rename…", "---", "New label…", "---", "Delete…"}},
+		{"new alone, off a label's tab", []LabelItem{LabelNew}, []string{"New label…"}},
 		{"rename alone", []LabelItem{LabelRename}, []string{"Rename…"}},
 		{"delete alone", []LabelItem{LabelDelete}, []string{"Delete…"}},
 		{"none", nil, nil},

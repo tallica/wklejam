@@ -220,6 +220,7 @@ describe("nameAction", () => {
     const held = typedKey("Enter", { repeat: true });
     expect(nameAction(typedKey("Enter"), "  ", "Home")).toEqual(stay);
     expect(nameAction(typedKey("Enter"), "", "")).toEqual(stay);
+    expect(nameAction(typedKey("Enter"), "  ", "")).toEqual(stay); // a new label
     expect(nameAction(held, "Family", "Home")).toEqual(stay);
     expect(nameAction(held, "Home", "Home")).toEqual(stay);
     expect(nameAction(typedKey("Tab"), "Family", "Home")).toEqual(stay);
@@ -256,6 +257,7 @@ describe("changedName", () => {
     expect(changedName(" Home ", "Home")).toBeNull();
     expect(changedName("  ", "Home")).toBeNull();
     expect(changedName("", "")).toBeNull();
+    expect(changedName("  ", "")).toBeNull();
   });
 });
 

@@ -4,14 +4,14 @@
   import { errorText } from "./notice";
 
   let {
-    name,
-    color,
+    name = "",
+    color = "",
     onsave,
     onleave,
     onclose,
   }: {
-    name: string;
-    color: string;
+    name?: string; // none for a new label, which has no colour yet either
+    color?: string;
     onsave: (name: string) => Promise<void>;
     onleave: (closing: Promise<void>) => void; // a press elsewhere; closing never rejects
     onclose: (saved: boolean) => void;
@@ -66,18 +66,19 @@
   }
 
   async function leave(): Promise<void> {
+    const running = saving;
     const changed = changedName(typed, was);
-    const work = saving ?? (changed === null ? undefined : onsave(changed));
-    const saved = Promise.resolve(work).then(
-      () => work !== undefined,
-      (err) => {
-        console.error(err);
-        return false;
-      },
-    );
-    await landed();
-    const renamed = await saved;
-    if (!gone.signal.aborted) onclose(renamed);
+    await landed(); // a save reloads the tabs, which could move the one being clicked
+    if (gone.signal.aborted) return; // hidden, or the label went, mid-press
+    const work = running ?? (changed === null ? undefined : onsave(changed));
+    let saved = false;
+    try {
+      await work;
+      saved = work !== undefined;
+    } catch (err) {
+      console.error(err);
+    }
+    if (!gone.signal.aborted) onclose(saved);
   }
 
   // No mouseup ends a right-click, whose menu can take it, or a drag of an image.
@@ -103,10 +104,10 @@
 
 <svelte:window onkeydown={onKey} onmousedowncapture={onPress} />
 
-<span class="name" bind:this={root}>
-  <span class="dot" style:background={color}></span>
+<span class="name" data-field bind:this={root}>
+  {#if color}<span class="dot" style:background={color}></span>{/if}
   <span class="box">
-    <span class="size" aria-hidden="true">{was}</span>
+    <span class="size" aria-hidden="true">{was || "New label"}</span>
     <input
       type="text"
       aria-label="Label name"

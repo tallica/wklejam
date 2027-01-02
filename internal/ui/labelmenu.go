@@ -6,11 +6,12 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// LabelItem is an entry of the menu a right-click on a label's tab opens.
+// LabelItem is an entry of the menu a right-click on the tab row opens.
 type LabelItem string
 
 const (
 	LabelRename LabelItem = "rename"
+	LabelNew    LabelItem = "new"
 	LabelDelete LabelItem = "delete"
 )
 
@@ -23,6 +24,7 @@ type labelEntry struct {
 
 var labelGroups = [][]labelEntry{
 	{{LabelRename, "Rename…"}},
+	{{LabelNew, "New label…"}},
 	{{LabelDelete, "Delete…"}},
 }
 
@@ -47,7 +49,7 @@ func fillLabelMenu(menu *application.Menu, show []LabelItem, click func(LabelIte
 	}
 }
 
-// OpenLabelMenu is OpenCardMenu for the label with id; a choice is emitted as label:chosen.
+// OpenLabelMenu is OpenCardMenu for the label with id, empty off a label's tab; a choice is emitted as label:chosen.
 func (p *Panel) OpenLabelMenu(x, y int, id string, show []LabelItem) {
 	if !p.menuMu.TryLock() {
 		return

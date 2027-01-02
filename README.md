@@ -106,8 +106,8 @@ Shift+Option+double-click copies it as plain text, and Cmd+click opens a card
 that is a single http or https URL in the default browser. The scroll wheel
 moves along the strip, clicking a tab shows it, and the + button after the tabs
 opens a new snippet. Right-click or Control-click a card for a menu of the
-actions that apply to it, each with its key, or a label's tab to rename or
-delete the label.
+actions that apply to it, each with its key, or the tab row for the labels'
+menu.
 
 Labels group cards: the tabs above the strip show All or the cards under one
 label, and Pinned shows the pinned cards that are not snippets. In the picker,
@@ -116,10 +116,11 @@ typed, the label of that name or a new one. Cmd+R renames the label under the
 cursor to the name typed next, and Cmd+Backspace deletes it from every card. Esc
 cancels a rename, else closes the picker. Cards under a label are never pruned.
 
-Rename… in the menu of a label's tab turns the tab into a text field. Enter or a
-click elsewhere in the panel saves the name, Esc cancels, and a name another
-label has is refused. Delete… asks first, then takes the label off every card;
-Enter confirms and Esc cancels.
+The tab row's menu has New label…, which types a name after the last tab, and on
+a label's tab also Rename…, which turns the tab into a text field, and Delete….
+Enter or a click elsewhere in the panel saves the name, Esc cancels, and a name
+another label has is refused. A new label is on no card yet. Delete… asks first,
+then takes the label off every card; Enter confirms and Esc cancels.
 
 A snippet is a card with a title and, optionally, a language. `s` opens a form
 for the title, the language and the text, which can be edited before saving.

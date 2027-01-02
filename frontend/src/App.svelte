@@ -62,12 +62,14 @@
   let form: { id: string; text: string; title: string; language: string } | null = $state(null);
   let editing: { id: string; text: string } | null = $state(null); // the edit form's card
   let naming = $state(""); // the label whose tab is a name field
+  let adding = $state(false); // a name field for a new label is in the tab row
+  let added = ""; // the last label that field made
   let deleting = $state(""); // the label the sheet asks about
   const doomed = $derived(labels.find((l) => l.id === deleting));
   let leaving: Promise<void> = Promise.resolve(); // settles once a click away has closed the name field
   let tabs: HTMLElement | undefined = $state();
   const covered = $derived(
-    picking !== "" || form !== null || editing !== null || naming !== "" || deleting !== "",
+    picking !== "" || form !== null || editing !== null || naming !== "" || adding || deleting !== "",
   );
 
   // load refreshes the cards; the selection stays on its card unless reset.
@@ -163,9 +165,15 @@
     await load();
   }
 
-  // Labels sort by name, so a rename can move the tab out of view.
+  async function addLabel(name: string): Promise<void> {
+    added = (await Labels.Create(name)).id;
+    await load().catch(report); // the label is made: a retry would be refused as taken
+  }
+
+  // Labels sort by name, so the saved one's tab can be out of view.
   async function closeName(id: string, saved: boolean): Promise<void> {
     naming = "";
+    adding = false;
     if (!saved) return;
     await tick();
     tabs?.querySelector(`[data-tab="${id}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -201,20 +209,24 @@
   }
 
   async function openLabelMenu(e: MouseEvent): Promise<void> {
-    const at = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-tab]") : null;
-    const id = at?.dataset.tab;
-    if (!id || !labels.some((l) => l.id === id)) return;
+    const at = e.target instanceof Element ? e.target : null;
+    if (at?.closest("[data-field]")) return; // the name field keeps the system menu
     e.preventDefault();
+    const tab = at?.closest<HTMLElement>("[data-tab]")?.dataset.tab;
+    const id = labels.find((l) => l.id === tab)?.id ?? "";
     field?.blur();
     await leaving;
-    await Panel.OpenLabelMenu(Math.round(e.clientX), Math.round(e.clientY), id, [
-      LabelItem.LabelRename,
-      LabelItem.LabelDelete,
-    ]);
+    await Panel.OpenLabelMenu(
+      Math.round(e.clientX),
+      Math.round(e.clientY),
+      id,
+      id ? [LabelItem.LabelRename, LabelItem.LabelNew, LabelItem.LabelDelete] : [LabelItem.LabelNew],
+    );
   }
 
   function labelChosen(id: string, item: LabelItem): void {
-    if (!open || covered || !labels.some((l) => l.id === id)) return;
+    if (!open || covered || (id !== "" && !labels.some((l) => l.id === id))) return;
+    if (item === LabelItem.LabelNew) adding = true;
     if (item === LabelItem.LabelRename) naming = id;
     if (item === LabelItem.LabelDelete) deleting = id;
   }
@@ -396,6 +408,7 @@
     form = null;
     editing = null;
     naming = "";
+    adding = false;
     deleting = "";
     resetSearch();
     startup = "";
@@ -525,7 +538,7 @@
       {@render tab("", "All", "", stackIcon)}
       {@render tab(pinnedTab, "Pinned", "", pinIcon)}
       {@render tab(snippetsTab, "Snippets", "", bookmarkIcon)}
-      {#if labels.length > 0}<span class="sep" aria-hidden="true"></span>{/if}
+      {#if labels.length > 0 || adding}<span class="sep" aria-hidden="true"></span>{/if}
       {#each labels as label (label.id)}
         {#if naming === label.id}
           <LabelField
@@ -539,6 +552,13 @@
           {@render tab(label.id, label.name, label.color)}
         {/if}
       {/each}
+      {#if adding}
+        <LabelField
+          onsave={addLabel}
+          onleave={(closing) => (leaving = closing)}
+          onclose={(saved) => closeName(added, saved).catch(report)}
+        />
+      {/if}
       <button
         class="tab"
         tabindex="-1"
@@ -751,6 +771,8 @@
   }
   /* Padded, and pulled back by as much, so the name field's ring is not clipped. */
   .tabs {
+    align-self: stretch; /* so a right-click anywhere in the row's height opens its menu */
+    align-items: center;
     margin: -4px;
     padding: 4px;
     scroll-padding-inline: 4px;
@@ -801,7 +823,6 @@
   /* Parts the built-in tabs from the user's labels. */
   .sep {
     flex: none;
-    align-self: center;
     width: 1px;
     height: 14px;
     margin: 0 4px;

@@ -178,18 +178,19 @@ goroutine, which can run after that call has returned, and the list may change
 in between. That Enter runs the highlighted item rather than Paste, whose key it
 is, is to verify.
 
-A right-click on a label's tab opens a third, filled and answered in the same
-way, with `label:chosen` as its event. One lock covers the card and label menus,
-so a call while either is open is dropped.
+A right-click on the tab row opens a third, filled and answered in the same way,
+with `label:chosen` as its event; off a label's tab the id is empty. One lock
+covers the card and label menus, so a call while either is open is dropped.
 
-Rename… puts a text field in the tab's place. A press of the mouse elsewhere
-closes it, rather than the field losing focus: tabs keep the focus where it is,
-and focus is also lost when the panel hides. The name is saved and the cards
-reloaded before a clicked tab loads, since only the latest load counts, and the
-field keeps its place until the click has landed, so that no tab moves from
-under the pointer. That the field gets the keyboard once the native menu closes,
-and that a Return held since the menu arrives as a repeat, which the delete
-sheet relies on to ignore it, are to verify.
+Rename… puts a text field in the tab's place, and New label… one after the last
+label. A press of the mouse elsewhere closes it, rather than the field losing
+focus: tabs keep the focus where it is, and focus is also lost when the panel
+hides. That press saves the name only once the click has landed, and the field
+keeps its place until then, so that the reload moves no tab from under the
+pointer. A clicked tab loads after that reload, since only the latest load
+counts. That the field gets the keyboard once the native menu closes, and that a
+Return held since the menu arrives as a repeat, which the delete sheet relies on
+to ignore it, are to verify.
 
 Start at login is not in the settings table: macOS keeps the login item, which
 can also be turned off in System Settings, so its state is read from macOS when
