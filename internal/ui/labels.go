@@ -2,19 +2,32 @@ package ui
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	"github.com/tallica/wklejam/internal/store"
 )
 
-// palette is the colours new labels take, in turn.
-var palette = []string{"#4c9bff", "#34c759", "#ff9f0a", "#ff453a", "#bf5af2", "#30d0c6", "#ff6482", "#a2845e"}
+type swatch struct{ name, hex string }
+
+// palette is the colours a label can have; new labels take them in turn.
+var palette = []swatch{
+	{"Blue", "#4c9bff"},
+	{"Green", "#34c759"},
+	{"Orange", "#ff9f0a"},
+	{"Red", "#ff453a"},
+	{"Purple", "#bf5af2"},
+	{"Teal", "#30d0c6"},
+	{"Pink", "#ff6482"},
+	{"Brown", "#a2845e"},
+}
 
 // LabelStore is the part of *store.Store the label services use.
 type LabelStore interface {
 	Labels(ctx context.Context) ([]store.Label, error)
 	CreateLabel(ctx context.Context, name, color string) (store.Label, error)
 	RenameLabel(ctx context.Context, id, name string) error
+	SetLabelColor(ctx context.Context, id, color string) error
 	DeleteLabel(ctx context.Context, id string) error
 	Assign(ctx context.Context, itemID string, labelIDs []string) error
 }
@@ -58,6 +71,14 @@ func (l *Labels) Rename(ctx context.Context, id, name string) error {
 	return l.store.RenameLabel(ctx, id, name)
 }
 
+// SetColor recolours a label; color must be in the palette.
+func (l *Labels) SetColor(ctx context.Context, id, color string) error {
+	if !slices.ContainsFunc(palette, func(s swatch) bool { return s.hex == color }) {
+		return fmt.Errorf("%q is not a label colour", color)
+	}
+	return l.store.SetLabelColor(ctx, id, color)
+}
+
 // Delete removes the label from every card.
 func (l *Labels) Delete(ctx context.Context, id string) error {
 	return l.store.DeleteLabel(ctx, id)
@@ -70,11 +91,11 @@ func (l *Labels) Assign(ctx context.Context, itemID string, labelIDs []string) e
 
 func nextColor(all []store.Label) string {
 	for _, c := range palette {
-		if !slices.ContainsFunc(all, func(l store.Label) bool { return l.Color == c }) {
-			return c
+		if !slices.ContainsFunc(all, func(l store.Label) bool { return l.Color == c.hex }) {
+			return c.hex
 		}
 	}
-	return palette[len(all)%len(palette)]
+	return palette[len(all)%len(palette)].hex
 }
 
 func labels(all []store.Label) []Label {

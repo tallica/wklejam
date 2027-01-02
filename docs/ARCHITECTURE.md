@@ -178,6 +178,22 @@ goroutine, which can run after that call has returned, and the list may change
 in between. That Enter runs the highlighted item rather than Paste, whose key it
 is, is to verify.
 
+A right-click on the tab row opens a third, filled and answered in the same way,
+with `label:chosen` as its event; off a label's tab the id is empty. One lock
+covers the card and label menus, so a call while either is open is dropped.
+
+The swatches in its Colour submenu are SVG given to `NSImage`. That they draw on
+macOS 13, the oldest version the app allows, is to verify.
+
+Rename… puts a text field in the tab's place, and New label… one after the last
+label. A press of the mouse elsewhere closes it, rather than the field losing
+focus: tabs keep the focus where it is, and focus is also lost when the panel
+hides. That press saves the name only once the click has landed, and the field
+keeps its place until then, so that the reload moves no tab from under the
+pointer. A clicked tab loads after that reload, since only the latest load
+counts. The delete sheet ignores a Return held since the menu because it arrives
+as a repeat.
+
 Start at login is not in the settings table: macOS keeps the login item, which
 can also be turned off in System Settings, so its state is read from macOS when
 wklejam starts. That the item starts the app at login, and still does after an

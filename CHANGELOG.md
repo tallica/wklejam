@@ -13,6 +13,14 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- Right-click a label's tab to rename it in place or delete it, after a
+  confirmation.
+- New label…, on a right-click of the tab row, makes a label without picking a
+  card first.
+- Choose a label's colour from the menu on its tab.
+
 ## [0.6.0] - 2026-12-31
 
 ### Added

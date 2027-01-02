@@ -61,6 +61,44 @@ func TestLabelsCreateTakesFreshColours(t *testing.T) {
 	}
 }
 
+func TestNextColorOrder(t *testing.T) {
+	wants := []string{
+		"#4c9bff", "#34c759", "#ff9f0a", "#ff453a", "#bf5af2", "#30d0c6", "#ff6482", "#a2845e",
+		"#4c9bff", "#34c759", // all taken: in turn
+	}
+	all := make([]store.Label, 0, len(wants))
+	for i, want := range wants {
+		got := nextColor(all)
+		if got != want {
+			t.Errorf("colour of label %d = %q, want %q", i+1, got, want)
+		}
+		all = append(all, store.Label{Color: got})
+	}
+}
+
+func TestLabelsSetColor(t *testing.T) {
+	l, _, _ := newLabelTest(t)
+	work, err := l.Create(t.Context(), "work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := l.SetColor(t.Context(), work.ID, "#a2845e"); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"", "#000000", "Brown", "#A2845E"} {
+		if err := l.SetColor(t.Context(), work.ID, bad); err == nil {
+			t.Errorf("SetColor(%q) = nil, want it refused", bad)
+		}
+	}
+	got, err := l.List(t.Context())
+	if err != nil || len(got) != 1 || got[0].Color != "#a2845e" {
+		t.Errorf("labels = %+v, %v; want the one in brown", got, err)
+	}
+	if err := l.SetColor(t.Context(), "missing", "#a2845e"); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("SetColor of a missing label = %v, want ErrNotFound", err)
+	}
+}
+
 func TestLabelsRejectBadNames(t *testing.T) {
 	l, _, _ := newLabelTest(t)
 	a, _ := l.Create(t.Context(), "work")

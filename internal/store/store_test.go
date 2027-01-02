@@ -961,6 +961,43 @@ func TestLabels(t *testing.T) {
 	}
 }
 
+func TestSetLabelColor(t *testing.T) {
+	s, c := openTest(t, t.TempDir())
+	work, err := s.CreateLabel(t.Context(), "work", "blue")
+	if err != nil {
+		t.Fatal(err)
+	}
+	home, err := s.CreateLabel(t.Context(), "home", "green")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.advance(time.Minute)
+	if err := s.SetLabelColor(t.Context(), work.ID, "red"); err != nil {
+		t.Fatal(err)
+	}
+	labels, err := s.Labels(t.Context())
+	if err != nil || len(labels) != 2 {
+		t.Fatalf("Labels = %+v, %v", labels, err)
+	}
+	if got := labels[0]; got != home {
+		t.Errorf("other label = %+v, want it unchanged: %+v", got, home)
+	}
+	want := Label{ID: work.ID, Name: "work", Color: "red", UpdatedAt: work.UpdatedAt.Add(time.Minute)}
+	if got := labels[1]; got != want {
+		t.Errorf("label = %+v, want %+v", got, want)
+	}
+
+	if err := s.SetLabelColor(t.Context(), "missing", "red"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("missing label: err = %v, want ErrNotFound", err)
+	}
+	if err := s.DeleteLabel(t.Context(), work.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetLabelColor(t.Context(), work.ID, "blue"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("deleted label: err = %v, want ErrNotFound", err)
+	}
+}
+
 func TestAssign(t *testing.T) {
 	s, _ := openTest(t, t.TempDir())
 	it := addText(t, s, "x")

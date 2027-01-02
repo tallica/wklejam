@@ -169,6 +169,30 @@ Before a release, with `make run`:
     card. Delete a search result, and a card partly off the strip's edge: that
     card goes. With the menu open, `pbcopy` something from a terminal after a
     `sleep`, then choose Delete: the right-clicked card goes, not its neighbour.
+24. With `make run` and throwaway labels, right-click and Control-click a
+    label's tab: the menu has Rename…, Colour, New label… and Delete…, and the
+    tab on show stays. On All, Pinned, Snippets, + and the empty space of the
+    row, above and below the tabs too, it has New label… alone. Choose Rename…
+    with a held Return: the field opens with the name selected and stays. Enter
+    saves, Esc cancels with the panel still open, an empty name does nothing and
+    a taken one is refused beside the field. An input method's confirm and
+    cancel keys do not save or close. With a changed name, click a card, another
+    tab, + and empty space: each saves it and does what it always does, and a
+    right-click on another tab opens its menu. Hide the panel mid-name: the name
+    is unchanged and the field gone. `pbcopy` from a terminal while naming: the
+    field and its text stay. With more labels than fit the row, rename the first
+    and the last: the field, its ring and the reason for a refusal stay in view.
+    Choose Delete… with a held Return: the sheet stays until Enter is pressed
+    anew, Tab does nothing and Esc closes it. Deleting the label on show goes to
+    All, and its cards stay. Choose New label…, with no labels too: an empty
+    field follows the last label, after a separator. Enter makes the label on no
+    card and the tab on show stays; with nothing typed, Enter does nothing and a
+    click elsewhere drops it. Type a name that sorts first and hold the mouse
+    down on another tab for a second before releasing: that tab is shown and the
+    label is made. Right-click inside the field: the system menu opens. Under
+    Colour are eight round swatches, sharp on a Retina display and the same
+    colour as the dots, with the label's own checked. Choose another: the dots
+    on the tab and its cards change at once, and the next menu checks it.
 
 ## Go targets
 

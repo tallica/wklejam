@@ -1,4 +1,4 @@
-import type { Key } from "./keys";
+import { noModifier, type Key } from "./keys";
 
 export interface Named {
   id: string;
@@ -91,4 +91,50 @@ export function pickerAction(
     default:
       return none;
   }
+}
+
+// TypedKey also tells a held key, and one an input method is using.
+export interface TypedKey extends Key {
+  repeat: boolean;
+  isComposing: boolean;
+  keyCode: number;
+}
+
+export type NameAction =
+  | { kind: "save"; name: string }
+  | { kind: "stay" }
+  | { kind: "close" }
+  | { kind: "none" };
+
+// nameAction is the name field's keys; was is the name it opened with.
+export function nameAction(
+  k: TypedKey,
+  typed: string,
+  was: string,
+): NameAction {
+  // WebKit marks the key that ends a composition only by 229 (to verify).
+  if (k.isComposing || k.keyCode === 229) return { kind: "none" };
+  if (k.key === "Escape") return { kind: "close" };
+  if (k.key === "Tab") return { kind: "stay" };
+  if (k.key !== "Enter" || !noModifier(k)) return { kind: "none" };
+  if (k.repeat || typed.trim() === "") return { kind: "stay" };
+  const name = changedName(typed, was);
+  return name === null ? { kind: "close" } : { kind: "save", name };
+}
+
+// changedName is the name to save, or null when it is empty or unchanged.
+export function changedName(typed: string, was: string): string | null {
+  const name = typed.trim();
+  return name === "" || name === was ? null : name;
+}
+
+// confirmAction is the delete sheet's keys; busy means the delete is running.
+export function confirmAction(
+  k: Pick<TypedKey, keyof Key | "repeat">,
+  busy: boolean,
+): "delete" | "close" | "stay" {
+  if (busy) return "stay";
+  if (k.key === "Escape") return "close";
+  const plain = noModifier(k) && !k.shiftKey;
+  return k.key === "Enter" && plain && !k.repeat ? "delete" : "stay";
 }

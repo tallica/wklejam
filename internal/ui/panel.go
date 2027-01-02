@@ -40,8 +40,9 @@ type Panel struct {
 	win   *application.WebviewWindow
 	front Front
 
-	cardMenu *application.ContextMenu
-	cardMu   sync.Mutex // held while the card menu is open; not mu, which Hide takes
+	cardMenu  *application.ContextMenu
+	labelMenu *application.ContextMenu
+	menuMu    sync.Mutex // held while either menu is open; not mu, which Hide takes
 
 	mu     sync.Mutex
 	notice string
@@ -78,6 +79,7 @@ func NewPanel(app *application.App, front Front, notice string) *Panel {
 	})
 	p := &Panel{app: app, win: win, front: front, notice: notice}
 	p.cardMenu = application.NewContextMenu(cardMenuName)
+	p.labelMenu = application.NewContextMenu(labelMenuName)
 	win.OnWindowEvent(events.Mac.WindowDidResignKey, func(*application.WindowEvent) { p.Hide() })
 	return p
 }

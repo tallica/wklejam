@@ -117,9 +117,10 @@ func TestCardMenuSubsetAndRefill(t *testing.T) {
 	}
 }
 
-func TestOpenCardMenuWhileOpenIsDropped(t *testing.T) {
+func TestMenuCallWhileOneIsOpenIsDropped(t *testing.T) {
 	p := &Panel{} // no menu or window: a call that reached them would panic
-	p.cardMu.Lock()
-	defer p.cardMu.Unlock()
+	p.menuMu.Lock()
+	defer p.menuMu.Unlock()
 	p.OpenCardMenu(0, 0, "1", []CardItem{CardPaste})
+	p.OpenLabelMenu(0, 0, "1", "", []LabelItem{LabelRename})
 }
