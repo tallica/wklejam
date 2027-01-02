@@ -182,6 +182,10 @@ A right-click on the tab row opens a third, filled and answered in the same way,
 with `label:chosen` as its event; off a label's tab the id is empty. One lock
 covers the card and label menus, so a call while either is open is dropped.
 
+The swatches in its Colour submenu are SVG given to `NSImage`. That they draw
+round and sharp in the menu, and that they draw at all on macOS 13, the oldest
+version the app allows, is to verify.
+
 Rename… puts a text field in the tab's place, and New label… one after the last
 label. A press of the mouse elsewhere closes it, rather than the field losing
 focus: tabs keep the focus where it is, and focus is also lost when the panel
